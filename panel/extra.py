@@ -8,6 +8,7 @@ import discord
 from aiohttp import web
 from sqlalchemy import delete, func, select
 
+from bot import config
 from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, SocialFeed, UserXP, utcnow
 from bot.utils.helpers import parse_color
 from bot.utils.times import paris_input_to_utc, utc_to_paris_input, utc_to_paris_text
@@ -328,3 +329,33 @@ async def staff_page(request):
     per = per if per in PERIODS else "30"
     rows = await collect(bot.db, guild.id, PERIODS[per][1], {bot.user.id} if bot.user else set())
     return await render(request, "staff.html", guild=guild, rows=rows, periods=PERIODS, per=per, name=namer(guild), active="staff")
+
+
+# ================================================================== bot profile (owners only)
+async def need_owner(request):
+    from .app import need_user
+    user = await need_user(request)
+    if int(user["id"]) not in config.OWNER_IDS:
+        raise web.HTTPForbidden(text="Only the bot owners can edit the bot profile.")
+    return user
+
+
+@routes.get("/bot")
+async def presence_page(request):
+    await need_owner(request)
+    from bot.cogs.presence import STATUSES, TYPES, VARIABLES
+    cog = bot_of(request).get_cog("Presence")
+    bot = bot_of(request)
+    return await render(request, "presence.html", cfg=cog.cfg, statuses=STATUSES, types=TYPES, variables=VARIABLES,
+                        preview=cog.current_text(), bot_name=bot.user.name if bot.user else "Bot", guild=None, active="page_presence")
+
+
+@routes.post("/bot")
+async def presence_save(request):
+    await need_owner(request)
+    form = await read_form(request)
+    cog = bot_of(request).get_cog("Presence")
+    await cog.save({"enabled": "enabled" in form, "status": form.get("status"), "type": form.get("type"),
+                    "lines": str(form.get("lines", "")), "interval": form.get("interval"), "stream_url": form.get("stream_url", "")})
+    await flash(request, "ok", "Bot profile saved and applied.")
+    raise web.HTTPFound("/bot")

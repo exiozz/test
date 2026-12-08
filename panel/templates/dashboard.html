@@ -3,4 +3,4 @@
 <div class="guilds">{% for g in guilds %}
 <a class="g" href="/guild/{{ g.id }}">{% if g.icon %}<img src="{{ g.icon.url }}" alt="">{% else %}<i class="ph">🌙</i>{% endif %}<div><b>{{ g.name }}</b><br><small>{{ g.member_count }} members</small></div></a>
 {% else %}<div class="card empty" style="grid-column:1/-1">No managed server: you need the "Manage Server" permission and the bot must be present.</div>{% endfor %}</div>
-<p style="margin-top:28px"><a class="btn ghost" href="{{ invite }}" target="_blank" rel="noopener">{{ icon('plus', 16) }} Invite the bot to a server</a></p>{% endblock %}
+<p style="margin-top:28px">{% if is_owner %}<a class="btn" href="/bot">{{ icon('sparkles', 16) }} Bot profile (status & activity)</a> {% endif %}<a class="btn ghost" href="{{ invite }}" target="_blank" rel="noopener">{{ icon('plus', 16) }} Invite the bot to a server</a></p>{% endblock %}

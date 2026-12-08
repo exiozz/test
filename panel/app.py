@@ -61,7 +61,7 @@ async def render(request, template: str, /, **ctx):
     flash = s.pop("flash", None)
     user = s.get("user")
     base = {"user": user, "avatar": avatar_url(user) if user else None, "csrf": s["csrf"], "flash": flash,
-            "brand": config.BRAND_NAME, "sections": schema.SECTIONS, "groups": schema.GROUPS, "request": request}
+            "brand": config.BRAND_NAME, "is_owner": bool(user and int(user["id"]) in config.OWNER_IDS), "sections": schema.SECTIONS, "groups": schema.GROUPS, "request": request}
     return aiohttp_jinja2.render_template(template, request, {**base, **ctx})
 
 

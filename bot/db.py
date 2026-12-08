@@ -306,6 +306,13 @@ class ScamImage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class BotConfig(Base):
+    """Global (not per-server) bot settings stored as JSON, e.g. the presence."""
+    __tablename__ = "bot_config"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    data: Mapped[str] = mapped_column(Text, default="{}")
+
+
 class Database:
     def __init__(self, url: str):
         self.url = url

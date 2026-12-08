@@ -19,7 +19,7 @@ EXTENSIONS = [
     "bot.cogs.tickets", "bot.cogs.voice", "bot.cogs.roles", "bot.cogs.giveaways", "bot.cogs.stats",
     "bot.cogs.roblox", "bot.cogs.devlog", "bot.cogs.announcements", "bot.cogs.levels", "bot.cogs.starboard",
     "bot.cogs.socials", "bot.cogs.applications", "bot.cogs.appeals", "bot.cogs.invites", "bot.cogs.staffstats",
-    "bot.cogs.antiscam",
+    "bot.cogs.antiscam", "bot.cogs.presence",
 ]
 
 Route = Callable[[discord.Interaction, list[str]], Awaitable[None]]
@@ -35,7 +35,7 @@ class OsBot(commands.Bot):
             intents=intents,
             help_command=None,
             allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=True, replied_user=False),
-            activity=discord.Game("Os'Studio • /aide"),
+            status=discord.Status.online,
         )
         self.db = Database(config.DATABASE_URL)
         self.settings = SettingsStore(self.db)

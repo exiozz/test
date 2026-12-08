@@ -25,6 +25,7 @@ All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaD
 | 📥 **Invites** | who invited whom, `/invites`, `/invites-top`, new-account detection |
 | 📊 **Staff stats** | sanctions, tickets claimed/closed, applications and appeals handled (`/staff-stats` + panel) |
 | 🎣 **Anti-scam** | fake giveaways (MrBeast, Nitro, Robux…), fake websites (`discorcl.com`…) and **learned scam images** (image fingerprint) |
+| 🎭 **Bot profile** | status (online / idle / do not disturb / invisible) and activity (Playing, Watching, Listening, Competing, Streaming, Custom) with **rotating texts** and variables `{servers}` `{members}` `{players}`; turn the activity on/off — bot owners only, in the panel (*Bot profile*) or with `/presence` |
 | 🌐 **Web panel** | Discord login, settings of every module, devlogs, announcements, sanctions, tickets + transcripts, applications, appeals, leaderboards, role panels, giveaways |
 
 Type `/help` on Discord for the full command list.
@@ -84,6 +85,7 @@ Attachments sent during the pre-ticket are kept in memory and re-sent in the fin
 - **Appeals**: *Moderation → Sanction appeals* → enable and pick the channel where the team sees appeals.
 - **Twitch**: create an application on <https://dev.twitch.tv/console> and put `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` in the `.env`.
 - **TikTok**: TikTok has no public API. The bot reads an **RSSHub** feed (`RSSHUB_URL`, `https://rsshub.app` by default, sometimes rate-limited). You can also paste any RSS feed URL.
+- **Bot profile**: add your Discord ID to `OWNER_IDS`, then panel → *Bot profile*. Discord only lets bots show a status and one activity line: the extras of a real Rich Presence (buttons, large images, timers) are not available to bots.
 - **Anti-scam**: it recognizes the images **you teach it** (right click on a scam message → *Apps* → **Add to scam images**, or `/antiscam add-image`). This is **not** face recognition: it compares the image fingerprint, so a heavily cropped or edited copy may slip through; text and links are analyzed as well.
 
 ### Upgrading from the French version
