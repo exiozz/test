@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Serveurs{% endblock %}
+{% block body %}<h1>Tes serveurs</h1><p class="sub">Choisis le serveur à configurer.</p>
+<div class="guilds">{% for g in guilds %}
+<a class="g" href="/guild/{{ g.id }}">{% if g.icon %}<img src="{{ g.icon.url }}" alt="">{% else %}<span class="ph">🌙</span>{% endif %}<div><b>{{ g.name }}</b><br><span class="help">{{ g.member_count }} membres</span></div></a>
+{% else %}<div class="card">Aucun serveur géré : il faut avoir la permission « Gérer le serveur » et que le bot soit présent.</div>{% endfor %}</div>
+<p style="margin-top:26px"><a class="btn ghost" href="{{ invite }}" target="_blank" rel="noopener">➕ Inviter le bot sur un serveur</a></p>{% endblock %}

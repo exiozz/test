@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}{{ guild.name }}{% endblock %}
+{% block body %}<h1>{{ guild.name }}</h1><p class="sub">Vue d'ensemble du serveur.</p>
+<div class="grid">{% for k, v in stats.items() %}<div class="stat"><b>{{ v }}</b><span>{{ k }}</span></div>{% endfor %}</div>
+<div class="card" style="margin-top:22px"><h3>Pour bien démarrer</h3>
+<p>1. <a href="/guild/{{ guild.id }}/settings/logs">Journaux</a> : choisis un salon de logs.<br>
+2. <a href="/guild/{{ guild.id }}/settings/security">Sécurité</a> : règle l'AutoMod et l'anti-raid.<br>
+3. <a href="/guild/{{ guild.id }}/settings/tickets">Tickets</a> : catégories, équipe, questions, puis publie le panneau.<br>
+4. <a href="/guild/{{ guild.id }}/settings/welcome">Bienvenue</a> : salon, texte et rôles automatiques.</p></div>{% endblock %}

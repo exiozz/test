@@ -1,0 +1,56 @@
+"""Configuration lue depuis les variables d'environnement (.env)."""
+import hashlib
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def _int(name: str, default: int = 0) -> int:
+    try:
+        return int(os.getenv(name) or default)
+    except ValueError:
+        return default
+
+
+def _bool(name: str, default: bool = True) -> bool:
+    v = os.getenv(name)
+    if v is None or v == "":
+        return default
+    return v.strip().lower() in ("1", "true", "yes", "oui", "on")
+
+
+def normalize_db_url(url: str) -> str:
+    if not url:
+        return "sqlite+aiosqlite:///data/osbot.db"
+    for old, new in (
+        ("mysql+pymysql://", "mysql+aiomysql://"),
+        ("mysql://", "mysql+aiomysql://"),
+        ("mariadb://", "mysql+aiomysql://"),
+        ("sqlite://", "sqlite+aiosqlite://"),
+    ):
+        if url.startswith(old):
+            url = new + url[len(old):]
+            break
+    if url.startswith("mysql+aiomysql://") and "charset=" not in url:
+        url += ("&" if "?" in url else "?") + "charset=utf8mb4"
+    return url
+
+
+TOKEN = os.getenv("DISCORD_TOKEN", "").strip()
+CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "").strip()
+CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "").strip()
+DATABASE_URL = normalize_db_url(os.getenv("DATABASE_URL", "").strip())
+DEV_GUILD_ID = _int("DEV_GUILD_ID")
+OWNER_IDS = {int(x) for x in os.getenv("OWNER_IDS", "").replace(" ", "").split(",") if x.isdigit()}
+
+PANEL_ENABLED = _bool("PANEL_ENABLED", True)
+PANEL_HOST = "0.0.0.0"
+PANEL_PORT = _int("PANEL_PORT") or _int("SERVER_PORT") or 8080
+PANEL_URL = (os.getenv("PANEL_URL") or f"http://localhost:{PANEL_PORT}").strip().rstrip("/")
+
+_secret = os.getenv("SESSION_SECRET") or TOKEN or "osbot-default-secret"
+SESSION_KEY = hashlib.sha256(_secret.encode()).digest()  # 32 octets pour aiohttp-session
+
+BRAND_NAME = "Os'Studio"

@@ -1,132 +1,84 @@
-# Access Pub Com — site
+# 🌙 Os'Bot
 
-Refonte du site de l'atelier de communication visuelle Access Pub Com
-(Servon-sur-Vilaine, 35), en remplacement du site WordPress.com existant.
+Bot Discord **tout-en-un** pour Os'Studio — Python (`discord.py` 2.x), MySQL/MariaDB, et un **panel web** pour tout configurer depuis le navigateur.
 
-Next.js 16 (App Router) · TypeScript · Tailwind 4 · Sanity · Resend.
-Toutes les pages sont rendues statiquement.
+| | |
+|---|---|
+| 🔨 **Modération** | `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` (temporaire possible) `/unban` `/purge` `/slowmode` `/lock` `/userinfo` — historique en base, sanctions automatiques selon le nombre de warns |
+| 🛡️ **Sécurité** | anti-spam, anti-invitations, anti-liens, mots interdits, mentions de masse, **anti-raid** (+ `/raidmode`), âge minimum des comptes, **anti-nuke**, **vérification** avec code anti-robot (`/verification`) |
+| 🎫 **Tickets en 2 phases** | le membre choisit un type → un **pré-ticket** privé pose les questions **une par une** et **efface tout** après chaque réponse → le ticket final est créé avec toutes les réponses déjà rangées. Prise en charge, fermeture, **transcription HTML** (salon d'archives, MP, panel) |
+| 🔊 **Join to create** | un salon vocal temporaire par membre, avec panneau (verrouiller, masquer, renommer, limite, récupérer la propriété) |
+| 👋 **Bienvenue** | message moderne en **composants Discord V2** (carte, avatar, bannière), rôles automatiques, MP, annonce des départs |
+| 🎭 **Rôles** | panneaux par **boutons**, **menu déroulant** ou **réactions** (les rôles dangereux sont refusés) |
+| 🎉 **Concours** | `/giveaway start/end/reroll/list`, rôle requis, tirage automatique |
+| 📊 **Statistiques** | salons-compteurs (membres, humains, bots, boosts, salons, tickets) + `/serverinfo` |
+| 📜 **Journaux** | messages, arrivées/départs, vocal, rôles, salons, sanctions |
+| 🌐 **Panel web** | connexion Discord, réglages de chaque module, sanctions, tickets + transcriptions, panneaux de rôles, concours |
 
-## Démarrer
+---
 
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
+## 1. Créer l'application Discord
+
+1. <https://discord.com/developers/applications> → **New Application** (nom : *Os'Bot*, avatar : le logo dans `assets/logo.png`).
+2. Onglet **Bot** → **Reset Token** (copie-le) puis active les 2 intents privilégiés :
+   **Server Members Intent** et **Message Content Intent**.
+3. Onglet **OAuth2** → copie le **Client ID** et le **Client Secret**, puis dans **Redirects** ajoute :
+   `PANEL_URL/callback` (ex. `http://141.11.237.74:30027/callback` ou `https://ton-sous-domaine.exemple/callback`).
+4. Invite le bot avec le bouton « Inviter le bot » du panel (ou `OAuth2 → URL Generator`, scopes `bot` + `applications.commands`).
+5. **Dans ton serveur** : place le rôle du bot **tout en haut** de la liste des rôles (sinon il ne pourra pas sanctionner ni donner de rôles).
+
+## 2. Hébergement (Pterodactyl)
+
+1. **Fichiers** : envoie le contenu de ce dépôt à la racine du serveur.
+2. **Base de données** : onglet *Databases* → crée une base, note l'hôte, le port, l'utilisateur, le mot de passe.
+   `DATABASE_URL=mysql://UTILISATEUR:MOTDEPASSE@HOTE:3306/NOMDELABASE` (si le mot de passe contient `@ : / #`, encode-les : `@`→`%40`, `:`→`%3A`, `/`→`%2F`, `#`→`%23`). Les tables se créent toutes seules.
+3. **Réseau** : le port alloué (ex. `30027`) est celui du panel web. Mets-le dans `PANEL_URL` : `http://141.11.237.74:30027`.
+   Avec l'onglet *Domains* (sous-domaine gratuit + SSL auto) : `PANEL_URL=https://ton-sous-domaine…` et pointe-le vers ce port.
+4. **Configuration** : copie `.env.example` en `.env` et remplis-le (`DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `OWNER_IDS`, `DATABASE_URL`, `PANEL_URL`, `SESSION_SECRET` = une longue phrase aléatoire).
+5. **Démarrage** : dans *Startup*, fichier `main.py` et fichier de dépendances `requirements.txt` (egg Python). Sinon : `pip install -r requirements.txt` puis `python main.py`.
+
+Variable utile pendant les tests : `DEV_GUILD_ID=ID_DE_TON_SERVEUR` → les commandes apparaissent instantanément.
+
+## 3. Premiers pas
+
+1. Ouvre le panel (`/panel` sur Discord ou ton `PANEL_URL`) → connexion Discord → choisis ton serveur.
+2. **Journaux** : choisis un salon. **Sécurité** : vérifie les valeurs par défaut.
+3. **Tickets** : catégories, rôles de l'équipe, salon de transcriptions, questions → *Enregistrer* → **Publier le panneau**.
+4. **Bienvenue** : salon + texte → *Envoyer un aperçu*.
+5. Vocaux : `/vocal-setup`. Statistiques : `/stats-setup`. Vérification : `/verification`.
+
+### Personnaliser les tickets
+
+Dans *Tickets → Types de tickets et questions*, un bloc par type séparé par `---` :
+
+```
+🚨 | Signalement
+Quel est l'**ID ou le pseudo** de la personne concernée ?
+**Que s'est-il passé ?**
+---
+🤝 | Partenariat
+Quel est le nom de ton projet ?
 ```
 
-Le site tourne sur http://localhost:3000. Sans variables d'environnement, il
-fonctionne : le contenu vient des fichiers de `src/contenu/`, les photos sont
-servies depuis l'ancien site, et les envois de formulaire sont tracés dans la
-console au lieu d'être expédiés.
+Les pièces jointes envoyées pendant le pré-ticket sont gardées en mémoire puis ré-envoyées dans le ticket final.
 
-```bash
-npm run build    # build de production
-npm run lint     # ESLint
-npm run types    # vérification des types
-npm run medias   # rapatrie les photos de l'ancien site dans public/medias/
-```
-
-## Organisation
+## Structure
 
 ```
-src/
-  app/            une page par route, plus sitemap.ts, robots.ts et l'image de partage
-  composants/     composants d'interface ; formulaires/ et mouvement/ à part
-  contenu/        contenu de référence en TypeScript + source.ts, l'accès unique
-  lib/            polices, SEO, JSON-LD, médias, formulaires (Zod + Server Actions)
-scripts/          import des médias
-studio/           espace de rédaction Sanity (dépendances séparées)
+main.py            point d'entrée
+bot/               bot.py (routeur d'interactions) · db.py · settings.py · ui.py (composants V2)
+bot/cogs/          core logs moderation security welcome tickets voice roles giveaways stats
+panel/             app.py (aiohttp + OAuth2) · schema.py (formulaires) · templates/ · static/
+assets/            logo, bannière, police « OS Studio Display »
 ```
 
-**Règle de contenu.** Aucune valeur n'est inventée. Les textes viennent de
-l'ancien site, repris mot pour mot ; les mentions légales du registre
-national des entreprises ; horaires, numéros et équipe des réponses du
-client. Là où l'information manque — capital social, accord des clients
-photographiés — le site affiche un état vide explicite (`EtatVide`) plutôt
-qu'un exemple.
+## Sécurité du panel
 
-## Médias
+Connexion Discord (OAuth2), accès réservé aux membres avec *Gérer le serveur* (ou `OWNER_IDS`), cookie de session chiffré, jeton CSRF sur chaque formulaire, transcriptions servies dans un bac à sable (CSP `sandbox`). Utilise HTTPS dès que possible.
 
-L'inventaire (`src/contenu/medias.ts`) recense les 99 fichiers de l'ancien
-site avec leurs dimensions, leur métier et leur rôle. `src/lib/medias.ts` les
-résout vers `public/medias/<nom>.webp` si le fichier a été rapatrié, sinon
-vers l'original distant, optimisé à la volée par `next/image`. Les textes
-alternatifs sont dans `medias-descriptions.ts` ; une entrée absente donne un
-texte générique par métier.
+## Dépannage
 
-Les clients identifiables sur les photos ne sont pas nommés tant que leur
-accord écrit n'est pas obtenu.
-
-## Brancher le CMS
-
-Le site lit son contenu via `src/contenu/source.ts`. Chaque fonction
-interroge Sanity si le projet est configuré, et sert sinon les fichiers
-locaux. Renseigner `NEXT_PUBLIC_SANITY_PROJECT_ID` dans `.env.local` suffit à
-basculer ; si une requête échoue ou renvoie une liste vide, le site sert le
-contenu local plutôt qu'une page vide.
-
-## Formulaire de contact
-
-Server Action dans `src/lib/formulaires/actions.ts` : validation Zod côté
-serveur, champ piège invisible, limitation à 5 envois par 10 minutes et par
-adresse, puis expédition. Voie retenue : **Resend** (le site ne détient
-qu'une clé d'API révocable) ; voie de repli : SMTP. Sans configuration, le
-message est écrit dans les journaux plutôt que perdu en silence. Le champ
-« Répondre à » porte l'adresse du visiteur.
-
-Le formulaire fonctionne sans JavaScript (envoi classique du formulaire) et
-les messages d'erreur sont rattachés à leur champ.
-
-## Redirections
-
-Les adresses de l'ancien site renvoient en **301** (`next.config.ts`) :
-`/contactez-nous/` → `/contact`, `/nos-autres-offres/` →
-`/imprimerie-objets-publicitaires`, `/decoration-dinterieur/` →
-`/decoration-interieur`, l'article de blog → `/realisations`. Les slugs
-conservés perdent leur barre oblique finale, en 301 également.
-
-## Accessibilité et performance
-
-Cible WCAG 2.1 AA. Lien d'évitement, navigation clavier complète, un seul
-`h1` par page, `lang="fr"`, contenu lisible sans JavaScript (menu mobile en
-`<details>`, révélations visibles d'emblée), animations neutralisées sous
-`prefers-reduced-motion`. Aucun script tiers, aucune police externe, aucun
-cookie : rien à consentir.
-
-## Parti pris graphique
-
-Le site est lui-même l'échantillon du savoir-faire. Noir profond, comme le
-site actuel et comme le fond sur lequel le logo est dessiné ; **cyan,
-magenta, jaune** relevés au pixel sur le logo — la trichromie de
-l'imprimeur, et rien d'autre.
-
-- **Typographie** : Archivo, une seule famille variable sur deux axes. La
-  chasse fait la hiérarchie : étroite pour les repères techniques, large et
-  grasse pour les titres, comme un lettrage d'enseigne.
-- **Trichromie** : les titres principaux sont composés trois fois, en cyan,
-  magenta et jaune en mode écran, et se recalent sur le blanc à l'arrivée à
-  l'écran — la mise en repérage d'une impression.
-- **Pose** : les photos mises en avant se révèlent en biais, comme un
-  adhésif marouflé. Parallaxe native (`animation-timeline`), sans script.
-- **Repères de coupe** aux angles des photos de tête, une fois par page.
-- **Relief** : sur l'accueil, la mascotte prend de la profondeur sous le
-  pointeur grâce à une carte de profondeur et un shader WebGL de dix lignes
-  (`src/composants/mouvement/Relief.tsx`) ; l'image statique reste seule
-  sans script ou sous `prefers-reduced-motion`.
-
-| Token | Valeur | Emploi |
-|---|---|---|
-| `--color-noir` | `#0C0C0D` | fond de page |
-| `--color-noir-2` | `#151517` | sections encaissées |
-| `--color-noir-3` | `#202024` | filets sur noir |
-| `--color-blanc` | `#F7F7F5` | texte principal, sections claires |
-| `--color-gris` | `#9A9AA2` | texte secondaire sur noir — 6,1:1 |
-| `--color-gris-fonce` | `#55555D` | texte secondaire sur clair — 6,9:1 |
-| `--color-cyan` | `#1F9FD8` | accent sur noir — 6,4:1 |
-| `--color-magenta` | `#E8107F` | gros caractères et aplats sur noir — 4,4:1 |
-| `--color-jaune` | `#F8E820` | accent, liens, focus sur noir — 15:1 |
-| `--color-cyan-fonce` | `#0A6D99` | cyan lisible sur clair — 5,1:1 |
-| `--color-magenta-fonce` | `#A8095B` | magenta lisible sur clair — 6,0:1 |
-
-Le jaune n'est jamais utilisé pour du texte sur fond clair ; le magenta
-d'origine n'est jamais utilisé en petit corps.
+- **Les commandes n'apparaissent pas** : attends quelques minutes ou renseigne `DEV_GUILD_ID`.
+- **« Missing Access / Permissions »** : le rôle du bot doit être au-dessus des rôles qu'il gère et avoir *Gérer les salons / rôles*, *Modérer les membres*, *Bannir/Expulser*, *Voir les journaux d'audit*.
+- **Panel injoignable** : vérifie que le port du `.env` correspond à l'allocation et que `PANEL_URL` est identique à l'adresse utilisée dans le portail Discord.
+- Les logs de la console indiquent précisément le module en cause.

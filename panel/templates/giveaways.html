@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Concours{% endblock %}
+{% block body %}<h1>🎉 Concours</h1><p class="sub">Lance et gère les giveaways du serveur.</p>
+<form class="card" method="post" action="/guild/{{ guild.id }}/giveaways/create"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>Nouveau concours</h3>
+<div class="inline"><div><label>Lot</label><input type="text" name="prize" required></div><div style="max-width:140px"><label>Durée (2h, 3d…)</label><input type="text" name="duration" value="1d"></div>
+<div style="max-width:110px"><label>Gagnants</label><input type="number" name="winners" value="1" min="1" max="20"></div>
+<div><label>Salon</label><select name="channel">{% for id, n in opts.channel %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
+<div><label>Rôle requis</label><select name="role"><option value="">Aucun</option>{% for id, n in opts.role %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
+<button class="btn" type="submit">Lancer</button></div></form>
+<div class="card" style="overflow:auto"><table><tr><th>#</th><th>Lot</th><th>Fin</th><th>Statut</th><th>Gagnants</th><th></th></tr>
+{% for g in giveaways %}<tr><td>{{ g.id }}</td><td>{{ g.prize }}</td><td>{{ g.ends_at.strftime('%d/%m/%Y %H:%M') }} UTC</td><td><span class="tag {{ 'ok' if not g.ended }}">{{ 'terminé' if g.ended else 'en cours' }}</span></td>
+<td>{{ g.winner_ids }}</td><td><form method="post" action="/guild/{{ guild.id }}/giveaways/{{ 'reroll' if g.ended else 'end' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ g.id }}"><button class="btn ghost sm">{{ 'Retirer au sort' if g.ended else 'Terminer' }}</button></form></td></tr>
+{% else %}<tr><td colspan="6">Aucun concours.</td></tr>{% endfor %}</table></div>{% endblock %}
