@@ -24,6 +24,7 @@ def role_key(name: str) -> str:
 
 # other names a role can have -> icon to use
 ALIASES = {
+    "os'gestion": "os'bot", "osgestion": "os'bot", "gestion": "os'bot",
     "cm": "community manager", "community mod": "community manager", "tester": "beta tester", "testers": "beta tester", "qa": "beta tester",
     "beta": "beta tester", "developer": "os'developer", "dev": "os'developer", "scripters": "scripter", "artist": "designer",
     "graphic designer": "designer", "ui designer": "designer", "3d artist": "modeler", "modeller": "modeler", "builders": "builder",

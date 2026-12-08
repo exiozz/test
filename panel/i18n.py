@@ -58,7 +58,7 @@ def _core(core: str) -> str:
     out = _LONG_RE.sub(lambda m: LONG[m.group(0)], core) if _LONG_RE else core
     for rx, repl in RULES:
         out = rx.sub(repl, out)
-    if out == core and " • " in core:           # "Devlogs • Os'Bot" (page titles)
+    if out == core and " • " in core:           # "Devlogs • Os'Gestion" (page titles)
         out = " • ".join(_core(p) for p in core.split(" • "))
     return out
 
