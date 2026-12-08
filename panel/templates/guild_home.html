@@ -3,7 +3,7 @@
 <div class="hero-card">{% if guild.icon %}<img src="{{ guild.icon.url }}" alt="">{% else %}<i>🌙</i>{% endif %}
 <div><h1>{{ guild.name }}</h1><p class="sub">Server dashboard — everything is configured from here.</p></div></div>
 <div class="grid">{% set icons = {'Members':'users','Sanctions':'gavel','Active warns':'alert','Open tickets':'ticket','Total tickets':'file','Running giveaways':'gift','Players in game':'gamepad','Pending applications':'clipboard','Pending appeals':'scale','Draft devlogs':'pen'} %}
-{% for k, v in stats.items() %}<div class="stat"><div class="chip">{{ icon(icons[k], 22) }}</div><div><b>{{ v }}</b><span>{{ k }}</span></div></div>{% endfor %}</div>
+{% for k, v in stats.items() %}<div class="stat"><div class="chip">{{ icon(icons[k], 22) }}</div><div><b data-count="{{ v }}">{{ v }}</b><span>{{ k }}</span></div></div>{% endfor %}</div>
 {% for gid, gtitle in groups %}<div class="section-t">{{ gtitle }}</div>
 <div class="tiles">{% for s in sections if s.group == gid %}<a class="tile" href="/guild/{{ guild.id }}/settings/{{ s.id }}"><div class="chip">{{ icon(s.icon, 22) }}</div><div><b>{{ s.title }}</b><span>{{ s.desc }}</span></div></a>{% endfor %}</div>{% endfor %}
 <div class="section-t">Content & management</div>

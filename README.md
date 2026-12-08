@@ -122,3 +122,6 @@ Discord login (OAuth2), access limited to members with *Manage Server* (or `OWNE
 - **"Missing Access / Permissions"**: the bot's role must be above the roles it manages and have *Manage Channels / Roles*, *Moderate Members*, *Ban/Kick Members*, *View Audit Log*.
 - **Panel unreachable**: check that the port in the `.env` matches the allocation and that `PANEL_URL` is identical to the address used in the Discord portal.
 - The console logs say exactly which module is at fault.
+
+## Web panel design
+Modern glass UI with an animated aurora background, a **welcome animation** (once per browser session; click *Skip* or press Esc to skip it, add `?intro=1` to the URL to replay it), collapsible sidebar groups with a filter box, a **command palette** (`Ctrl+K` or `/`), toast notifications, animated counters and a mobile drawer menu. Animations are disabled automatically if the system asks for reduced motion. Files: `panel/static/ui.css`, `panel/static/ui.js`.
