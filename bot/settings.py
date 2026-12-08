@@ -125,7 +125,7 @@ DEFAULTS: dict = {
     },
     "ai": {
         "enabled": False, "channels": [], "reply_on_mention": True,
-        "model": "gemini-3.5-flash-lite", "tone": "balanced", "max_chars": 800, "memory_turns": 4,
+        "model": "gemini-3.5-flash-lite", "fallback_model": "gemini-3.1-flash-lite", "tone": "balanced", "max_chars": 800, "memory_turns": 4,
         "persona": ("You are Os'Bot, the friendly assistant of Os'Studio, a studio that makes Roblox games. "
                     "You help the community with questions about the games, the server and Roblox, and you chat in a warm, concise way."),
         "user_cooldown": 10, "daily_limit": 30, "server_daily_limit": 500, "max_input_chars": 600,

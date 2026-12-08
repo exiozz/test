@@ -286,9 +286,17 @@ class Moderation(commands.Cog):
     async def purge(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1, 100],
                     member: discord.Member | None = None):
         await interaction.response.defer(ephemeral=True)
-        check = (lambda m: m.author.id == member.id) if member else None
-        deleted = await interaction.channel.purge(limit=amount, check=check, bulk=True)
-        await ui.reply(interaction, ui.ok(f"**{len(deleted)}** message(s) deleted."))
+        if not hasattr(interaction.channel, "purge"):
+            return await ui.reply(interaction, ui.err("I can't delete messages in this kind of channel."))
+        if member:
+            check = lambda m: m.author.id == member.id  # noqa: E731
+        else:
+            check = lambda m: not m.pinned  # noqa: E731  (pinned messages are kept)
+        try:
+            deleted = await interaction.channel.purge(limit=amount, check=check, bulk=True)
+        except discord.Forbidden:
+            return await ui.reply(interaction, ui.err("I'm missing the **Manage Messages** and **Read Message History** permissions in this channel."))
+        await ui.reply(interaction, ui.ok(f"**{len(deleted)}** message(s) deleted." + ("" if member else " (pinned messages are kept)")))
 
     @app_commands.command(name="slowmode", description="Set the channel slowmode")
     @app_commands.guild_only()

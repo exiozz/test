@@ -1,5 +1,9 @@
 """French translations of the web panel (English -> French). Generated once, edit freely."""
 FR = {
+    'Backup model': 'Modèle de secours',
+    'Used automatically when the main model is overloaded (Google error 503). Leave empty to disable.': 'Utilisé automatiquement quand le modèle principal est surchargé (erreur Google 503). Laisse vide pour désactiver.',
+    "⚠️ The AI is very busy right now (Google's servers are overloaded). Please try again in a few seconds.": "⚠️ L'IA est très sollicitée en ce moment (les serveurs de Google sont surchargés). Réessaie dans quelques secondes.",
+    '⚠️ The AI could not answer (technical problem). Please try again in a moment.': "⚠️ L'IA n'a pas pu répondre (problème technique). Réessaie dans un instant.",
     'Description (optional)': 'Description (optionnel)',
     'Explain the giveaway: how to win, rules, delivery of the prize…': 'Explique le concours : comment gagner, règles, remise du lot…',
     'AI assistant': 'Assistant IA',

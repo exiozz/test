@@ -243,7 +243,9 @@ SECTIONS = [
              {"path": "ai.memory_turns", "label": "Messages remembered per member", "type": "int", "min": 0, "max": 10,
               "help": "0 = every question is independent. The memory is forgotten after 30 minutes."},
              {"path": "ai.model", "label": "Gemini model", "type": "text",
-              "help": "E.g. gemini-3.5-flash-lite (fast, high free limits) or gemini-3.8-flash (smarter)."}]},
+              "help": "E.g. gemini-3.5-flash-lite (fast, high free limits) or gemini-3.8-flash (smarter)."},
+             {"path": "ai.fallback_model", "label": "Backup model", "type": "text",
+              "help": "Used automatically when the main model is overloaded (Google error 503). Leave empty to disable."}]},
          {"title": "Limits", "fields": [
              {"path": "ai.user_cooldown", "label": "Seconds between two questions of the same member", "type": "int", "min": 0, "max": 600},
              {"path": "ai.daily_limit", "label": "Questions per member per day", "type": "int", "min": 0, "max": 1000,
