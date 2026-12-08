@@ -1,5 +1,7 @@
 """French translations of the web panel (English -> French). Generated once, edit freely."""
 FR = {
+    'Search…': 'Rechercher…',
+    'Tick the ones you want (you can pick several).': 'Coche ceux que tu veux (tu peux en choisir plusieurs).',
     'Sticky messages': 'Messages épinglés (sticky)',
     'A sticky message stays at the bottom of a channel: each time someone writes, the bot waits a few seconds then posts it again. Useful for rules, a guide or a reminder.': "Un message sticky reste tout en bas d'un salon : à chaque fois que quelqu'un écrit, le bot attend quelques secondes puis le reposte. Pratique pour les règles, un guide ou un rappel.",
     'New sticky message': 'Nouveau message sticky',

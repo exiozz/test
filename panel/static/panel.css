@@ -139,3 +139,14 @@ tr:last-child td{border-bottom:0}tbody tr:hover td{background:#ffffff05}
 .lang{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#ffffff08}
 .lang a{padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--mut,#b9b3d9);text-decoration:none}
 .lang a.on{background:linear-gradient(135deg,#8f7cff,#6f5df0);color:#fff}
+
+.pick{border:1px solid var(--line);border-radius:12px;background:#09092a;overflow:hidden}
+.pick .pfilter{border:0;border-bottom:1px solid var(--line);border-radius:0;background:#0b0b2e}
+.plist{max-height:220px;overflow:auto;padding:6px}
+.popt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;margin:0;color:var(--text);transition:.12s}
+.popt:hover{background:#ffffff0d}.popt.on{background:#8f7cff2e;color:#fff}
+.popt input{position:absolute;opacity:0;width:0;height:0}
+.popt i{flex:none;width:18px;height:18px;border-radius:6px;border:1.5px solid #5a5c9a;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1;color:transparent}
+.popt.on i{background:linear-gradient(135deg,#8f7cff,#5b8cff);border-color:transparent;color:#fff}
+.popt.on i:before{content:"✓"}
+.popt input:focus-visible+i{box-shadow:0 0 0 3px #8f7cff55}
