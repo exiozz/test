@@ -9,13 +9,23 @@
 <div class="shell"><nav class="side">
 <a class="guild" href="/guild/{{ guild.id }}" style="padding:10px 12px">{% if guild.icon %}<img src="{{ guild.icon.url }}" alt="">{% else %}<i>🌙</i>{% endif %}<span style="min-width:0"><b>{{ guild.name }}</b><small>{{ guild.member_count }} membres</small></span></a>
 <a href="/guild/{{ guild.id }}" class="{{ 'on' if active == 'home' }}">{{ icon('home') }} Vue d'ensemble</a>
-<h4>Configuration</h4>
-{% for s in sections %}<a href="/guild/{{ guild.id }}/settings/{{ s.id }}" class="{{ 'on' if active == s.id }}">{{ icon(s.icon) }} {{ s.title }}</a>{% endfor %}
+{% for gid, gtitle in groups %}<h4>{{ gtitle }}</h4>
+{% for s in sections if s.group == gid %}<a href="/guild/{{ guild.id }}/settings/{{ s.id }}" class="{{ 'on' if active == s.id }}">{{ icon(s.icon) }} {{ s.title }}</a>{% endfor %}{% endfor %}
+<h4>Contenu</h4>
+<a href="/guild/{{ guild.id }}/devlog" class="{{ 'on' if active == 'page_devlog' }}">{{ icon('pen') }} Devlogs</a>
+<a href="/guild/{{ guild.id }}/announcements" class="{{ 'on' if active == 'announcements' }}">{{ icon('megaphone') }} Annonces</a>
+<a href="/guild/{{ guild.id }}/socials" class="{{ 'on' if active == 'page_socials' }}">{{ icon('bell') }} Réseaux suivis</a>
 <h4>Gestion</h4>
 <a href="/guild/{{ guild.id }}/cases" class="{{ 'on' if active == 'cases' }}">{{ icon('alert') }} Sanctions</a>
-<a href="/guild/{{ guild.id }}/tickets" class="{{ 'on' if active == 'tickets' }}">{{ icon('ticket') }} Tickets & transcriptions</a>
+<a href="/guild/{{ guild.id }}/appeals" class="{{ 'on' if active == 'appeals' }}">{{ icon('scale') }} Appels</a>
+<a href="/guild/{{ guild.id }}/tickets" class="{{ 'on' if active == 'tickets' }}">{{ icon('ticket') }} Tickets reçus</a>
+<a href="/guild/{{ guild.id }}/applications" class="{{ 'on' if active == 'page_applications' }}">{{ icon('clipboard') }} Candidatures reçues</a>
 <a href="/guild/{{ guild.id }}/roles" class="{{ 'on' if active == 'roles' }}">{{ icon('tag') }} Panneaux de rôles</a>
 <a href="/guild/{{ guild.id }}/giveaways" class="{{ 'on' if active == 'giveaways' }}">{{ icon('gift') }} Concours</a>
+<h4>Communauté</h4>
+<a href="/guild/{{ guild.id }}/levels" class="{{ 'on' if active == 'page_levels' }}">{{ icon('trophy') }} Classement XP</a>
+<a href="/guild/{{ guild.id }}/invites" class="{{ 'on' if active == 'page_invites' }}">{{ icon('userplus') }} Top invitations</a>
+<a href="/guild/{{ guild.id }}/staff" class="{{ 'on' if active == 'staff' }}">{{ icon('staff') }} Stats du staff</a>
 <h4>Autre</h4><a href="/dashboard">{{ icon('back') }} Changer de serveur</a>
 </nav><main><div class="page">
 {% else %}<main class="plain"><div>{% endif %}

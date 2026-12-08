@@ -90,6 +90,7 @@ input[type=color]{width:64px;height:40px;background:#09092a;border:1px solid var
 .sw input:checked+i{background:linear-gradient(90deg,#8f7cff,#5b8cff);border-color:transparent;box-shadow:0 0 16px #8f7cff77}.sw input:checked+i:before{transform:translateX(21px);background:#fff}
 .sw input:focus-visible+i{box-shadow:0 0 0 3px #8f7cff55}
 
+.rw{display:grid;gap:8px}.rwrow{display:grid;grid-template-columns:110px 1fr;gap:10px}
 /* boutons */
 .btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#9a88ff,#6f7dff);color:#0a0a22;border:0;border-radius:11px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer;transition:.15s;box-shadow:0 6px 20px #8f7cff44}
 .btn:hover{filter:brightness(1.1);transform:translateY(-1px);text-decoration:none}
@@ -124,3 +125,14 @@ tr:last-child td{border-bottom:0}tbody tr:hover td{background:#ffffff05}
  .side h4,.side .guild{display:none}.side a{white-space:nowrap}main{padding:22px 16px}.row,.row.bool{grid-template-columns:1fr}.row.bool{grid-template-columns:1fr auto}
  .hero h1{font-size:46px}.user span{display:none}
 }
+
+/* éditeur de devlog + aperçu Discord */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
+@media(max-width:1180px){.split{grid-template-columns:1fr}.preview .card{position:static!important}}
+.dc{background:#313338;border-radius:12px;padding:14px;color:#dbdee1;font:14px/1.45 "gg sans","Segoe UI",system-ui,sans-serif}
+.dcbox{background:#2b2d31;border-left:4px solid #8f7cff;border-radius:8px;padding:14px 16px;word-break:break-word}
+.dch{font-size:18px;font-weight:700;color:#fff}.dcm{color:#b5bac1;font-size:13px;margin:2px 0 8px}
+.dct{white-space:pre-wrap;margin:4px 0}.dcs{font-weight:700;color:#fff;font-size:15px;margin-top:6px}
+.dcbox hr{border:0;border-top:1px solid #3f4147;margin:10px 0}.dcq{border-left:3px solid #4e5058;padding-left:10px;color:#b5bac1;white-space:pre-wrap;margin:10px 0}
+.dci{max-width:100%;border-radius:8px;margin-top:10px;display:block}.dcf{color:#949ba4;font-size:12px;margin-top:10px}
+.split .row{grid-template-columns:minmax(110px,26%) 1fr;gap:14px}

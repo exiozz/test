@@ -54,3 +54,9 @@ _secret = os.getenv("SESSION_SECRET") or TOKEN or "osbot-default-secret"
 SESSION_KEY = hashlib.sha256(_secret.encode()).digest()  # 32 octets pour aiohttp-session
 
 BRAND_NAME = "Os'Studio"
+
+# Optionnel : notifications Twitch (https://dev.twitch.tv/console -> créer une application)
+TWITCH_CLIENT_ID = os.getenv("TWITCH_CLIENT_ID", "").strip()
+TWITCH_CLIENT_SECRET = os.getenv("TWITCH_CLIENT_SECRET", "").strip()
+# Optionnel : instance RSSHub pour suivre TikTok (ex. https://rsshub.app)
+RSSHUB_URL = (os.getenv("RSSHUB_URL") or "https://rsshub.app").strip().rstrip("/")

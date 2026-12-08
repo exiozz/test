@@ -27,7 +27,9 @@ class Stats(commands.Cog):
         async with self.bot.db.session() as s:
             tickets = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id, Ticket.status == "open")) or 0
         bots = sum(1 for m in guild.members if m.bot)
-        return {"members": guild.member_count or len(guild.members), "humans": (guild.member_count or len(guild.members)) - bots,
+        roblox = self.bot.get_cog("Roblox")
+        players = roblox.total_playing(guild.id) if roblox else 0
+        return {"players": players, "members": guild.member_count or len(guild.members), "humans": (guild.member_count or len(guild.members)) - bots,
                 "bots": bots, "boosts": guild.premium_subscription_count or 0, "channels": len(guild.channels), "tickets": tickets}
 
     async def update_guild(self, guild: discord.Guild) -> int:

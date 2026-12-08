@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Invitations{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('userplus', 24) }}</div><div><h1>Classement des invitations</h1><p class="sub">{% if cfg.enabled %}Un « actif » est un invité encore présent dont le compte a plus de {{ cfg.fake_days }} jours.{% else %}Le suivi est désactivé : active-le dans <a href="/guild/{{ guild.id }}/settings/invites">Réglages → Invitations</a>.{% endif %}</p></div></div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Membre</th><th>Actifs</th><th>Total invités</th><th>Partis</th><th>Comptes récents</th></tr></thead><tbody>
+{% for a in board %}<tr><td>{{ loop.index }}</td><td>{{ name(a.user_id) }}<span class="help">{{ a.user_id }}</span></td><td><b>{{ a.real }}</b></td><td>{{ a.total }}</td><td>{{ a.left }}</td><td>{{ a.fake }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">Aucune invitation enregistrée pour l'instant.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

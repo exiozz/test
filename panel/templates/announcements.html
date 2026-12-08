@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Annonces{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('megaphone', 24) }}</div><div><h1>Annonces programmées</h1><p class="sub">Un message à envoyer plus tard, chaque jour ou chaque semaine. Heure de Paris.</p></div></div>
+<form class="card" method="post" action="/guild/{{ guild.id }}/announcements/create"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>Nouvelle annonce</h3>
+<div class="inline" style="margin-top:12px"><div><label>Salon</label><select name="channel">{% for id, n in opts.channel %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
+<div><label>Titre (optionnel)</label><input type="text" name="title" maxlength="150"></div>
+<div><label>Envoi le (vide = maintenant)</label><input type="datetime-local" name="when"></div>
+<div style="max-width:200px"><label>Répétition</label><select name="repeat"><option value="none">Une seule fois</option><option value="daily">Tous les jours</option><option value="weekly">Toutes les semaines</option></select></div></div>
+<div class="inline" style="margin-top:12px"><div style="flex:3"><label>Message</label><textarea name="body" required style="min-height:110px" placeholder="Le texte de l'annonce (mise en forme Discord possible)"></textarea></div></div>
+<div class="inline" style="margin-top:12px"><div><label>Mentionner</label><select name="role"><option value="">Personne</option>{% for id, n in opts.role %}<option value="{{ id }}">@{{ n }}</option>{% endfor %}</select></div>
+<div><label>Image (lien https)</label><input type="text" name="image_url" placeholder="https://…"></div><div style="max-width:90px"><label>Couleur</label><input type="color" name="color" value="#8f7cff"></div>
+<button class="btn" type="submit" style="margin-bottom:1px">{{ icon('arrow', 16) }} Programmer</button></div></form>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Annonce</th><th>Salon</th><th>Prochain envoi</th><th>Répétition</th><th>Envois</th><th></th></tr></thead><tbody>
+{% for a in rows %}<tr><td>{{ a.id }}</td><td><b>{{ a.title or '(sans titre)' }}</b><span class="help">{{ a.body[:90] }}{{ '…' if a.body|length > 90 }}</span></td>
+<td>{% set c = guild.get_channel(a.channel_id) %}{{ '#' ~ c.name if c else '?' }}</td><td>{% if a.active %}{{ when(a.next_at) }}{% else %}<span class="tag">{{ 'terminée' if a.repeat == 'none' else 'en pause' }}</span>{% endif %}</td>
+<td>{{ {'none': 'Une fois', 'daily': 'Chaque jour', 'weekly': 'Chaque semaine'}[a.repeat] }}</td><td>{{ a.sent_count }}</td>
+<td><div class="actions" style="margin:0">{% for op, label in (('send', 'Envoyer maintenant'), ('toggle', 'Pause / reprise'), ('delete', 'Supprimer')) %}<form method="post" action="/guild/{{ guild.id }}/announcements/{{ op }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn ghost sm {{ 'red' if op == 'delete' }}">{{ label }}</button></form>{% endfor %}</div></td></tr>
+{% else %}<tr><td colspan="7" class="empty">Aucune annonce.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

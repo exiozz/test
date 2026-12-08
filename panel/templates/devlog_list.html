@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Devlogs{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('pen', 24) }}</div><div style="flex:1"><h1>Devlogs</h1><p class="sub">Écris tes patch notes, programme-les et publie-les sur Discord en un clic.</p></div>
+<a class="btn" href="/guild/{{ guild.id }}/devlog/new">{{ icon('plus', 16) }} Nouveau devlog</a></div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Titre</th><th>Jeu</th><th>Statut</th><th>Date</th><th>Auteur</th><th></th></tr></thead><tbody>
+{% for p in posts %}<tr><td>{{ p.id }}</td><td><b>{{ p.title or '(sans titre)' }}</b>{% if p.version %}<span class="help">v{{ p.version }}</span>{% endif %}</td><td>{{ p.game or '—' }}</td>
+<td>{% if p.status == 'published' %}<span class="tag ok">publié</span>{% elif p.status == 'scheduled' %}<span class="tag">programmé</span>{% else %}<span class="tag bad" style="background:#ffd86b1c;border-color:#ffd86b66;color:#ffe6a0">brouillon</span>{% endif %}</td>
+<td>{% if p.status == 'scheduled' %}{{ when(p.publish_at) }}{% elif p.published_at %}{{ when(p.published_at) }}{% else %}{{ when(p.updated_at) }}{% endif %}</td><td>{{ name(p.author_id) }}</td>
+<td><a class="btn ghost sm" href="/guild/{{ guild.id }}/devlog/{{ p.id }}">Ouvrir</a></td></tr>
+{% else %}<tr><td colspan="7" class="empty">Aucun devlog pour l'instant. Clique sur « Nouveau devlog » 🌙<br><span class="help">Astuce : si tu actives « brouillon automatique » dans Jeux Roblox, un brouillon est créé dès que Roblox détecte une mise à jour.</span></td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -37,6 +37,10 @@ class Core(commands.Cog):
             "**Rôles** : `/rolepanel` — boutons, menus ou réactions",
             "**Concours** : `/giveaway start`",
             "**Stats** : `/stats setup`",
+            "**Niveaux** : `/rank` `/leaderboard` • **Invitations** : `/invites` `/invites-top`",
+            "**Jeux Roblox** : `/jeux` • **Devlogs** : `/devlog` • **Annonces** : `/annonce`",
+            "**Réseaux** : `/notif ajouter` • **Candidatures** : `/candidatures-panneau`",
+            "**Anti-arnaque** : `/antiscam ajouter-image` • **Équipe** : `/staff-stats`",
             "**Panel web** : `/panel`",
             color=ui.MOON))
 

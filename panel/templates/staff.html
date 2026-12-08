@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Stats du staff{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('staff', 24) }}</div><div><h1>Stats du staff</h1><p class="sub">Sanctions données, tickets pris en charge, candidatures et appels traités.</p></div></div>
+<div class="actions" style="margin:0 0 16px">{% for k, v in periods.items() %}<a class="btn {{ '' if per == k else 'ghost' }} sm" href="?p={{ k }}">{{ v[0] }}</a>{% endfor %}</div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Membre</th><th>Total</th><th>Warns</th><th>Timeouts</th><th>Kicks</th><th>Bans</th><th>Tickets pris</th><th>Tickets fermés</th><th>Candid.</th><th>Appels</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ loop.index }}</td><td>{{ name(r.user_id) }}<span class="help">{{ r.user_id }}</span></td><td><b>{{ r.total }}</b></td><td>{{ r.warn }}</td><td>{{ r.timeout }}</td><td>{{ r.kick }}</td><td>{{ r.ban }}</td><td>{{ r.claims }}</td><td>{{ r.closed }}</td><td>{{ r.apps }}</td><td>{{ r.appeals }}</td></tr>
+{% else %}<tr><td colspan="11" class="empty">Aucune activité sur cette période.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

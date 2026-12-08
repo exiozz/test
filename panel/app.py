@@ -17,7 +17,7 @@ from aiohttp_session.cookie_storage import EncryptedCookieStorage
 from sqlalchemy import select, func
 
 from bot import config
-from bot.db import Giveaway, ModCase, RolePanel, Ticket
+from bot.db import Appeal, Application, DevlogPost, Giveaway, ModCase, RolePanel, Ticket
 from bot.settings import get_path, set_path
 from bot.utils.helpers import parse_color, parse_duration
 
@@ -26,7 +26,7 @@ from . import schema
 log = logging.getLogger("osbot.panel")
 HERE = Path(__file__).parent
 API = "https://discord.com/api/v10"
-INVITE_PERMS = 1 | 2 | 4 | 16 | 64 | 128 | 1024 | 2048 | 8192 | 16384 | 32768 | 65536 | (1 << 20) | (1 << 24) | 268435456 | (1 << 40) | (1 << 38) | (1 << 48)
+INVITE_PERMS = 1 | 2 | 4 | 16 | 32 | 64 | 128 | 1024 | 2048 | 8192 | 16384 | 32768 | 65536 | (1 << 20) | (1 << 24) | 268435456 | (1 << 40) | (1 << 38) | (1 << 48)
 routes = web.RouteTableDef()
 
 
@@ -61,7 +61,7 @@ async def render(request, template: str, /, **ctx):
     flash = s.pop("flash", None)
     user = s.get("user")
     base = {"user": user, "avatar": avatar_url(user) if user else None, "csrf": s["csrf"], "flash": flash,
-            "brand": config.BRAND_NAME, "sections": schema.SECTIONS, "request": request}
+            "brand": config.BRAND_NAME, "sections": schema.SECTIONS, "groups": schema.GROUPS, "request": request}
     return aiohttp_jinja2.render_template(template, request, {**base, **ctx})
 
 
@@ -198,8 +198,13 @@ async def guild_home(request):
         open_t = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id, Ticket.status == "open")) or 0
         all_t = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id)) or 0
         gws = await s.scalar(select(func.count()).select_from(Giveaway).where(Giveaway.guild_id == guild.id, Giveaway.ended.is_(False))) or 0
+        apps = await s.scalar(select(func.count()).select_from(Application).where(Application.guild_id == guild.id, Application.status == "pending")) or 0
+        apls = await s.scalar(select(func.count()).select_from(Appeal).where(Appeal.guild_id == guild.id, Appeal.status == "pending")) or 0
+        drafts = await s.scalar(select(func.count()).select_from(DevlogPost).where(DevlogPost.guild_id == guild.id, DevlogPost.status.in_(("draft", "scheduled")))) or 0
+    roblox = bot_of(request).get_cog("Roblox")
     stats = {"Membres": guild.member_count, "Sanctions": cases, "Warns actifs": warns, "Tickets ouverts": open_t,
-             "Tickets total": all_t, "Concours en cours": gws}
+             "Tickets total": all_t, "Concours en cours": gws, "Joueurs en jeu": roblox.total_playing(guild.id) if roblox else 0,
+             "Candidatures en attente": apps, "Appels en attente": apls, "Devlogs en brouillon": drafts}
     return await render(request, "guild_home.html", guild=guild, stats=stats, active="home")
 
 
@@ -219,6 +224,10 @@ async def settings_page(request):
                 v = schema.warns_to_text(v or [])
             elif f["type"] == "tickettypes":
                 v = schema.types_to_text(v or [])
+            elif f["type"] == "apptypes":
+                v = schema.apptypes_to_text(v or [], guild)
+            elif f["type"] == "rewards":
+                v = (sorted(v or [], key=lambda r: r.get("level", 0)) + [{}] * schema.REWARD_ROWS)[:schema.REWARD_ROWS]
             elif f["type"] == "lines":
                 v = "\n".join(v or [])
             values[f["path"]] = v
@@ -226,7 +235,7 @@ async def settings_page(request):
                         opt_key=opt_key, active=sec["id"])
 
 
-def parse_value(f: dict, form, valid: dict, current):
+def parse_value(f: dict, form, valid: dict, current, guild=None):
     t, name = f["type"], f["path"]
     if t == "bool":
         return name in form
@@ -257,6 +266,17 @@ def parse_value(f: dict, form, valid: dict, current):
     if t == "tickettypes":
         parsed = schema.text_to_types(str(form.get(name, "")))
         return parsed or current
+    if t == "apptypes":
+        parsed = schema.text_to_apptypes(str(form.get(name, "")), guild)
+        return parsed or current
+    if t == "rewards":
+        out, seen = [], set()
+        for i in range(schema.REWARD_ROWS):
+            lvl, rid = str(form.get(f"{name}__lvl_{i}", "")).strip(), str(form.get(f"{name}__role_{i}", "")).strip()
+            if lvl.isdigit() and 1 <= int(lvl) <= 500 and rid.isdigit() and int(rid) in valid["role"] and int(lvl) not in seen:
+                seen.add(int(lvl))
+                out.append({"level": int(lvl), "role_id": int(rid)})
+        return sorted(out, key=lambda r: r["level"])
     return current
 
 
@@ -272,7 +292,7 @@ async def settings_save(request):
     valid = {k: {i for i, _ in v} for k, v in options(guild).items()}
     for g in sec["groups"]:
         for f in g["fields"]:
-            set_path(data, f["path"], parse_value(f, form, valid, get_path(data, f["path"])))
+            set_path(data, f["path"], parse_value(f, form, valid, get_path(data, f["path"]), guild))
     await bot.settings.save(guild.id, data)
     await flash(request, "ok", "Réglages enregistrés.")
     raise web.HTTPFound(f"/guild/{guild.id}/settings/{sec['id']}")
@@ -305,6 +325,16 @@ async def run_action(request):
         elif action == "rules_publish":
             err = await bot.get_cog("Rules").publish(guild)
             await flash(request, "err" if err else "ok", err or "Règlement publié.")
+        elif action == "roblox_refresh":
+            cfg = data["roblox"]
+            if cfg["channel"] and not cfg["enabled"]:
+                cfg["enabled"] = True
+                await bot.settings.save(guild.id, data)
+            err = await bot.get_cog("Roblox").refresh_guild(guild, force=True)
+            await flash(request, "err" if err else "ok", err or "Carte des jeux mise à jour.")
+        elif action == "applications_panel":
+            err = await bot.get_cog("Applications").post_panel(guild)
+            await flash(request, "err" if err else "ok", err or "Panneau de candidatures publié.")
         elif action == "stats_build":
             n = await bot.get_cog("Stats").build(guild)
             await flash(request, "ok", f"{n} salon(s) de statistiques en place.")
@@ -494,6 +524,7 @@ async def start_panel(bot) -> web.AppRunner:
                                                       httponly=True, samesite="Lax", secure=config.PANEL_URL.startswith("https")))
     app.middlewares.append(security_headers)
     aiohttp_jinja2.setup(app, loader=jinja2.FileSystemLoader(HERE / "templates"), autoescape=True)
+    from . import extra  # noqa: F401  (enregistre les routes supplémentaires)
     app.add_routes(routes)
     app.router.add_static("/static/", HERE / "static", append_version=True)
     runner = web.AppRunner(app, access_log=None)

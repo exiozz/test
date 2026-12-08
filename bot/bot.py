@@ -17,6 +17,9 @@ log = logging.getLogger("osbot")
 EXTENSIONS = [
     "bot.cogs.core", "bot.cogs.logs", "bot.cogs.moderation", "bot.cogs.security", "bot.cogs.welcome", "bot.cogs.rules",
     "bot.cogs.tickets", "bot.cogs.voice", "bot.cogs.roles", "bot.cogs.giveaways", "bot.cogs.stats",
+    "bot.cogs.roblox", "bot.cogs.devlog", "bot.cogs.announcements", "bot.cogs.levels", "bot.cogs.starboard",
+    "bot.cogs.socials", "bot.cogs.applications", "bot.cogs.appeals", "bot.cogs.invites", "bot.cogs.staffstats",
+    "bot.cogs.antiscam",
 ]
 
 Route = Callable[[discord.Interaction, list[str]], Awaitable[None]]

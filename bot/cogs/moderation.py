@@ -44,16 +44,28 @@ class Moderation(commands.Cog):
             f"**Modérateur :** <@{case.mod_id}>{dur}", f"**Raison :** {trunc(case.reason or 'Aucune', 800)}",
             color=ui.WARN, mod=True)
 
-    async def dm(self, guild, user, action: str, reason: str, duration: int | None = None) -> None:
-        if not (await self.bot.settings.get(guild.id))["moderation"]["dm_users"]:
+    async def dm(self, guild, user, action: str, reason: str, duration: int | None = None, case_id: int | None = None) -> None:
+        settings = await self.bot.settings.get(guild.id)
+        if not settings["moderation"]["dm_users"]:
             return
         dur = f"\n**Durée :** {fmt_duration(duration)}" if duration else ""
+        ap = settings["appeals"]
+        buttons = None
+        if case_id and ap["enabled"] and ap["dm_button"] and action in ap["actions"]:
+            buttons = [ui.button("Faire appel", f"apl:new:{guild.id}:{case_id}", discord.ButtonStyle.primary, "⚖️")]
         try:
             await user.send(view=ui.card(f"{ICONS.get(action, '🛡️')} Sanction sur {guild.name}",
                                          f"**Action :** {action}{dur}", f"**Raison :** {trunc(reason or 'Aucune', 800)}",
-                                         color=ui.WARN))
+                                         "*Tu penses que c'est une erreur ? Tu peux faire appel ci-dessous.*" if buttons else "",
+                                         color=ui.WARN, buttons=buttons))
         except (discord.Forbidden, discord.HTTPException):
             pass
+
+    async def drop_case(self, case: ModCase) -> None:
+        """Supprime un cas créé à l'avance quand la sanction a finalement échoué."""
+        async with self.bot.db.session() as s:
+            await s.execute(delete(ModCase).where(ModCase.id == case.id))
+            await s.commit()
 
     async def active_warns(self, guild_id: int, user_id: int) -> int:
         async with self.bot.db.session() as s:
@@ -65,24 +77,31 @@ class Moderation(commands.Cog):
         """Sanction réutilisable (sécurité, warns automatiques)."""
         guild = member.guild
         mod_id = mod_id or self.bot.user.id
+        case = None
         try:
             if action == "timeout":
                 seconds = min(seconds or 600, 28 * 86400)
                 await member.timeout(timedelta(seconds=seconds), reason=reason)
-            elif action == "kick":
-                await self.dm(guild, member, "kick", reason)
-                await member.kick(reason=reason)
-            elif action == "ban":
-                await self.dm(guild, member, "ban", reason, seconds or None)
-                await member.ban(reason=reason, delete_message_days=0)
-                if seconds:
-                    await self.schedule_unban(guild.id, member.id, seconds)
+                case = await self.add_case(guild.id, member.id, mod_id, action, reason, seconds or None)
+                await self.dm(guild, member, "timeout", reason, seconds, case.id)
+            elif action in ("kick", "ban"):
+                case = await self.add_case(guild.id, member.id, mod_id, action, reason, seconds or None)
+                await self.dm(guild, member, action, reason, seconds or None, case.id)
+                try:
+                    if action == "kick":
+                        await member.kick(reason=reason)
+                    else:
+                        await member.ban(reason=reason, delete_message_days=0)
+                        if seconds:
+                            await self.schedule_unban(guild.id, member.id, seconds)
+                except discord.HTTPException:
+                    await self.drop_case(case)
+                    raise
             else:
                 return None
         except discord.HTTPException as e:
             log.warning("Sanction %s impossible sur %s : %s", action, member, e)
             return None
-        case = await self.add_case(guild.id, member.id, mod_id, action, reason, seconds or None)
         await self.announce(guild, case, member)
         return case
 
@@ -133,7 +152,7 @@ class Moderation(commands.Cog):
             return await ui.reply(interaction, ui.err(e))
         await interaction.response.defer(ephemeral=True)
         case = await self.add_case(interaction.guild_id, membre.id, interaction.user.id, "warn", raison, active=True)
-        await self.dm(interaction.guild, membre, "warn", raison)
+        await self.dm(interaction.guild, membre, "warn", raison, case_id=case.id)
         await self.announce(interaction.guild, case, membre)
         extra = await self.auto_escalate(interaction.guild, membre)
         n = await self.active_warns(interaction.guild_id, membre.id)
@@ -187,7 +206,7 @@ class Moderation(commands.Cog):
         except discord.HTTPException as ex:
             return await ui.reply(interaction, ui.err(f"Impossible : {ex.text}"))
         case = await self.add_case(interaction.guild_id, membre.id, interaction.user.id, "timeout", raison, secs)
-        await self.dm(interaction.guild, membre, "timeout", raison, secs)
+        await self.dm(interaction.guild, membre, "timeout", raison, secs, case.id)
         await self.announce(interaction.guild, case, membre)
         await ui.reply(interaction, ui.ok(f"{membre.mention} est en timeout pour **{fmt_duration(secs)}** (cas #{case.id})."))
 
@@ -207,12 +226,13 @@ class Moderation(commands.Cog):
         if (e := hierarchy_error(interaction.user, membre)):
             return await ui.reply(interaction, ui.err(e))
         await interaction.response.defer(ephemeral=True)
-        await self.dm(interaction.guild, membre, "kick", raison)
+        case = await self.add_case(interaction.guild_id, membre.id, interaction.user.id, "kick", raison)
+        await self.dm(interaction.guild, membre, "kick", raison, case_id=case.id)
         try:
             await membre.kick(reason=raison or None)
         except discord.HTTPException as ex:
+            await self.drop_case(case)
             return await ui.reply(interaction, ui.err(f"Impossible : {ex.text}"))
-        case = await self.add_case(interaction.guild_id, membre.id, interaction.user.id, "kick", raison)
         await self.announce(interaction.guild, case, membre)
         await ui.reply(interaction, ui.ok(f"{membre} a été expulsé (cas #{case.id})."))
 
@@ -229,15 +249,16 @@ class Moderation(commands.Cog):
         if m and (e := hierarchy_error(interaction.user, m)):
             return await ui.reply(interaction, ui.err(e))
         await interaction.response.defer(ephemeral=True)
+        case = await self.add_case(interaction.guild_id, membre.id, interaction.user.id, "ban", raison, secs or None)
         if m:
-            await self.dm(interaction.guild, m, "ban", raison, secs or None)
+            await self.dm(interaction.guild, m, "ban", raison, secs or None, case.id)
         try:
             await interaction.guild.ban(membre, reason=raison or None, delete_message_days=supprimer_messages)
         except discord.HTTPException as ex:
+            await self.drop_case(case)
             return await ui.reply(interaction, ui.err(f"Impossible : {ex.text}"))
         if secs:
             await self.schedule_unban(interaction.guild_id, membre.id, secs)
-        case = await self.add_case(interaction.guild_id, membre.id, interaction.user.id, "ban", raison, secs or None)
         await self.announce(interaction.guild, case, membre)
         await ui.reply(interaction, ui.ok(f"{membre} a été banni{' pour ' + fmt_duration(secs) if secs else ''} (cas #{case.id})."))
 

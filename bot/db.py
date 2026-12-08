@@ -142,6 +142,170 @@ class GiveawayEntry(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
 
 
+class DevlogPost(Base):
+    """Un devlog / patch note : brouillon, programmé ou publié."""
+    __tablename__ = "devlog_posts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    status: Mapped[str] = mapped_column(String(12), default="draft", index=True)  # draft | scheduled | published
+    title: Mapped[str] = mapped_column(String(150), default="")
+    version: Mapped[str] = mapped_column(String(40), default="")
+    game: Mapped[str] = mapped_column(String(100), default="")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    sections: Mapped[str] = mapped_column(LongText, default="{}")  # {"new": "...", "improved": "...", ...}
+    notes: Mapped[str] = mapped_column(Text, default="")
+    image_url: Mapped[str] = mapped_column(String(500), default="")
+    channel_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    ping_role_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    publish_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    author_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    @property
+    def parts(self) -> dict:
+        try:
+            d = json.loads(self.sections or "{}")
+            return d if isinstance(d, dict) else {}
+        except ValueError:
+            return {}
+
+
+class Announcement(Base):
+    """Annonce programmée (une fois ou répétée)."""
+    __tablename__ = "announcements"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    channel_id: Mapped[int] = mapped_column(BigInteger)
+    title: Mapped[str] = mapped_column(String(150), default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    image_url: Mapped[str] = mapped_column(String(500), default="")
+    color: Mapped[str] = mapped_column(String(9), default="#8F7CFF")
+    ping_role_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    repeat: Mapped[str] = mapped_column(String(10), default="none")  # none | daily | weekly
+    next_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    author_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class UserXP(Base):
+    __tablename__ = "user_xp"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    xp: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    level: Mapped[int] = mapped_column(Integer, default=0)
+    messages: Mapped[int] = mapped_column(Integer, default=0)
+    voice_minutes: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class StarPost(Base):
+    """Message mis en avant par le starboard."""
+    __tablename__ = "star_posts"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    message_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    channel_id: Mapped[int] = mapped_column(BigInteger)
+    author_id: Mapped[int] = mapped_column(BigInteger)
+    board_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    stars: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SocialFeed(Base):
+    """Une chaîne / un flux suivi (YouTube, Twitch, flux RSS pour TikTok...)."""
+    __tablename__ = "social_feeds"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # youtube | twitch | rss
+    ref: Mapped[str] = mapped_column(String(300))  # id de chaîne / login / URL du flux
+    label: Mapped[str] = mapped_column(String(100), default="")
+    channel_id: Mapped[int] = mapped_column(BigInteger)
+    ping_role_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    template: Mapped[str] = mapped_column(String(400), default="")
+    last_id: Mapped[str] = mapped_column(String(300), default="")
+    live: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Application(Base):
+    """Candidature (staff, testeur, content creator...)."""
+    __tablename__ = "applications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    type_key: Mapped[str] = mapped_column(String(64))
+    type_label: Mapped[str] = mapped_column(String(100))
+    answers: Mapped[str] = mapped_column(LongText, default="[]")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | accepted | refused
+    review_channel_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    review_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    reviewer_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    reviewer_note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    @property
+    def qa(self) -> list[dict]:
+        try:
+            return json.loads(self.answers or "[]")
+        except ValueError:
+            return []
+
+
+class AppDraft(Base):
+    """Candidature en cours de rédaction dans un salon temporaire."""
+    __tablename__ = "app_drafts"
+    channel_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    type_key: Mapped[str] = mapped_column(String(64))
+    step: Mapped[int] = mapped_column(Integer, default=0)
+    answers: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Appeal(Base):
+    """Demande d'appel d'une sanction."""
+    __tablename__ = "appeals"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    case_id: Mapped[int] = mapped_column(Integer, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    review_channel_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    review_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    reviewer_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class InviteJoin(Base):
+    """Qui a invité qui (suivi des invitations)."""
+    __tablename__ = "invite_joins"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    inviter_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    code: Mapped[str] = mapped_column(String(40), default="")
+    account_days: Mapped[int] = mapped_column(Integer, default=0)
+    left: Mapped[bool] = mapped_column(Boolean, default=False)
+    joined_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class ScamImage(Base):
+    """Empreinte d'une image d'arnaque connue (hash perceptuel)."""
+    __tablename__ = "scam_images"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    phash: Mapped[str] = mapped_column(String(32))
+    label: Mapped[str] = mapped_column(String(100), default="")
+    added_by: Mapped[int] = mapped_column(BigInteger, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Database:
     def __init__(self, url: str):
         self.url = url

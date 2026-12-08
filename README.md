@@ -14,7 +14,18 @@ Bot Discord **tout-en-un** pour Os'Studio — Python (`discord.py` 2.x), MySQL/M
 | 📊 **Statistiques** | salons-compteurs (membres, humains, bots, boosts, salons, tickets) + `/serverinfo` |
 | 📖 **Règlement** | rédigé dans le panel, publié en carte V2 (`/reglement`), avec bouton « J'accepte » qui donne un rôle |
 | 📜 **Journaux** | messages, arrivées/départs, vocal, rôles, salons, sanctions |
-| 🌐 **Panel web** | connexion Discord, réglages de chaque module, sanctions, tickets + transcriptions, panneaux de rôles, concours |
+| 🎮 **Jeux Roblox** | carte **en direct** (joueurs, likes, visites, favoris, record de joueurs) mise à jour toute seule, `/jeux`, compteur « joueurs en jeu » pour les stats, **alerte + brouillon de devlog automatique** quand un jeu est mis à jour |
+| 📝 **Devlogs** | éditeur dans le panel avec **aperçu Discord en direct** : sections ✨ Nouveautés / ⚡ Améliorations / 🐛 Corrections / ⚖️ Équilibrage / 🗑️ Retraits, note d'équipe, image, mention, **brouillons, programmation (heure de Paris)**, publication, modification du message déjà publié ; `/devlog` pour publier depuis Discord |
+| 📣 **Annonces programmées** | une fois, tous les jours ou toutes les semaines (panel ou `/annonce`) |
+| 🏆 **Niveaux & XP** | XP par message **et en vocal**, bonus pour boosters/VIP, récompenses de rôles par palier, `/rank` `/leaderboard`, classement dans le panel |
+| ⭐ **Starboard** | les messages qui reçoivent assez de ⭐ sont mis en avant |
+| 🔔 **Réseaux** | annonce des vidéos **YouTube**, des lives **Twitch** et de **TikTok** (via flux RSS) — `/notif ajouter` ou panel |
+| 📋 **Candidatures** | staff / testeur / content creator (postes et questions modifiables) : questions en privé, carte de revue avec **Accepter / Refuser**, rôle donné automatiquement, réponse en MP |
+| ⚖️ **Appels de sanction** | bouton « Faire appel » dans le MP de sanction → formulaire → carte pour l'équipe ; accepter **lève automatiquement** la sanction |
+| 📥 **Invitations** | qui a invité qui, `/invites`, `/invites-top`, détection des comptes récents |
+| 📊 **Stats du staff** | sanctions, tickets pris/fermés, candidatures et appels traités (`/staff-stats` + panel) |
+| 🎣 **Anti-arnaque** | faux cadeaux (MrBeast, Nitro, Robux…), faux sites (`discorcl.com`…) et **images d'arnaque apprises** (empreinte d'image) |
+| 🌐 **Panel web** | connexion Discord, réglages de chaque module, devlogs, annonces, sanctions, tickets + transcriptions, candidatures, appels, classements, panneaux de rôles, concours |
 
 ---
 
@@ -62,6 +73,31 @@ Quel est le nom de ton projet ?
 ```
 
 Les pièces jointes envoyées pendant le pré-ticket sont gardées en mémoire puis ré-envoyées dans le ticket final.
+
+## Nouveautés : mode d'emploi rapide
+
+- **Permission** : pour le suivi des invitations, le bot doit avoir la permission **Gérer le serveur**.
+- **Jeux Roblox** : panel → *Jeux Roblox* → colle le lien de chaque jeu → choisis un salon → *Publier / actualiser la carte*.
+- **Devlogs** : panel → *Devlogs* → *Nouveau devlog*. Choisis le salon par défaut dans *Réglages devlog*.
+- **Type de ticket « Bug in-game »** : ajouté aux valeurs par défaut. Si tu as déjà enregistré tes types de tickets dans le panel, copie le bloc dans *Tickets → Types de tickets* (voir ci-dessous).
+- **Candidatures** : *Candidatures* → choisis le salon du panneau + le salon de revue → *Publier le panneau*. Format d'un poste : `🛡️ | Staff | NomDuRôle | ouvert` puis une question par ligne.
+- **Appels** : *Modération → Appels de sanction* → active et choisis le salon où l'équipe voit les appels.
+- **Twitch** : crée une application sur <https://dev.twitch.tv/console> et mets `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` dans le `.env`.
+- **TikTok** : TikTok n'a pas d'API publique. Le bot lit un flux **RSSHub** (`RSSHUB_URL`, `https://rsshub.app` par défaut, parfois limité). Tu peux aussi coller n'importe quelle URL de flux RSS.
+- **Anti-arnaque** : il reconnaît les images **que tu lui apprends** (clic droit sur un message d'arnaque → *Applications* → **Ajouter aux images arnaques**, ou `/antiscam ajouter-image`). Ce n'est **pas** de la reconnaissance de visage : il compare l'empreinte de l'image, donc une copie recadrée ou fortement retouchée peut passer ; le texte et les liens sont analysés en plus.
+
+Bloc à coller pour le ticket « Bug in-game » :
+
+```
+🐛 | Bug in-game
+Sur **quel jeu** as-tu rencontré le bug ?
+**Que s'est-il passé ?** Décris le bug avec précision.
+**Comment le reproduire ?** Étapes à suivre pour que ça arrive à nouveau.
+Tu joues sur **PC, mobile ou console** ?
+Quel est ton **pseudo Roblox** ?
+As-tu une **capture d'écran ou une vidéo** (lien) ? Sinon écris `non`.
+---
+```
 
 ## Structure
 

@@ -42,6 +42,8 @@ DEFAULTS: dict = {
         "account_age": {"enabled": False, "min_days": 3, "action": "kick"},
         "antinuke": {"enabled": True, "threshold": 3, "seconds": 30, "whitelist_users": []},
         "verification": {"enabled": False, "channel": None, "role": None, "remove_role": None, "captcha": True},
+        "antiscam": {"enabled": True, "action": "timeout", "minutes": 1440, "purge": True, "images": True,
+                     "distance": 16, "keywords": True, "lookalikes": True, "extra_domains": [], "extra_words": []},
     },
     "tickets": {
         "enabled": True, "panel_channel": None, "pre_category": None, "category": None,
@@ -54,6 +56,14 @@ DEFAULTS: dict = {
                 "Quel est l'**ID ou le pseudo** de la personne concernée ?",
                 "**Que s'est-il passé ?** Décris la situation avec précision.",
                 "As-tu des **preuves** (liens, captures d'écran) ? Sinon écris `non`.",
+            ]},
+            {"key": "bug-in-game", "label": "Bug in-game", "emoji": "🐛", "questions": [
+                "Sur **quel jeu** as-tu rencontré le bug ?",
+                "**Que s'est-il passé ?** Décris le bug avec précision.",
+                "**Comment le reproduire ?** Étapes à suivre pour que ça arrive à nouveau.",
+                "Tu joues sur **PC, mobile ou console** ?",
+                "Quel est ton **pseudo Roblox** ?",
+                "As-tu une **capture d'écran ou une vidéo** (lien) ? Sinon écris `non`.",
             ]},
             {"key": "aide", "label": "Aide / Question", "emoji": "❓", "questions": [
                 "Quel est ton **problème** ou ta **question** ?",
@@ -75,6 +85,63 @@ DEFAULTS: dict = {
                  "---\n**5. Règles de Discord**\nLes [conditions d'utilisation](https://discord.com/terms) et les [règles de la communauté](https://discord.com/guidelines) s'appliquent aussi ici."),
         "accept_enabled": False, "accept_role": None, "remove_role": None, "accept_label": "J'accepte le règlement",
     },
+    "roblox": {
+        "enabled": False, "channel": None, "message_id": None, "interval": 5, "color": "#8F7CFF",
+        "games": [],
+        "alert_updates": True, "alert_channel": None, "alert_role": None,
+        "auto_draft": True, "button_label": "Jouer",
+    },
+    "devlog": {
+        "channel": None, "ping_role": None, "color": "#8F7CFF", "footer": "Merci de jouer à nos jeux 💜",
+        "default_game": "", "show_author": True, "thread": False,
+    },
+    "levels": {
+        "enabled": False, "min_xp": 15, "max_xp": 25, "cooldown": 60,
+        "voice_enabled": True, "voice_xp": 10, "announce": "channel", "channel": None,
+        "message": "🎉 {user} passe au **niveau {level}** !",
+        "rewards": [], "stack_rewards": False, "ignored_channels": [], "ignored_roles": [],
+        "boost_roles": [], "boost_percent": 25,
+    },
+    "starboard": {
+        "enabled": False, "channel": None, "emoji": "⭐", "threshold": 3, "self_star": False,
+        "ignore_nsfw": True, "color": "#FFC53D", "ignored_channels": [],
+    },
+    "appeals": {
+        "enabled": False, "channel": None, "ping_role": None, "cooldown_days": 7,
+        "actions": ["ban", "timeout", "kick", "warn"], "dm_button": True,
+    },
+    "invites": {
+        "enabled": False, "fake_days": 7, "log": True, "leaderboard_size": 10,
+    },
+    "socials": {"enabled": False, "interval": 10},
+    "applications": {
+        "enabled": False, "panel_channel": None, "review_channel": None, "category": None,
+        "reviewer_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,
+        "panel_title": "Rejoins l'équipe !",
+        "panel_text": "Tu veux participer à l'aventure Os'Studio ? Choisis un poste ci-dessous : le bot te posera quelques questions en privé puis l'équipe étudiera ta candidature.",
+        "types": [
+            {"key": "staff", "label": "Staff / Modérateur", "emoji": "🛡️", "role_id": None, "open": True, "questions": [
+                "Quel est ton **âge** ?",
+                "Quel est ton **pseudo Discord et Roblox** ?",
+                "**Pourquoi** veux-tu rejoindre le staff ?",
+                "As-tu déjà de l'**expérience** en modération ? Si oui, où ?",
+                "Quelle est ta **disponibilité** (jours / heures par semaine) ?",
+                "Un membre insulte quelqu'un en vocal : **que fais-tu** ?",
+            ]},
+            {"key": "testeur", "label": "Testeur de jeux", "emoji": "🧪", "role_id": None, "open": True, "questions": [
+                "Quel est ton **pseudo Roblox** ?",
+                "Sur quels **appareils** peux-tu tester (PC, mobile, console) ?",
+                "Pourquoi veux-tu **tester nos jeux** avant leur sortie ?",
+                "Sais-tu **rédiger un bon rapport de bug** ? Donne un exemple.",
+            ]},
+            {"key": "content-creator", "label": "Content Creator", "emoji": "🎬", "role_id": None, "open": True, "questions": [
+                "Quel est le **lien de ta chaîne** (YouTube, TikTok, Twitch) ?",
+                "Combien d'**abonnés** as-tu et quel type de contenu fais-tu ?",
+                "Pourquoi veux-tu **parler de nos jeux** ?",
+                "Quelles **idées de vidéos** as-tu autour d'Os'Studio ?",
+            ]},
+        ],
+    },
     "voice": {
         "enabled": False, "creators": [], "category": None,
         "name_template": "🔊 {username}", "user_limit": 0,
@@ -88,6 +155,7 @@ DEFAULTS: dict = {
             "boosts": {"enabled": False, "name": "🚀 Boosts : {n}"},
             "channels": {"enabled": False, "name": "💬 Salons : {n}"},
             "tickets": {"enabled": False, "name": "🎫 Tickets ouverts : {n}"},
+            "players": {"enabled": False, "name": "🎮 En jeu : {n}"},
         },
     },
 }
