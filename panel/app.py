@@ -26,7 +26,7 @@ from . import schema
 log = logging.getLogger("osbot.panel")
 HERE = Path(__file__).parent
 API = "https://discord.com/api/v10"
-INVITE_PERMS = 1 | 2 | 4 | 16 | 64 | 128 | 1024 | 2048 | 8192 | 16384 | 32768 | 65536 | (1 << 20) | (1 << 24) | 268435456 | (1 << 40) | (1 << 38)
+INVITE_PERMS = 1 | 2 | 4 | 16 | 64 | 128 | 1024 | 2048 | 8192 | 16384 | 32768 | 65536 | (1 << 20) | (1 << 24) | 268435456 | (1 << 40) | (1 << 38) | (1 << 48)
 routes = web.RouteTableDef()
 
 

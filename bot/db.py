@@ -93,6 +93,14 @@ class TempVoice(Base):
     owner_id: Mapped[int] = mapped_column(BigInteger)
 
 
+class VoicePref(Base):
+    """Préférences sauvegardées d'un membre pour ses salons vocaux (nom, limite, blacklist...)."""
+    __tablename__ = "voice_prefs"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    data: Mapped[str] = mapped_column(Text, default="{}")
+
+
 class RolePanel(Base):
     __tablename__ = "role_panels"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

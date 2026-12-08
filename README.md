@@ -7,7 +7,7 @@ Bot Discord **tout-en-un** pour Os'Studio — Python (`discord.py` 2.x), MySQL/M
 | 🔨 **Modération** | `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` (temporaire possible) `/unban` `/purge` `/slowmode` `/lock` `/userinfo` — historique en base, sanctions automatiques selon le nombre de warns |
 | 🛡️ **Sécurité** | anti-spam, anti-invitations, anti-liens, mots interdits, mentions de masse, **anti-raid** (+ `/raidmode`), âge minimum des comptes, **anti-nuke**, **vérification** avec code anti-robot (`/verification`) |
 | 🎫 **Tickets en 2 phases** | le membre choisit un type → un **pré-ticket** privé pose les questions **une par une** et **efface tout** après chaque réponse → le ticket final est créé avec toutes les réponses déjà rangées. Prise en charge, fermeture, **transcription HTML** (salon d'archives, MP, panel) |
-| 🔊 **Join to create** | un salon vocal temporaire par membre, avec panneau (verrouiller, masquer, renommer, limite, récupérer la propriété) |
+| 🔊 **Join to create** | un salon vocal temporaire par membre, avec un panneau complet : verrouiller, masquer, renommer, limite, **statut du salon**, **blacklist / liste d'autorisés**, expulser, transférer, qualité audio, région, réinitialiser. Les réglages du membre (nom, limite, blacklist…) **sont mémorisés** et réappliqués à son prochain salon (`/vocal-panneau` pour réafficher le panneau) |
 | 👋 **Bienvenue** | message moderne en **composants Discord V2** (carte, avatar, bannière), rôles automatiques, MP, annonce des départs |
 | 🎭 **Rôles** | panneaux par **boutons**, **menu déroulant** ou **réactions** (les rôles dangereux sont refusés) |
 | 🎉 **Concours** | `/giveaway start/end/reroll/list`, rôle requis, tirage automatique |
