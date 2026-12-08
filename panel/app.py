@@ -112,7 +112,8 @@ def options(guild: discord.Guild) -> dict:
         "channel": [(c.id, f"#{c.name}") for c in guild.text_channels],
         "voice": [(c.id, f"🔊 {c.name}") for c in guild.voice_channels],
         "category": [(c.id, c.name) for c in guild.categories],
-        "role": [(r.id, r.name) for r in reversed(guild.roles) if not r.is_default() and not r.managed],
+        "role": [(r.id, r.name) for r in reversed(guild.roles)
+                 if not r.is_default() and (not r.managed or r.is_premium_subscriber())],      # the Booster role is managed but useful (who can use the AI, required role...)
     }
 
 
