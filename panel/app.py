@@ -1,4 +1,4 @@
-"""OS web panel: Discord login (OAuth2), per-server settings, sanctions, tickets, roles, giveaways."""
+"""Os'Bot web panel: Discord login (OAuth2), per-server settings, sanctions, tickets, roles, giveaways."""
 from __future__ import annotations
 
 import json

@@ -113,7 +113,7 @@ DEFAULTS: dict = {
     },
     "support": {
         "enabled": True, "cooldown_min": 30,
-        "title": "Hi, I'm OS 👋",
+        "title": "Hi, I'm Os'Bot 👋",
         "text": ("I'm the assistant of **{server}**. I can't chat in private, but here is how I can help you:\n\n"
                  "**🎫 Need help?** Open a ticket in the support channel and the team will answer you.\n"
                  "**🚨 Someone is breaking the rules?** Use **Report a member** below. Your report goes straight to the staff and stays private.\n"
@@ -126,7 +126,7 @@ DEFAULTS: dict = {
     "ai": {
         "enabled": False, "channels": [], "reply_on_mention": True,
         "model": "gemini-3.5-flash-lite", "fallback_model": "gemini-3.1-flash-lite", "tone": "balanced", "max_chars": 800, "memory_turns": 4,
-        "persona": ("You are OS, the friendly assistant of Os'Studio, a studio that makes Roblox games. "
+        "persona": ("You are Os'Bot, the friendly assistant of Os'Studio, a studio that makes Roblox games. "
                     "You help the community with questions about the games, the server and Roblox, and you chat in a warm, concise way."),
         "user_cooldown": 10, "daily_limit": 30, "server_daily_limit": 500, "max_input_chars": 600,
         "staff_unlimited": True, "allowed_roles": [], "blocked_roles": [],
