@@ -211,18 +211,35 @@ class Levels(commands.Cog):
             f"💬 {row.messages if row else 0} messages • 🎙️ {row.voice_minutes if row else 0} min in voice • ✨ {xp} XP total",
             thumbnail=m.display_avatar.url, color=ui.BRAND), ephemeral=False)
 
-    @app_commands.command(name="leaderboard", description="Leaderboard of the most active members")
+    @app_commands.command(name="leaderboard", description="Best XP and best daily streaks of the server")
+    @app_commands.describe(category="What to show (default: both)", page="Page of the XP ranking")
+    @app_commands.choices(category=[app_commands.Choice(name="XP and streaks", value="all"),
+                                    app_commands.Choice(name="XP only", value="xp"),
+                                    app_commands.Choice(name="Streaks only", value="streak")])
     @app_commands.guild_only()
-    async def leaderboard(self, interaction: discord.Interaction, page: app_commands.Range[int, 1, 50] = 1):
-        rows = await self.top(interaction.guild_id, 10, (page - 1) * 10)
-        if not rows:
-            return await ui.reply(interaction, ui.warn("Nobody on the leaderboard yet."))
+    async def leaderboard(self, interaction: discord.Interaction, category: app_commands.Choice[str] | None = None,
+                          page: app_commands.Range[int, 1, 50] = 1):
+        what = category.value if category else "all"
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-        lines = []
-        for i, r in enumerate(rows, (page - 1) * 10 + 1):
-            lines.append(f"{medals.get(i, f'`#{i}`')} <@{r.user_id}> — level **{r.level}** • {r.xp} XP")
-        await ui.reply(interaction, ui.card("🏆 Leaderboard", *lines, color=ui.BRAND, footer=f"Page {page} • /rank for your card"),
-                       ephemeral=False)
+        blocks: list[str] = []
+        if what in ("all", "xp"):
+            rows = await self.top(interaction.guild_id, 10, (page - 1) * 10)
+            lines = [f"{medals.get(i, f'`#{i}`')} <@{r.user_id}> — level **{r.level}** • {r.xp} XP"
+                     for i, r in enumerate(rows, (page - 1) * 10 + 1)]
+            blocks.append("### ✨ Best XP\n" + ("\n".join(lines) if lines else "Nobody has any XP yet."))
+        if what in ("all", "streak"):
+            streaks = self.bot.get_cog("Streaks")
+            rows = await streaks.top(interaction.guild_id, 10) if streaks else []
+            from ..utils.times import paris_today, paris_yesterday
+            from .streaks import effective
+            t, y = paris_today(), paris_yesterday()
+            lines = []
+            for i, r in enumerate(rows, 1):
+                cur = effective(r, t, y)
+                lines.append(f"{medals.get(i, f'`#{i}`')} <@{r.user_id}> — best **{r.best}** day(s)" + (f" • 🔥 now {cur}" if cur else ""))
+            blocks.append("### 🔥 Best streaks\n" + ("\n".join(lines) if lines else "No streak yet."))
+        await ui.reply(interaction, ui.card("🏆 Leaderboard", *blocks, color=ui.BRAND,
+                                            footer="/rank = your level • /streak = your streak"), ephemeral=False)
 
     xp = app_commands.Group(name="xp", description="Manage members' XP", guild_only=True,
                             default_permissions=discord.Permissions(manage_guild=True))

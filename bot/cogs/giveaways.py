@@ -39,11 +39,11 @@ class Giveaways(commands.Cog):
         if g.ended:
             winners = json.loads(g.winner_ids or "[]")
             wtxt = ", ".join(f"<@{w}>" for w in winners) if winners else "No valid participant"
-            return ui.card(f"🎉 {g.prize}", f"**Ended** {ts(g.ends_at)}", f"**Winner(s):** {wtxt}",
+            return ui.card(f"🎉 {g.prize}", trunc(g.description or "", 1500), f"**Ended** {ts(g.ends_at)}", f"**Winner(s):** {wtxt}",
                            f"**Host:** <@{g.host_id}>", footer=f"{n} participant(s)", color=ui.MOON,
                            buttons=[ui.button("Giveaway ended", f"gw:{g.id}", discord.ButtonStyle.secondary, "🏁", disabled=True)])
         req = f"\n**Required role:** <@&{g.required_role}>" if g.required_role else ""
-        return ui.card(f"🎉 {g.prize}", f"**Ends:** {ts(g.ends_at)} ({ts(g.ends_at, 'F')})",
+        return ui.card(f"🎉 {g.prize}", trunc(g.description or "", 1500), f"**Ends:** {ts(g.ends_at)} ({ts(g.ends_at, 'F')})",
                        f"**Winners:** {g.winners}\n**Host:** <@{g.host_id}>{req}",
                        footer=f"{n} participant(s) • click again to leave", color=ui.BRAND,
                        buttons=[ui.button("Enter", f"gw:{g.id}", discord.ButtonStyle.success, "🎉")])
@@ -60,19 +60,24 @@ class Giveaways(commands.Cog):
 
     # ------------------------------------------------------------ commands
     @gw.command(name="start", description="Start a giveaway in this channel")
-    @app_commands.describe(prize="What is being won", duration="E.g. 1h, 2d, 1w", winners="Number of winners", required_role="Role required to enter")
+    @app_commands.describe(prize="What is being won", duration="E.g. 1h, 2d, 1w", winners="Number of winners",
+                           required_role="Role required to enter", description="Explain the giveaway: rules, details... (optional)")
     async def start(self, interaction: discord.Interaction, prize: str, duration: str,
-                    winners: app_commands.Range[int, 1, 20] = 1, required_role: discord.Role | None = None):
+                    winners: app_commands.Range[int, 1, 20] = 1, required_role: discord.Role | None = None,
+                    description: app_commands.Range[str, 1, 1500] | None = None):
         secs = parse_duration(duration)
         if not secs or secs < 10:
             return await ui.reply(interaction, ui.err("Invalid duration. Examples: `30m`, `2h`, `3d`."))
         await interaction.response.defer(ephemeral=True)
-        g = await self.create(interaction.channel, prize, secs, winners, required_role.id if required_role else None, interaction.user.id)
+        g = await self.create(interaction.channel, prize, secs, winners, required_role.id if required_role else None, interaction.user.id,
+                              description or "")
         await ui.reply(interaction, ui.ok(f"Giveaway **#{g.id}** started for {fmt_duration(secs)}."))
 
-    async def create(self, channel, prize: str, secs: int, winners: int, required_role: int | None, host_id: int) -> Giveaway:
+    async def create(self, channel, prize: str, secs: int, winners: int, required_role: int | None, host_id: int,
+                     description: str = "") -> Giveaway:
         async with self.bot.db.session() as s:
-            g = Giveaway(guild_id=channel.guild.id, channel_id=channel.id, prize=prize[:200], host_id=host_id, winners=winners,
+            g = Giveaway(guild_id=channel.guild.id, channel_id=channel.id, prize=prize[:200], description=description.strip()[:1500] or None,
+                         host_id=host_id, winners=winners,
                          required_role=required_role, ends_at=utcnow() + timedelta(seconds=secs))
             s.add(g)
             await s.commit()

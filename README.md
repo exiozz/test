@@ -10,7 +10,7 @@ All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaD
 | 🔊 **Join to create** | one temporary voice channel per member with a full control panel: lock, hide, rename, limit, **channel status**, **blacklist / allowed list**, kick, transfer, audio quality, region, reset. Member preferences (name, limit, blacklist…) are **remembered** and re-applied to their next channel (`/voice-panel` shows the panel again) |
 | 👋 **Welcome** | modern message with **Discord V2 components** (card, avatar, banner), auto roles, DM, leave announcements |
 | 🎭 **Roles** | panels with **buttons**, **dropdown menu** or **reactions** (dangerous roles are refused) |
-| 🎉 **Giveaways** | `/giveaway start/end/reroll/list`, required role, automatic draw |
+| 🎉 **Giveaways** | `/giveaway start/end/reroll/list`, **description**, required role, automatic draw |
 | 📊 **Statistics** | counter channels (members, humans, bots, boosts, channels, tickets) + `/serverinfo` |
 | 📖 **Rules** | written in the panel, posted as a V2 card (`/rules`), with an "I accept" button that gives a role |
 | 📜 **Logs** | messages, joins/leaves, voice, roles, channels, sanctions |
@@ -27,6 +27,9 @@ All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaD
 | 🎣 **Anti-scam** | fake giveaways (MrBeast, Nitro, Robux…), fake websites (`discorcl.com`…) and **learned scam images** (image fingerprint) |
 | 🎭 **Bot profile** | status (online / idle / do not disturb / invisible) and activity (Playing, Watching, Listening, Competing, Streaming, Custom) with **rotating texts** and variables `{servers}` `{members}` `{players}`; turn the activity on/off — bot owners only, in the panel (*Bot profile*) or with `/presence` |
 | 🆘 **Support & reports** | when someone writes to the bot **in private**, it answers with a help card (explanations of your server, *Report a member*, *Open a ticket* and *Rules* buttons, your own links). Reports (button, `/report` or right click → Apps → *Report member*) arrive in a **staff channel**, by **DM** (owner + people you choose) and in the panel (*Reports*), with *handled / dismissed* buttons and an optional notice to the reporter |
+| 🤖 **AI assistant (Gemini)** | answers in the channels you pick (and when mentioned, or with `/ask`); personality, style, answer length, **memory**, cooldown, **daily limit per member and per server**, allowed / blocked roles, no limits for the team. Needs `GEMINI_API_KEY` in `.env` (free key: aistudio.google.com/apikey). `/ai-status` for the team |
+| 🔢 **Counting game** | members count 1, 2, 3… in a channel; a mistake (wrong number, or twice in a row) sends the count back to **0**, the bot posts a message and **pins the message of the best score** (the old pin is removed). `/counting status|reset|set`; panel: channel, rules, messages |
+| 🔥 **Daily streak** | one message a day in the chosen channel keeps the streak and gives **XP** (more every day); reaction + milestone messages; `/streak`; **`/leaderboard`** shows the best XP **and** the best streaks (also in the panel, *XP leaderboard*) |
 | 🖼️ **Role icons** | 14 ready-made round icons (`bot/assets/role_icons`, editable with `tools/make_role_icons.py`); `/role-icons check` then `/role-icons apply` puts them on the matching roles (Founder, Administrator, Moderator, VIP, Verified…). Needs server Boost level 2; other roles are left untouched |
 | 🌐 **Web panel** | FR / EN switch, Discord login, settings of every module, devlogs, announcements, sanctions, tickets + transcripts, applications, appeals, leaderboards, role panels, giveaways |
 
@@ -88,6 +91,9 @@ Attachments sent during the pre-ticket are kept in memory and re-sent in the fin
 - **Twitch**: create an application on <https://dev.twitch.tv/console> and put `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` in the `.env`.
 - **TikTok**: TikTok has no public API. The bot reads an **RSSHub** feed (`RSSHUB_URL`, `https://rsshub.app` by default, sometimes rate-limited). You can also paste any RSS feed URL.
 - **Support & reports**: panel → *Support & reports* → write the help text, pick the **staff channel** for reports, add the user IDs that must receive reports by DM → *Save*. Use *Send me the help card in DM* to preview it. Reports are listed in *Reports* (Management menu).
+- **AI assistant**: get a free key on https://aistudio.google.com/apikey, add the line `GEMINI_API_KEY=your_key` to the `.env` file, restart the bot. Panel → *AI assistant*: turn it on, pick the channels, set the limits, then *Test the AI connection*.
+- **Counting game**: panel → *Counting game* → pick the channel (the bot needs *Manage Messages* there to pin) → turn it on.
+- **Daily streak**: panel → *Daily streak* → pick the channel (e.g. #general) and the XP → turn it on. Needs *Levels & XP* turned on to give levels.
 - **Bot profile**: add your Discord ID to `OWNER_IDS`, then panel → *Bot profile*. Discord only lets bots show a status and one activity line: the extras of a real Rich Presence (buttons, large images, timers) are not available to bots.
 - **Anti-scam**: it recognizes the images **you teach it** (right click on a scam message → *Apps* → **Add to scam images**, or `/antiscam add-image`). This is **not** face recognition: it compares the image fingerprint, so a heavily cropped or edited copy may slip through; text and links are analyzed as well.
 

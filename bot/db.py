@@ -128,6 +128,7 @@ class Giveaway(Base):
     channel_id: Mapped[int] = mapped_column(BigInteger)
     message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     prize: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     host_id: Mapped[int] = mapped_column(BigInteger)
     winners: Mapped[int] = mapped_column(Integer, default=1)
     required_role: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
@@ -302,6 +303,41 @@ class Report(Base):
     handled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class AiUsage(Base):
+    """AI questions per member and per day (user_id 0 = the whole server)."""
+    __tablename__ = "ai_usage"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class CountingState(Base):
+    """State of the counting game (one per server)."""
+    __tablename__ = "counting_state"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    current: Mapped[int] = mapped_column(Integer, default=0)
+    record: Mapped[int] = mapped_column(Integer, default=0)
+    record_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    record_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    record_channel_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    fails: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Streak(Base):
+    """Daily message streak of a member."""
+    __tablename__ = "streaks"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    current: Mapped[int] = mapped_column(Integer, default=0)
+    best: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    last_day: Mapped[str] = mapped_column(String(10), default="")
+    total_days: Mapped[int] = mapped_column(Integer, default=0)
+    xp_earned: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class InviteJoin(Base):
     """Who invited whom (invite tracking)."""
     __tablename__ = "invite_joins"
@@ -349,6 +385,18 @@ class Database:
     async def init(self) -> None:
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(self._add_missing_columns)
+
+    # (table, column, SQL type): columns added after the first release. create_all never alters an existing table.
+    NEW_COLUMNS = [("giveaways", "description", "TEXT")]
+
+    @classmethod
+    def _add_missing_columns(cls, conn) -> None:
+        from sqlalchemy import inspect, text
+        insp = inspect(conn)
+        for table, column, sql_type in cls.NEW_COLUMNS:
+            if table in insp.get_table_names() and column not in {c["name"] for c in insp.get_columns(table)}:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type} NULL"))
 
     def session(self) -> AsyncSession:
         return self.sm()

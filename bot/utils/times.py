@@ -32,3 +32,13 @@ def utc_to_paris_text(dt: datetime | None) -> str:
     if not dt:
         return "—"
     return dt.replace(tzinfo=timezone.utc).astimezone(PARIS).strftime("%d/%m/%Y %H:%M")
+
+
+def paris_today() -> str:
+    """Today's date in Paris time, 'YYYY-MM-DD' (day boundary of streaks and AI limits)."""
+    return datetime.now(PARIS).strftime("%Y-%m-%d")
+
+
+def paris_yesterday() -> str:
+    from datetime import timedelta
+    return (datetime.now(PARIS) - timedelta(days=1)).strftime("%Y-%m-%d")

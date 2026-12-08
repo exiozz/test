@@ -367,6 +367,18 @@ async def run_action(request):
                 await flash(request, "ok", "Help card sent to you in DM.")
             except discord.HTTPException:
                 await flash(request, "err", "I could not DM you: allow direct messages from server members.")
+        elif action == "ai_test":
+            ai = bot.get_cog("AI")
+            if not ai.has_key():
+                await flash(request, "err", "GEMINI_API_KEY is missing from the bot's .env file.")
+            else:
+                text, err = await ai.generate("You are a test. Answer in one short sentence.",
+                                              [{"role": "user", "parts": [{"text": "Say hello to the Os'Studio community."}]}], data["ai"])
+                from bot.cogs.ai import NOTICES
+                await flash(request, "err" if err else "ok", NOTICES.get(err, "Error.") if err else f"The AI works: {text[:150]}")
+        elif action == "counting_reset":
+            err = await bot.get_cog("Counting").reset_count(guild)
+            await flash(request, "err" if err else "ok", err or "The count is back to 0.")
         elif action == "stats_build":
             n = await bot.get_cog("Stats").build(guild)
             await flash(request, "ok", f"{n} statistics channel(s) in place.")
@@ -529,7 +541,8 @@ async def giveaways_op(request):
                 msg, kind = "Channel, prize and a valid duration (e.g. 2h, 3d) are required.", "err"
             else:
                 role = int(form.get("role") or 0) or None
-                await cog.create(ch, prize, secs, max(1, min(20, int(form.get("winners") or 1))), role, int(user["id"]))
+                await cog.create(ch, prize, secs, max(1, min(20, int(form.get("winners") or 1))), role, int(user["id"]),
+                                 str(form.get("description", ""))[:1500])
                 msg = "Giveaway started."
         else:
             async with bot.db.session() as s:

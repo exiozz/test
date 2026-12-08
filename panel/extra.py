@@ -360,7 +360,12 @@ async def levels_page(request):
     rows = await bot.get_cog("Levels").top(guild.id, 100)
     async with bot.db.session() as s:
         total = await s.scalar(select(func.count()).select_from(UserXP).where(UserXP.guild_id == guild.id, UserXP.xp > 0)) or 0
-    return await render(request, "levels.html", guild=guild, rows=rows, total=total, name=namer(guild), progress=progress, active="page_levels")
+    from bot.cogs.streaks import effective
+    from bot.utils.times import paris_today, paris_yesterday
+    streaks = await bot.get_cog("Streaks").top(guild.id, 20)
+    t, y = paris_today(), paris_yesterday()
+    return await render(request, "levels.html", guild=guild, rows=rows, total=total, name=namer(guild), progress=progress,
+                        streaks=[(r, effective(r, t, y)) for r in streaks], active="page_levels")
 
 
 @routes.get("/guild/{gid}/staff")

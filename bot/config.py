@@ -56,6 +56,7 @@ SESSION_KEY = hashlib.sha256(_secret.encode()).digest()  # 32 bytes for aiohttp-
 BRAND_NAME = "Os'Studio"
 
 # Optional: Twitch notifications (https://dev.twitch.tv/console -> create an application)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 TWITCH_CLIENT_ID = os.getenv("TWITCH_CLIENT_ID", "").strip()
 TWITCH_CLIENT_SECRET = os.getenv("TWITCH_CLIENT_SECRET", "").strip()
 # Optional: RSSHub instance to follow TikTok (ex. https://rsshub.app)

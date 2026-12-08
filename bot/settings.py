@@ -123,6 +123,23 @@ DEFAULTS: dict = {
         "report_enabled": True, "report_channel": None, "report_ping_role": None,
         "report_dm_owner": True, "report_dm_users": [], "report_max_per_day": 5, "report_confirm_dm": True,
     },
+    "ai": {
+        "enabled": False, "channels": [], "reply_on_mention": True,
+        "model": "gemini-3.5-flash-lite", "tone": "balanced", "max_chars": 800, "memory_turns": 4,
+        "persona": ("You are Os'Bot, the friendly assistant of Os'Studio, a studio that makes Roblox games. "
+                    "You help the community with questions about the games, the server and Roblox, and you chat in a warm, concise way."),
+        "user_cooldown": 10, "daily_limit": 30, "server_daily_limit": 500, "max_input_chars": 600,
+        "staff_unlimited": True, "allowed_roles": [], "blocked_roles": [],
+        "limit_message": "You reached your limit of **{limit}** questions for today. Come back tomorrow! 🌙",
+    },
+    "counting": {
+        "enabled": False, "channel": None, "allow_same_user": False, "react": True, "strict": False, "pin_record": True,
+        "fail_message": "💥 **{user}** broke the chain! {reason}\nThe count goes back to **0**. Next number: **1**. Best score: **{record}**.",
+    },
+    "streak": {
+        "enabled": False, "channel": None, "min_chars": 3, "xp_base": 20, "xp_per_day": 5, "xp_max_bonus": 100,
+        "react": True, "emoji": "🔥", "milestone_every": 7,
+    },
     "invites": {
         "enabled": False, "fake_days": 7, "log": True, "leaderboard_size": 10,
     },

@@ -4,4 +4,7 @@
 {% for r in rows %}{% set p = progress(r.xp) %}<tr><td>{{ loop.index }}</td><td>{{ name(r.user_id) }}<span class="help">{{ r.user_id }}</span></td><td><b>{{ p[0] }}</b></td>
 <td style="min-width:160px"><div style="height:8px;border-radius:9px;background:#09092a;border:1px solid var(--line);overflow:hidden"><div style="height:100%;width:{{ (p[1] * 100 / p[2])|round|int }}%;background:linear-gradient(90deg,#8f7cff,#5b8cff)"></div></div><span class="help">{{ p[1] }} / {{ p[2] }}</span></td>
 <td>{{ r.xp }}</td><td>{{ r.messages }}</td><td>{{ r.voice_minutes }} min</td></tr>
-{% else %}<tr><td colspan="7" class="empty">Nobody has any XP yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% else %}<tr><td colspan="7" class="empty">Nobody has any XP yet.</td></tr>{% endfor %}</tbody></table></div>
+<div class="card tbl" style="margin-top:18px"><h3 style="padding:14px 16px 0">Best daily streaks</h3><table><thead><tr><th>#</th><th>Member</th><th>Best streak</th><th>Current streak</th><th>Days with a message</th><th>XP earned</th></tr></thead><tbody>
+{% for r, cur in streaks %}<tr><td>{{ loop.index }}</td><td>{{ name(r.user_id) }}<span class="help">{{ r.user_id }}</span></td><td><b>{{ r.best }}</b> day(s)</td><td>{{ cur }}</td><td>{{ r.total_days }}</td><td>{{ r.xp_earned }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No streak yet. Turn it on in <a href="/guild/{{ guild.id }}/settings/streak">Daily streak</a>.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
