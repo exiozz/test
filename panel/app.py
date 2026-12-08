@@ -92,6 +92,8 @@ async def need_guild(request) -> tuple[dict, discord.Guild]:
     except (KeyError, ValueError):
         raise web.HTTPNotFound()
     guild = bot_of(request).get_guild(gid)
+    if guild is None:
+        raise web.HTTPServiceUnavailable(text="The bot is starting or is not on this server. Reload in a few seconds.")
     if not can_manage(bot_of(request), guild, int(user["id"])):
         raise web.HTTPForbidden(text="You do not have access to this server.")
     return user, guild

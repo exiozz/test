@@ -8,7 +8,7 @@ from discord import app_commands
 from discord.ext import commands, tasks
 from sqlalchemy import delete, func, select
 
-from .. import ui
+from .. import config, ui
 from ..db import ModCase, Punishment, utcnow
 from ..utils.checks import hierarchy_error
 from ..utils.helpers import fmt_duration, parse_duration, trunc, ts
@@ -56,7 +56,7 @@ class Moderation(commands.Cog):
         try:
             await user.send(view=ui.card(f"{ICONS.get(action, '🛡️')} Punishment on {guild.name}",
                                          f"**Action:** {action}{dur}", f"**Reason:** {trunc(reason or 'None', 800)}",
-                                         "*Think this is a mistake? You can appeal below.*" if buttons else "",
+                                         (f"*Think this is a mistake? You can appeal below, or on the web (works even if you are banned): {config.PANEL_URL}/appeal*" if buttons else ""),
                                          color=ui.WARN, buttons=buttons))
         except (discord.Forbidden, discord.HTTPException):
             pass

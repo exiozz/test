@@ -13,7 +13,7 @@ from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, Repor
 from bot.utils.helpers import parse_color
 from bot.utils.times import paris_input_to_utc, utc_to_paris_input, utc_to_paris_text
 
-from .app import bot_of, flash, need_guild, options, read_form, render, routes
+from .app import bot_of, flash, need_guild, need_user, options, read_form, render, routes
 
 SEC_KEYS = [("new", "✨", "New"), ("improved", "⚡", "Improvements"), ("fixed", "🐛", "Fixes"),
             ("balance", "⚖️", "Balance"), ("removed", "🗑️", "Removals")]
@@ -305,6 +305,71 @@ async def appeal_decide(request):
     err = await bot_of(request).get_cog("Appeals").decide(guild, int(request.match_info["aid"]), form.get("decision") == "accept", int(user["id"]))
     await flash(request, "err" if err else "ok", err or "Decision saved and member notified.")
     raise web.HTTPFound(f"/guild/{guild.id}/appeals")
+
+
+# ================================================================== public appeal page (banned members cannot DM the bot)
+async def appeal_cases(bot, uid: int) -> list[dict]:
+    """Sanctions of this member that can still be appealed, on every server where appeals are open."""
+    out = []
+    for guild in bot.guilds:
+        data = await bot.settings.get(guild.id)
+        cfg = data["appeals"]
+        if not cfg["enabled"] or not cfg["channel"]:
+            continue
+        async with bot.db.session() as s:
+            cases = (await s.scalars(select(ModCase).where(ModCase.guild_id == guild.id, ModCase.user_id == uid,
+                                                           ModCase.action.in_(cfg["actions"])).order_by(ModCase.id.desc()).limit(10))).all()
+            done = set((await s.scalars(select(Appeal.case_id).where(Appeal.guild_id == guild.id, Appeal.user_id == uid))).all())
+        for c in cases:
+            if c.id in done or (c.action == "warn" and not c.active):
+                continue
+            if c.action == "ban":
+                try:
+                    await guild.fetch_ban(discord.Object(uid))
+                except discord.NotFound:
+                    continue
+                except discord.HTTPException:
+                    pass
+            elif c.action == "timeout":
+                m = guild.get_member(uid)
+                if not (m and m.is_timed_out()):
+                    continue
+            out.append({"guild": guild, "case": c, "when": utc_to_paris_text(c.created_at)})
+            break                                   # only the latest sanction per server
+    return out
+
+
+@routes.get("/appeal")
+async def appeal_page(request):
+    user = await need_user(request)
+    items = await appeal_cases(bot_of(request), int(user["id"]))
+    return await render(request, "appeal_public.html", guild=None, items=items)
+
+
+@routes.post("/appeal/submit")
+async def appeal_submit(request):
+    user = await need_user(request)
+    f = await read_form(request)
+    bot = bot_of(request)
+    try:
+        gid, cid = int(f.get("guild", 0)), int(f.get("case", 0))
+    except ValueError:
+        raise web.HTTPBadRequest()
+    text = str(f.get("text", "")).strip()
+    if len(text) < 20:
+        await flash(request, "err", "Please explain in at least 20 characters.")
+        raise web.HTTPFound("/appeal")
+    if not any(i["guild"].id == gid and i["case"].id == cid for i in await appeal_cases(bot, int(user["id"]))):
+        await flash(request, "err", "This sanction cannot be appealed.")
+        raise web.HTTPFound("/appeal")
+    try:
+        discord_user = await bot.fetch_user(int(user["id"]))
+    except discord.HTTPException:
+        await flash(request, "err", "Could not reach Discord, try again.")
+        raise web.HTTPFound("/appeal")
+    err = await bot.get_cog("Appeals").submit(discord_user, gid, cid, text[:1500])
+    await flash(request, "err" if err else "ok", err or "Your appeal has been sent to the team. You will get the answer by DM if possible.")
+    raise web.HTTPFound("/appeal")
 
 
 # ================================================================== member reports

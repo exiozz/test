@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Appeal a sanction{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('scale', 24) }}</div><div><h1>Appeal a sanction</h1><p class="sub">Banned, muted or warned and you think it is a mistake? Explain your side here: the moderation team will read it and you will get the answer by DM when possible.</p></div></div>
+{% for i in items %}<form class="card" method="post" action="/appeal/submit"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="guild" value="{{ i.guild.id }}"><input type="hidden" name="case" value="{{ i.case.id }}">
+<h3>{{ i.guild.name }} <span class="tag bad">{{ i.case.action }}</span></h3>
+<p class="help" style="display:block"><span>Sanction given on</span> <b>{{ i.when }}</b>{% if i.case.reason %} • <span>Reason:</span> {{ i.case.reason[:300] }}{% endif %}</p>
+<div style="margin-top:12px"><label>Why should the sanction be lifted?</label><textarea name="text" rows="5" minlength="20" maxlength="1500" required placeholder="Explain calmly what happened and why the sanction should be lifted (20 characters minimum)." style="min-height:120px"></textarea></div>
+<div class="actions" style="margin-top:14px"><button class="btn" type="submit">{{ icon('check', 16) }} Send my appeal</button></div></form>
+{% else %}<div class="card"><div class="empty"><span>No sanction to appeal for your account:</span> <b>{{ user.name }}</b><br><span class="help" style="display:block;margin-top:8px">Either you have no active sanction, you already sent an appeal, or this server does not accept appeals.</span></div></div>{% endfor %}{% endblock %}
