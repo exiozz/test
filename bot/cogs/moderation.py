@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 
@@ -25,6 +26,30 @@ class Moderation(commands.Cog):
 
     def cog_unload(self):
         self.expire_loop.cancel()
+
+    # ------------------------------------------------------------ bans made outside the bot (Discord right click)
+    @commands.Cog.listener()
+    async def on_member_ban(self, guild: discord.Guild, user: discord.abc.User):
+        """A ban done with Discord's own menu: record it as a case so it shows in the logs and can be appealed on the web."""
+        await asyncio.sleep(2)                                  # let /ban finish its own bookkeeping first
+        async with self.bot.db.session() as s:
+            recent = await s.scalar(select(ModCase.id).where(
+                ModCase.guild_id == guild.id, ModCase.user_id == user.id, ModCase.action == "ban",
+                ModCase.created_at > utcnow() - timedelta(minutes=2)))
+        if recent:
+            return
+        mod_id, reason = 0, ""
+        try:
+            async for e in guild.audit_logs(limit=5, action=discord.AuditLogAction.ban):
+                if e.target and e.target.id == user.id:
+                    mod_id, reason = (e.user.id if e.user else 0), (e.reason or "")
+                    break
+        except discord.HTTPException:
+            pass
+        if mod_id == self.bot.user.id:
+            return
+        case = await self.add_case(guild.id, user.id, mod_id, "ban", reason)
+        await self.announce(guild, case, user)
 
     # ------------------------------------------------------------ outils
     async def add_case(self, guild_id, user_id, mod_id, action, reason="", duration=None, active=False) -> ModCase:
