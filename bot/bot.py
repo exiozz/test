@@ -15,7 +15,7 @@ from .settings import SettingsStore
 log = logging.getLogger("osbot")
 
 EXTENSIONS = [
-    "bot.cogs.core", "bot.cogs.logs", "bot.cogs.moderation", "bot.cogs.security", "bot.cogs.welcome",
+    "bot.cogs.core", "bot.cogs.logs", "bot.cogs.moderation", "bot.cogs.security", "bot.cogs.welcome", "bot.cogs.rules",
     "bot.cogs.tickets", "bot.cogs.voice", "bot.cogs.roles", "bot.cogs.giveaways", "bot.cogs.stats",
 ]
 

@@ -65,6 +65,16 @@ DEFAULTS: dict = {
             ]},
         ],
     },
+    "rules": {
+        "channel": None, "message_id": None, "color": "#8F7CFF", "title": "Règlement du serveur",
+        "image_url": "", "footer": "En restant sur le serveur, tu acceptes ce règlement.",
+        "body": ("**1. Respect**\nSois poli et bienveillant avec tout le monde. Pas d'insultes, de harcèlement ni de discrimination.\n"
+                 "---\n**2. Pas de spam ni de pub**\nPas de flood, de publicité ou d'invitation vers d'autres serveurs sans accord du staff.\n"
+                 "---\n**3. Contenu approprié**\nAucun contenu choquant, illégal ou NSFW. Reste dans le bon salon pour chaque sujet.\n"
+                 "---\n**4. Écoute le staff**\nLes décisions de l'équipe sont à respecter. Pour contester, ouvre un ticket.\n"
+                 "---\n**5. Règles de Discord**\nLes [conditions d'utilisation](https://discord.com/terms) et les [règles de la communauté](https://discord.com/guidelines) s'appliquent aussi ici."),
+        "accept_enabled": False, "accept_role": None, "remove_role": None, "accept_label": "J'accepte le règlement",
+    },
     "voice": {
         "enabled": False, "creators": [], "category": None,
         "name_template": "🔊 {username}", "user_limit": 0,

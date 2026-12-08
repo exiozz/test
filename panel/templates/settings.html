@@ -5,7 +5,7 @@
 {% if t == 'bool' %}<label class="sw"><input type="checkbox" id="{{ f.path }}" name="{{ f.path }}" {{ 'checked' if v }}><i></i></label>
 {% elif t == 'int' %}<input type="number" id="{{ f.path }}" name="{{ f.path }}" value="{{ v if v is not none else '' }}" min="{{ f.min }}" max="{{ f.max }}">
 {% elif t == 'text' %}<input type="text" id="{{ f.path }}" name="{{ f.path }}" value="{{ v or '' }}">
-{% elif t in ('textarea', 'lines', 'warns', 'tickettypes') %}<textarea id="{{ f.path }}" name="{{ f.path }}" {% if t == 'tickettypes' %}style="min-height:300px"{% endif %}>{{ v or '' }}</textarea>
+{% elif t in ('textarea', 'lines', 'warns', 'tickettypes') %}<textarea id="{{ f.path }}" name="{{ f.path }}" {% if t == 'tickettypes' %}style="min-height:300px"{% elif f.rows %}rows="{{ f.rows }}" style="min-height:{{ f.rows * 22 }}px"{% endif %}>{{ v or '' }}</textarea>
 {% elif t == 'color' %}<input type="color" id="{{ f.path }}" name="{{ f.path }}" value="{{ v or '#8f7cff' }}">
 {% elif t == 'select' %}<select id="{{ f.path }}" name="{{ f.path }}">{% for val, lbl in f.choices %}<option value="{{ val }}" {{ 'selected' if v == val }}>{{ lbl }}</option>{% endfor %}</select>
 {% elif t in ('channel', 'voice', 'category', 'role') %}<select id="{{ f.path }}" name="{{ f.path }}"><option value="">— Aucun —</option>{% for id, name in opts[t] %}<option value="{{ id }}" {{ 'selected' if v == id }}>{{ name }}</option>{% endfor %}</select>

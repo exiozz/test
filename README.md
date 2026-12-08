@@ -12,6 +12,7 @@ Bot Discord **tout-en-un** pour Os'Studio — Python (`discord.py` 2.x), MySQL/M
 | 🎭 **Rôles** | panneaux par **boutons**, **menu déroulant** ou **réactions** (les rôles dangereux sont refusés) |
 | 🎉 **Concours** | `/giveaway start/end/reroll/list`, rôle requis, tirage automatique |
 | 📊 **Statistiques** | salons-compteurs (membres, humains, bots, boosts, salons, tickets) + `/serverinfo` |
+| 📖 **Règlement** | rédigé dans le panel, publié en carte V2 (`/reglement`), avec bouton « J'accepte » qui donne un rôle |
 | 📜 **Journaux** | messages, arrivées/départs, vocal, rôles, salons, sanctions |
 | 🌐 **Panel web** | connexion Discord, réglages de chaque module, sanctions, tickets + transcriptions, panneaux de rôles, concours |
 

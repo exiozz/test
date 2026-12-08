@@ -43,6 +43,24 @@ SECTIONS = [
              {"path": "welcome.leave_channel", "label": "Salon des départs", "type": "channel"},
              {"path": "welcome.leave_text", "label": "Texte", "type": "text"}]}]},
 
+    {"id": "rules", "title": "Règlement", "icon": "📜", "desc": "Écris le règlement et publie-le en un clic (avec bouton d'acceptation optionnel).",
+     "actions": [{"id": "rules_publish", "label": "Publier / mettre à jour le règlement"}],
+     "groups": [
+         {"title": "Message", "fields": [
+             {"path": "rules.channel", "label": "Salon du règlement", "type": "channel"},
+             {"path": "rules.title", "label": "Titre", "type": "text"},
+             {"path": "rules.color", "label": "Couleur de la carte", "type": "color"},
+             {"path": "rules.body", "label": "Règles", "type": "textarea", "rows": 18,
+              "help": "Mets `---` seul sur une ligne pour séparer deux articles. Mise en forme Discord : **gras**, *italique*, > citation, liens [texte](url)."},
+             {"path": "rules.image_url", "label": "Image / bannière (URL, optionnel)", "type": "text"},
+             {"path": "rules.footer", "label": "Petit texte du bas", "type": "text"}]},
+         {"title": "Bouton d'acceptation", "fields": [
+             {"path": "rules.accept_enabled", "label": "Afficher un bouton « J'accepte »", "type": "bool"},
+             {"path": "rules.accept_label", "label": "Texte du bouton", "type": "text"},
+             {"path": "rules.accept_role", "label": "Rôle donné à l'acceptation", "type": "role",
+              "help": "Idéal pour débloquer le reste du serveur."},
+             {"path": "rules.remove_role", "label": "Rôle retiré à l'acceptation (optionnel)", "type": "role"}]}]},
+
     {"id": "moderation", "title": "Modération", "icon": "🔨", "desc": "Avertissements et sanctions automatiques.",
      "groups": [{"title": "Réglages", "fields": [
          {"path": "moderation.dm_users", "label": "Prévenir le membre sanctionné en message privé", "type": "bool"},

@@ -237,7 +237,7 @@ def parse_value(f: dict, form, valid: dict, current):
             return current
         return max(f.get("min", 0), min(f.get("max", 10**9), n))
     if t in ("text", "textarea"):
-        return str(form.get(name, ""))[:2000 if t == "textarea" else 300]
+        return str(form.get(name, ""))[:4000 if t == "textarea" else 300]
     if t == "color":
         v = str(form.get(name, ""))
         return f"#{parse_color(v):06X}"
@@ -302,6 +302,9 @@ async def run_action(request):
                 view, files = build_welcome(member, data["welcome"])
                 await ch.send(view=view, files=files)
                 await flash(request, "ok", f"Aperçu envoyé dans #{ch.name}.")
+        elif action == "rules_publish":
+            err = await bot.get_cog("Rules").publish(guild)
+            await flash(request, "err" if err else "ok", err or "Règlement publié.")
         elif action == "stats_build":
             n = await bot.get_cog("Stats").build(guild)
             await flash(request, "ok", f"{n} salon(s) de statistiques en place.")
