@@ -44,10 +44,11 @@ class Moderation(commands.Cog):
             f"**Moderator:** <@{case.mod_id}>{dur}", f"**Reason:** {trunc(case.reason or 'None', 800)}",
             color=ui.WARN, mod=True)
 
-    async def dm(self, guild, user, action: str, reason: str, duration: int | None = None, case_id: int | None = None) -> None:
+    async def dm(self, guild, user, action: str, reason: str, duration: int | None = None, case_id: int | None = None) -> bool | None:
+        """DM the sanctioned member. True = sent, False = failed (DMs closed...), None = turned off in the settings."""
         settings = await self.bot.settings.get(guild.id)
         if not settings["moderation"]["dm_users"]:
-            return
+            return None
         dur = f"\n**Duration:** {fmt_duration(duration)}" if duration else ""
         ap = settings["appeals"]
         buttons = None
@@ -58,8 +59,21 @@ class Moderation(commands.Cog):
                                          f"**Action:** {action}{dur}", f"**Reason:** {trunc(reason or 'None', 800)}",
                                          (f"*Think this is a mistake? You can appeal below, or on the web (works even if you are banned): {config.PANEL_URL}/appeal*" if buttons else ""),
                                          color=ui.WARN, buttons=buttons))
-        except (discord.Forbidden, discord.HTTPException):
-            pass
+            return True
+        except (discord.Forbidden, discord.HTTPException) as e:
+            log.warning("Could not DM %s about their %s: %s", getattr(user, "id", user), action, e)
+            return False
+
+    @staticmethod
+    def dm_note(sent: bool | None, in_server: bool = True) -> str:
+        """Short sentence added to the staff reply so you know if the member was told."""
+        if not in_server:
+            return "\n-# The member is not on the server: no DM sent."
+        if sent is False:
+            return "\n⚠️ **I could not DM them** (their DMs are closed or they blocked the bot). Give them the appeal link yourself."
+        if sent:
+            return "\n-# The member was notified by DM."
+        return "\n-# DM notifications are turned off in the settings."
 
     async def drop_case(self, case: ModCase) -> None:
         """Delete a case created in advance when the punishment finally failed."""
@@ -152,12 +166,12 @@ class Moderation(commands.Cog):
             return await ui.reply(interaction, ui.err(e))
         await interaction.response.defer(ephemeral=True)
         case = await self.add_case(interaction.guild_id, member.id, interaction.user.id, "warn", reason, active=True)
-        await self.dm(interaction.guild, member, "warn", reason, case_id=case.id)
+        sent = await self.dm(interaction.guild, member, "warn", reason, case_id=case.id)
         await self.announce(interaction.guild, case, member)
         extra = await self.auto_escalate(interaction.guild, member)
         n = await self.active_warns(interaction.guild_id, member.id)
         await ui.reply(interaction, ui.ok(f"{member.mention} warned (case #{case.id}) — **{n}** active warning(s)."
-                                          + (f"\n➜ {extra}" if extra else "")))
+                                          + (f"\n➜ {extra}" if extra else "") + self.dm_note(sent)))
 
     @app_commands.command(name="warns", description="Show a member's moderation history")
     @app_commands.guild_only()
@@ -207,9 +221,9 @@ class Moderation(commands.Cog):
         except discord.HTTPException as ex:
             return await ui.reply(interaction, ui.err(f"Failed: {ex.text}"))
         case = await self.add_case(interaction.guild_id, member.id, interaction.user.id, "timeout", reason, secs)
-        await self.dm(interaction.guild, member, "timeout", reason, secs, case.id)
+        sent = await self.dm(interaction.guild, member, "timeout", reason, secs, case.id)
         await self.announce(interaction.guild, case, member)
-        await ui.reply(interaction, ui.ok(f"{member.mention} is timed out for **{fmt_duration(secs)}** (case #{case.id})."))
+        await ui.reply(interaction, ui.ok(f"{member.mention} is timed out for **{fmt_duration(secs)}** (case #{case.id})." + self.dm_note(sent)))
 
     @app_commands.command(name="untimeout", description="Remove a member's timeout")
     @app_commands.guild_only()
@@ -228,14 +242,14 @@ class Moderation(commands.Cog):
             return await ui.reply(interaction, ui.err(e))
         await interaction.response.defer(ephemeral=True)
         case = await self.add_case(interaction.guild_id, member.id, interaction.user.id, "kick", reason)
-        await self.dm(interaction.guild, member, "kick", reason, case_id=case.id)
+        sent = await self.dm(interaction.guild, member, "kick", reason, case_id=case.id)
         try:
             await member.kick(reason=reason or None)
         except discord.HTTPException as ex:
             await self.drop_case(case)
             return await ui.reply(interaction, ui.err(f"Failed: {ex.text}"))
         await self.announce(interaction.guild, case, member)
-        await ui.reply(interaction, ui.ok(f"{member} was kicked (case #{case.id})."))
+        await ui.reply(interaction, ui.ok(f"{member} was kicked (case #{case.id})." + self.dm_note(sent)))
 
     @app_commands.command(name="ban", description="Ban a member (temporarily if a duration is given)")
     @app_commands.guild_only()
@@ -251,8 +265,7 @@ class Moderation(commands.Cog):
             return await ui.reply(interaction, ui.err(e))
         await interaction.response.defer(ephemeral=True)
         case = await self.add_case(interaction.guild_id, member.id, interaction.user.id, "ban", reason, secs or None)
-        if m:
-            await self.dm(interaction.guild, m, "ban", reason, secs or None, case.id)
+        sent = await self.dm(interaction.guild, m, "ban", reason, secs or None, case.id) if m else None
         try:
             await interaction.guild.ban(member, reason=reason or None, delete_message_days=delete_days)
         except discord.HTTPException as ex:
@@ -261,7 +274,7 @@ class Moderation(commands.Cog):
         if secs:
             await self.schedule_unban(interaction.guild_id, member.id, secs)
         await self.announce(interaction.guild, case, member)
-        await ui.reply(interaction, ui.ok(f"{member} was banned{' for ' + fmt_duration(secs) if secs else ''} (case #{case.id})."))
+        await ui.reply(interaction, ui.ok(f"{member} was banned{' for ' + fmt_duration(secs) if secs else ''} (case #{case.id})." + self.dm_note(sent, in_server=m is not None)))
 
     @app_commands.command(name="unban", description="Unban a user (by ID)")
     @app_commands.guild_only()
