@@ -1,77 +1,68 @@
-"""Generates the role icons (256x256 PNG, round badge + white symbol) into bot/assets/role_icons/.
+"""Generates the role icons in the Os'Studio neon style (white outline + blue glow + small sparkle).
 
 Run:  python tools/make_role_icons.py      (needs `rsvg-convert`)
-Edit the colors / shapes below, run it again, then use /role-icons apply on Discord.
+Output: bot/assets/role_icons/<role>.png (256x256, transparent). Founder and Dreamer (member) are the original logos.
+Edit a shape below, run it again, then use /role-icons apply on Discord.
 """
+import math
 import subprocess
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "bot" / "assets" / "role_icons"
-W = "#ffffff"
 
-# key -> (light color, dark color, symbol drawn in white on a 256x256 canvas; {c} = badge color for cut-outs)
-ICONS = {
-    "os'bot": ("#A79BFF", "#6F5DF0", f'''
-        <path fill="{W}" fill-rule="evenodd" d="M150 62A70 70 0 1 0 196 158A58 58 0 0 1 150 62Z"/>
-        <path fill="{W}" d="M186 70l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/>'''),
-    "founder": ("#FFD36B", "#F29A1F", f'''
-        <path fill="{W}" d="M62 166L54 92l40 32 34-50 34 50 40-32-8 74z"/>
-        <rect fill="{W}" x="62" y="176" width="132" height="16" rx="8"/>'''),
-    "os'developer": ("#6F82C9", "#394A8F", f'''
-        <g fill="none" stroke="{W}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="98,90 60,128 98,166"/><polyline points="158,90 196,128 158,166"/><line x1="140" y1="82" x2="116" y2="174"/></g>'''),
-    "administrator": ("#B58BFF", "#7A45E8", f'''
-        <path fill="{W}" d="M128 56L192 80V126C192 164 166 192 128 206C90 192 64 164 64 126V80Z"/>
-        <path fill="{{c}}" d="M128 94l10.5 21.5 23.5 3.4-17 16.6 4 23.5-21-11-21 11 4-23.5-17-16.6 23.5-3.4z"/>'''),
-    "moderator": ("#9C86F4", "#6445DB", f'''
-        <path fill="{W}" d="M128 56L192 80V126C192 164 166 192 128 206C90 192 64 164 64 126V80Z"/>
-        <polyline fill="none" stroke="{{c}}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" points="98,130 120,152 160,106"/>'''),
-    "trial moderator": ("#B6A6F6", "#7E68E0", f'''
-        <defs><clipPath id="h"><rect x="0" y="0" width="128" height="256"/></clipPath></defs>
-        <path fill="{W}" clip-path="url(#h)" d="M128 56L192 80V126C192 164 166 192 128 206C90 192 64 164 64 126V80Z"/>
-        <path fill="none" stroke="{W}" stroke-width="12" stroke-linejoin="round" d="M128 56L192 80V126C192 164 166 192 128 206C90 192 64 164 64 126V80Z"/>'''),
-    "support": ("#A79FC8", "#6F6794", f'''
-        <path fill="none" stroke="{W}" stroke-width="14" stroke-linecap="round" d="M70 138V124a58 58 0 0 1 116 0V138"/>
-        <rect fill="{W}" x="58" y="128" width="30" height="54" rx="14"/><rect fill="{W}" x="168" y="128" width="30" height="54" rx="14"/>
-        <path fill="none" stroke="{W}" stroke-width="10" stroke-linecap="round" d="M184 180q0 24-38 28"/>
-        <circle fill="{W}" cx="138" cy="208" r="10"/>'''),
-    "contributor": ("#FF6FA8", "#D8246F", f'''
-        <path fill="{W}" d="M128 196C64 154 56 108 86 88C108 74 128 90 128 104C128 90 148 74 170 88C200 108 192 154 128 196Z"/>'''),
-    "vip": ("#FFE066", "#EDB60F", f'''
-        <path fill="{W}" d="M90 88H166L200 126L128 200L56 126Z"/>
-        <g fill="none" stroke="{{c}}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" opacity=".85">
-        <path d="M56 126H200"/><path d="M90 88L108 126L128 200L148 126L166 88"/><path d="M108 126H148"/></g>'''),
-    "os'booster": ("#C07CFF", "#8A3DF0", f'''
-        <path fill="{W}" d="M146 54L84 142H122L108 202L174 112H136Z"/>'''),
-    "dreamer": ("#8EC5FF", "#4D8FE8", f'''
-        <g fill="{W}"><circle cx="100" cy="150" r="30"/><circle cx="136" cy="126" r="42"/><circle cx="172" cy="152" r="28"/>
-        <rect x="100" y="150" width="72" height="30" rx="2"/><rect x="100" y="150" width="72" height="30"/>
-        <path d="M192 62l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M78 82l3.5 9 9 3.5-9 3.5-3.5 9-3.5-9-9-3.5 9-3.5z"/></g>'''),
-    "bot": ("#9AA3B5", "#5B6478", f'''
-        <line x1="128" y1="52" x2="128" y2="84" stroke="{W}" stroke-width="12" stroke-linecap="round"/><circle fill="{W}" cx="128" cy="50" r="12"/>
-        <rect fill="{W}" x="62" y="86" width="132" height="98" rx="28"/><rect fill="{W}" x="46" y="116" width="14" height="38" rx="7"/><rect fill="{W}" x="196" y="116" width="14" height="38" rx="7"/>
-        <circle fill="{{c}}" cx="102" cy="128" r="13"/><circle fill="{{c}}" cx="154" cy="128" r="13"/>
-        <rect fill="{{c}}" x="104" y="154" width="48" height="10" rx="5"/>'''),
-    "unverified": ("#A0A7B4", "#646C7B", f'''
-        <path fill="none" stroke="{W}" stroke-width="16" stroke-linecap="round" d="M96 112V96a32 32 0 0 1 64 0V112"/>
-        <rect fill="{W}" x="76" y="108" width="104" height="82" rx="18"/>
-        <circle fill="{{c}}" cx="128" cy="140" r="11"/><rect fill="{{c}}" x="123" y="140" width="10" height="28" rx="5"/>'''),
-    "verified": ("#5FDB8A", "#25A25A", f'''
-        <polyline fill="none" stroke="{W}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" points="76,132 114,170 184,92"/>'''),
+DEFS = ('<defs><filter id="b18" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>'
+        '<filter id="b8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>'
+        '<filter id="b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs>')
+SPARK = ('<g filter="url(#b8)" opacity=".9"><path d="M402 78 L408.8 111.2 L442 118 L408.8 124.8 L402 158 L395.2 124.8 L362 118 L395.2 111.2 Z" fill="#9fb6ff"/></g>'
+         '<path d="M402 84 L407.78 112.22 L436 118 L407.78 123.78 L402 152 L396.22 123.78 L368 118 L396.22 112.22 Z" fill="#ffffff"/>')
+
+
+def star(cx, cy, r, inner=0.42):
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * inner
+        pts.append(f"{cx + rr * math.cos(a):.1f} {cy + rr * math.sin(a):.1f}")
+    return "M" + " L".join(pts) + " Z"
+
+
+SHIELD = "M256 128 L390 180 V282 C390 354 334 402 256 430 C178 402 122 354 122 282 V180 Z"
+
+# role -> list of SVG elements (no fill/stroke attributes needed: they are given by the groups)
+GLYPHS = {
+    "founder": '<path d="M104 364 L86 196 L184 272 L256 150 L328 272 L426 196 L408 364 Z"/><path d="M118 418 H394"/>',
+    "dreamer": '<circle cx="236" cy="196" r="62"/><path d="M100 412 C100 318 160 290 236 290 C312 290 372 318 372 412 Z"/>',
+    "os'bot": '<path d="M296 134 A138 138 0 1 0 408 340 A112 112 0 0 1 296 134 Z"/>',
+    "os'developer": '<path d="M196 196 L106 284 L196 372"/><path d="M316 196 L406 284 L316 372"/><path d="M280 168 L232 400"/>',
+    "administrator": f'<path d="{SHIELD}"/><path d="{star(256, 288, 58)}"/>',
+    "moderator": f'<path d="{SHIELD}"/><path d="M190 286 L240 336 L326 236"/>',
+    "trial moderator": f'<path d="{SHIELD}"/><circle cx="256" cy="288" r="56"/><path d="M256 256 V288 H282"/>',
+    "support": ('<path d="M130 292 V262 A126 126 0 0 1 382 262 V292"/><rect x="108" y="270" width="52" height="98" rx="22"/>'
+                '<rect x="352" y="270" width="52" height="98" rx="22"/><path d="M378 368 Q378 424 304 428"/>'),
+    "contributor": '<path d="M256 418 C120 332 108 232 160 196 C204 168 256 194 256 234 C256 194 308 168 352 196 C404 232 392 332 256 418 Z"/>',
+    "vip": '<path d="M168 192 H344 L416 282 L256 424 L96 282 Z"/><path d="M96 282 H416"/><path d="M168 192 L206 282 L256 424"/><path d="M344 192 L306 282 L256 424"/>',
+    "os'booster": '<path d="M292 130 L166 294 H246 L220 420 L352 246 H274 Z"/>',
+    "bot": ('<rect x="120" y="196" width="272" height="188" rx="46"/><path d="M256 196 V146"/><circle cx="256" cy="130" r="16"/>'
+            '<circle cx="204" cy="282" r="22"/><circle cx="308" cy="282" r="22"/><path d="M218 340 H294"/>'
+            '<path d="M94 262 V318"/><path d="M418 262 V318"/>'),
+    "unverified": ('<rect x="140" y="254" width="232" height="168" rx="36"/><path d="M196 254 V212 A60 60 0 0 1 316 212 V254"/>'
+                   '<circle cx="256" cy="322" r="18"/><path d="M256 340 V374"/>'),
+    "verified": '<circle cx="256" cy="284" r="142"/><path d="M188 288 L240 340 L332 232"/>',
 }
 
 
 def svg(key: str) -> str:
-    light, dark, body = ICONS[key]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{dark}"/></linearGradient></defs>
-<circle cx="128" cy="128" r="124" fill="url(#g)"/>{body.replace("{c}", dark)}</svg>'''
+    g = GLYPHS[key]
+    layer = lambda stroke, w, op, f: (f'<g fill="none" stroke="{stroke}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" '
+                                      f'opacity="{op}"{f" filter=\"url(#{f})\"" if f else ""}>{g}</g>')
+    body = (layer("#7f96ff", 40, 0.75, "b18") + layer("#b4c8ff", 30, 0.9, "b8") + layer("#e4edff", 22, 0.95, "b3")
+            + layer("#ffffff", 13, 1, None))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">{DEFS}{body}{SPARK}</svg>'
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for key in ICONS:
-        name = key.replace("'", "").replace(" ", "_")
-        png = OUT / f"{name}.png"
+    for key in GLYPHS:
+        png = OUT / (key.replace("'", "").replace(" ", "_") + ".png")
         subprocess.run(["rsvg-convert", "-w", "256", "-h", "256", "-o", str(png)], input=svg(key).encode(), check=True)
         print(png.name, png.stat().st_size // 1024, "KB")
