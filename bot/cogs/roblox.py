@@ -136,32 +136,31 @@ class Roblox(commands.Cog):
         return sum(g["playing"] for g in self.games.get(guild_id, []))
 
     # ------------------------------------------------------------ board
-    def board_view(self, games: list[dict], cfg: dict) -> discord.ui.LayoutView:
+    def game_view(self, g: dict, cfg: dict) -> discord.ui.LayoutView:
+        """One card (= one message) for one game."""
         view = discord.ui.LayoutView(timeout=None)
         c = discord.ui.Container(accent_colour=parse_color(cfg["color"]))
-        total = sum(g["playing"] for g in games)
-        c.add_item(discord.ui.TextDisplay(f"## 🎮 Our games live\n**{fmt_n(total)}** player(s) online right now"))
-        for g in games:
-            c.add_item(discord.ui.Separator())
-            likes = f"👍 **{g['likes']}%**" if g["likes"] is not None else "👍 —"
-            upd = f"<t:{int(iso_to_dt(g['updated']).replace(tzinfo=timezone.utc).timestamp())}:R>" if iso_to_dt(g["updated"]) else "—"
-            text = (f"### [{trunc(g['name'], 80)}]({g['url']})\n"
-                    f"👥 **{fmt_n(g['playing'])}** in game • {likes} • ⭐ {fmt_n(g['favorites'])}\n"
-                    f"👁️ {fmt_n(g['visits'])} visits • 🛠️ Updated {upd}")
-            if g.get("peak"):
-                text += f"\n🏆 Record: **{fmt_n(g['peak'])}** players"
-            if g.get("icon"):
-                c.add_item(discord.ui.Section(text, accessory=discord.ui.Thumbnail(g["icon"])))
-            else:
-                c.add_item(discord.ui.TextDisplay(text))
+        likes = f"👍 **{g['likes']}%**" if g["likes"] is not None else "👍 —"
+        dt = iso_to_dt(g["updated"])
+        upd = f"<t:{int(dt.replace(tzinfo=timezone.utc).timestamp())}:R>" if dt else "—"
+        text = (f"## [{trunc(g['name'], 80)}]({g['url']})\n"
+                f"👥 **{fmt_n(g['playing'])}** playing right now\n"
+                f"{likes} • ⭐ {fmt_n(g['favorites'])} favorites • 👁️ {fmt_n(g['visits'])} visits\n"
+                f"🛠️ Updated {upd}")
+        if g.get("peak"):
+            text += f"\n🏆 Record: **{fmt_n(g['peak'])}** players"
+        if g.get("icon"):
+            c.add_item(discord.ui.Section(text, accessory=discord.ui.Thumbnail(g["icon"])))
+        else:
+            c.add_item(discord.ui.TextDisplay(text))
         c.add_item(discord.ui.Separator(visible=False))
-        c.add_item(discord.ui.ActionRow(*[ui.link_button(trunc(f"{cfg['button_label']} {g['name']}", 78), g["url"], "▶️") for g in games[:5]]))
+        c.add_item(discord.ui.ActionRow(ui.link_button(trunc(f"{cfg['button_label']} {g['name']}", 78), g["url"], "▶️")))
         c.add_item(discord.ui.TextDisplay(f"-# Updated <t:{int(time.time())}:R> • public Roblox data"))
         view.add_item(c)
         return view
 
     async def refresh_guild(self, guild: discord.Guild, force: bool = False) -> str | None:
-        """Read the stats, update the board and detect game updates. Returns an error message if any."""
+        """Read the stats, update the board (one message per game) and detect game updates. Returns an error message if any."""
         data = await self.bot.settings.get(guild.id)
         cfg = data["roblox"]
         if not cfg["games"]:
@@ -182,25 +181,53 @@ class Roblox(commands.Cog):
             if g["updated"] and prev != g["updated"]:
                 st["updated"], dirty = g["updated"], True
         self.games[guild.id] = games
+        ch = guild.get_channel(cfg["channel"] or 0)
+        err = None
+        if cfg["enabled"] and isinstance(ch, discord.TextChannel):
+            changed, err = await self._sync_board(ch, cfg, games)
+            dirty = dirty or changed
         if dirty:
             await self.bot.settings.save(guild.id, data)
-        ch = guild.get_channel(cfg["channel"] or 0)
-        if cfg["enabled"] and isinstance(ch, discord.TextChannel):
-            view = self.board_view(games, cfg)
-            msg_id = cfg.get("message_id")
+        return err
+
+    async def _sync_board(self, ch: discord.TextChannel, cfg: dict, games: list[dict]) -> tuple[bool, str | None]:
+        """Edit/send one message per game, remove the ones of games that are no longer followed. Returns (ids changed, error)."""
+        changed, error = False, None
+        msgs: dict = cfg.setdefault("messages", {})
+        # old layout: a single combined message -> remove it once
+        old = cfg.get("message_id")
+        if old:
             try:
-                if msg_id:
+                await ch.get_partial_message(old).delete()
+            except discord.HTTPException:
+                pass
+            cfg["message_id"] = None
+            changed = True
+        wanted = {str(g["universe"]) for g in games}
+        for key in [k for k in msgs if k not in wanted]:
+            try:
+                await ch.get_partial_message(msgs[key]).delete()
+            except discord.HTTPException:
+                pass
+            del msgs[key]
+            changed = True
+        for g in games:
+            key = str(g["universe"])
+            view = self.game_view(g, cfg)
+            try:
+                if msgs.get(key):
                     try:
-                        await ch.get_partial_message(msg_id).edit(view=view)
+                        await ch.get_partial_message(msgs[key]).edit(view=view)
+                        continue
                     except discord.NotFound:
-                        msg_id = None
-                if not msg_id:
-                    msg = await ch.send(view=view)
-                    cfg["message_id"] = msg.id
-                    await self.bot.settings.save(guild.id, data)
+                        msgs.pop(key, None)
+                msg = await ch.send(view=view)
+                msgs[key] = msg.id
+                changed = True
             except discord.HTTPException as e:
-                return f"Discord refused: {e.text}"
-        return None
+                error = f"Discord refused: {e.text}"
+                break
+        return changed, error
 
     async def on_update(self, guild: discord.Guild, cfg: dict, g: dict) -> None:
         """A game update was published on Roblox."""
@@ -265,7 +292,9 @@ class Roblox(commands.Cog):
         state = cfg.get("state", {})
         for g in games:
             g["peak"] = state.get(str(g["universe"]), {}).get("peak", 0)
-        await interaction.followup.send(view=self.board_view(games, cfg))
+        await interaction.followup.send(view=self.game_view(games[0], cfg))
+        for g in games[1:]:
+            await interaction.channel.send(view=self.game_view(g, cfg))
 
     @app_commands.command(name="games-panel", description="Post the live games board in this channel (auto-updated)")
     @app_commands.guild_only()
@@ -276,10 +305,10 @@ class Roblox(commands.Cog):
         cfg = data["roblox"]
         if not cfg["games"]:
             return await ui.reply(interaction, ui.warn("Add games in the panel first (Roblox menu)."))
-        cfg.update(enabled=True, channel=interaction.channel_id, message_id=None)
+        cfg.update(enabled=True, channel=interaction.channel_id, message_id=None, messages={})
         await self.bot.settings.save(interaction.guild_id, data)
         err = await self.refresh_guild(interaction.guild)
-        await ui.reply(interaction, ui.err(err) if err else ui.ok("Board posted. It will update by itself."))
+        await ui.reply(interaction, ui.err(err) if err else ui.ok("Board posted (one card per game). It will update by itself."))
 
 
 async def setup(bot):

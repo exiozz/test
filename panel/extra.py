@@ -43,7 +43,14 @@ async def devlog_list(request):
     user, guild = await need_guild(request)
     async with bot_of(request).db.session() as s:
         posts = (await s.scalars(select(DevlogPost).where(DevlogPost.guild_id == guild.id).order_by(DevlogPost.id.desc()).limit(100))).all()
-    return await render(request, "devlog_list.html", guild=guild, posts=posts, name=namer(guild), when=utc_to_paris_text, active="page_devlog")
+    data = await bot_of(request).settings.get(guild.id)
+    rb = data["roblox"]
+    roblox = bot_of(request).get_cog("Roblox")
+    games = [g["name"] for g in (roblox.games.get(guild.id, []) if roblox else [])]
+    auto = {"on": bool(rb["auto_draft"]), "followed": len(rb["games"]), "watching": len(rb.get("state", {})),
+            "channel": bool(data["devlog"]["channel"])}
+    return await render(request, "devlog_list.html", guild=guild, posts=posts, name=namer(guild), when=utc_to_paris_text,
+                        games=games, auto=auto, active="page_devlog")
 
 
 async def _editor(request, post: DevlogPost | None):
@@ -53,7 +60,8 @@ async def _editor(request, post: DevlogPost | None):
     roblox = bot.get_cog("Roblox")
     games = [g["name"] for g in (roblox.games.get(guild.id, []) if roblox else [])]
     if post is None:
-        post = DevlogPost(guild_id=guild.id, status="draft", title="", version="", game=cfg.get("default_game", ""), summary="",
+        post = DevlogPost(guild_id=guild.id, status="draft", title="", version="",
+                          game=(request.query.get("game") or cfg.get("default_game", ""))[:100], summary="",
                           sections="{}", notes="", image_url="")
     return await render(request, "devlog_edit.html", guild=guild, post=post, parts=post.parts, secs=SEC_KEYS, cfg=cfg, games=games,
                         opts=options(guild), schedule=utc_to_paris_input(post.publish_at), active="page_devlog")

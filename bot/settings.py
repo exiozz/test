@@ -87,7 +87,7 @@ DEFAULTS: dict = {
         "accept_enabled": False, "accept_role": None, "remove_role": None, "accept_label": "I accept the rules",
     },
     "roblox": {
-        "enabled": False, "channel": None, "message_id": None, "interval": 5, "color": "#8F7CFF",
+        "enabled": False, "channel": None, "message_id": None, "messages": {}, "interval": 5, "color": "#8F7CFF",
         "games": [],
         "alert_updates": True, "alert_channel": None, "alert_role": None,
         "auto_draft": True, "button_label": "Play",

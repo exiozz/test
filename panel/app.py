@@ -21,7 +21,7 @@ from bot.db import Appeal, Application, DevlogPost, Giveaway, ModCase, RolePanel
 from bot.settings import get_path, set_path
 from bot.utils.helpers import parse_color, parse_duration
 
-from . import schema
+from . import i18n, schema
 
 log = logging.getLogger("osbot.panel")
 HERE = Path(__file__).parent
@@ -54,13 +54,21 @@ def can_manage(bot, guild: discord.Guild | None, uid: int) -> bool:
     return bool(m and (guild.owner_id == uid or m.guild_permissions.administrator or m.guild_permissions.manage_guild))
 
 
+def get_lang(request) -> str:
+    """Panel language: 'fr' or 'en' (cookie, otherwise the browser language)."""
+    c = request.cookies.get("lang")
+    if c in ("fr", "en"):
+        return c
+    return "fr" if request.headers.get("Accept-Language", "").lower().startswith("fr") else "en"
+
+
 async def render(request, template: str, /, **ctx):
     s = await session_of(request)
     if "csrf" not in s:
         s["csrf"] = secrets.token_urlsafe(24)
     flash = s.pop("flash", None)
     user = s.get("user")
-    base = {"user": user, "avatar": avatar_url(user) if user else None, "csrf": s["csrf"], "flash": flash,
+    base = {"lang": get_lang(request), "user": user, "avatar": avatar_url(user) if user else None, "csrf": s["csrf"], "flash": flash,
             "brand": config.BRAND_NAME, "is_owner": bool(user and int(user["id"]) in config.OWNER_IDS), "sections": schema.SECTIONS, "groups": schema.GROUPS, "request": request}
     return aiohttp_jinja2.render_template(template, request, {**base, **ctx})
 
@@ -120,6 +128,8 @@ async def security_headers(request, handler):
     except web.HTTPException as e:
         resp = await render(request, "error.html", code=e.status, message=e.text or e.reason)
         resp.set_status(e.status)
+    if get_lang(request) == "fr" and resp.content_type == "text/html" and resp.text:
+        resp.text = i18n.to_french(resp.text)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "same-origin")
@@ -127,6 +137,19 @@ async def security_headers(request, handler):
                             "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; "
                             "font-src 'self'; script-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
     return resp
+
+
+@routes.get("/lang/{code}")
+async def set_lang(request):
+    code = request.match_info["code"]
+    if code not in ("fr", "en"):
+        raise web.HTTPNotFound()
+    ref = request.headers.get("Referer", "")
+    base = f"{request.scheme}://{request.host}"
+    target = ref[len(base):] if ref.startswith(base + "/") else "/"
+    resp = web.HTTPFound(target if target.startswith("/") and not target.startswith("//") else "/")
+    resp.set_cookie("lang", code, max_age=365 * 86400, samesite="Lax", httponly=True)
+    raise resp
 
 
 # ================================================================== authentification

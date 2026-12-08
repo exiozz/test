@@ -1,9 +1,10 @@
 {% from "icons.html" import icon %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Panel{% endblock %} • {{ brand }}</title>
 <link rel="icon" href="/static/logo.png"><link rel="stylesheet" href="/static/panel.css"></head>
 <body>
 <header class="top"><img class="logo" src="/static/logo.png" alt=""><a class="brand" href="/">{{ brand }}</a><span class="sp"></span>
+<span class="lang"><a href="/lang/fr" class="{{ 'on' if lang == 'fr' }}" title="Français">FR</a><a href="/lang/en" class="{{ 'on' if lang == 'en' }}" title="English">EN</a></span>
 {% if user %}<div class="user"><span>{{ user.name }}</span><img src="{{ avatar }}" alt=""><a class="btn ghost sm" href="/logout" title="Log out">{{ icon('logout', 16) }}</a></div>{% endif %}</header>
 {% if guild %}
 <div class="shell"><nav class="side">
@@ -28,7 +29,9 @@
 <a href="/guild/{{ guild.id }}/staff" class="{{ 'on' if active == 'staff' }}">{{ icon('staff') }} Staff stats</a>
 {% if is_owner %}<h4>Bot</h4><a href="/bot" class="{{ 'on' if active == 'page_presence' }}">{{ icon('sparkles') }} Bot profile</a>{% endif %}
 <h4>Other</h4><a href="/dashboard">{{ icon('back') }} Switch server</a>
-</nav><main><div class="page">
+</nav>
+<script>(function(){try{var n=document.querySelector(".side");if(!n)return;var v=sessionStorage.getItem("side_scroll");if(v!==null){n.scrollTop=+v}else{var a=n.querySelector("a.on");if(a)a.scrollIntoView({block:"nearest"})}addEventListener("pagehide",function(){sessionStorage.setItem("side_scroll",n.scrollTop)})}catch(e){}})()</script>
+<main><div class="page">
 {% else %}<main class="plain"><div>{% endif %}
 {% if flash %}<div class="flash {{ flash[0] }}">{{ icon('check' if flash[0] == 'ok' else 'alert', 18) }} {{ flash[1] }}</div>{% endif %}
 {% block body %}{% endblock %}

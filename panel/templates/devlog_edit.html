@@ -35,7 +35,7 @@ function bullets(t){return t.split('\n').map(function(l){return l.trim()}).filte
 function render(){
  pv.textContent='';var box=el('div','dcbox');box.style.borderLeftColor=COLOR;var n=0;
  var h=el('div','dch','📝 '+(v('title')||'Devlog title'));box.appendChild(h);
- var meta=[v('game')?v('game'):'',v('version')?'v'+v('version'):'',new Date().toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(' • ');box.appendChild(el('div','dcm',meta));n+=h.textContent.length+meta.length;
+ var meta=[v('game')?v('game'):'',v('version')?'v'+v('version'):'',new Date().toLocaleDateString(document.documentElement.lang==='fr'?'fr-FR':'en-US',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(' • ');box.appendChild(el('div','dcm',meta));n+=h.textContent.length+meta.length;
  if(v('summary')){box.appendChild(el('div','dct',v('summary')));n+=v('summary').length}
  SEC.forEach(function(s){var b=bullets(v('sec_'+s[0]));if(!b)return;box.appendChild(el('hr'));box.appendChild(el('div','dcs',s[1]+' '+s[2]));box.appendChild(el('div','dct',b));n+=b.length+s[2].length+4});
  if(v('notes')){var q=el('div','dcq',v('notes'));box.appendChild(q);n+=v('notes').length}

@@ -1,9 +1,18 @@
 {% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Devlogs{% endblock %}
 {% block body %}<div class="head"><div class="chip">{{ icon('pen', 24) }}</div><div style="flex:1"><h1>Devlogs</h1><p class="sub">Write your patch notes, schedule them and publish them on Discord in one click.</p></div>
-<a class="btn" href="/guild/{{ guild.id }}/devlog/new">{{ icon('plus', 16) }} New devlog</a></div>
+<a class="btn" href="/guild/{{ guild.id }}/devlog/new">{{ icon('plus', 16) }} Write a devlog</a></div>
+<div class="card"><h3>Write one yourself</h3>
+<p class="help" style="display:block;margin:6px 0 12px">Pick the game, fill in the notes, then publish now or schedule it. No Roblox update needed.</p>
+<p style="display:flex;gap:8px;flex-wrap:wrap;margin:0"><a class="btn" href="/guild/{{ guild.id }}/devlog/new">{{ icon('plus', 16) }} New blank devlog</a>
+{% for g in games %}<a class="btn ghost" href="/guild/{{ guild.id }}/devlog/new?game={{ g|urlencode }}">{{ icon('pen', 16) }} {{ g }}</a>{% endfor %}</p>
+<p class="help" style="display:block;margin-top:12px">In Discord you can also type <b>/devlog</b> (opens a quick form).</p></div>
+<div class="card"><h3>Automatic drafts</h3>
+<p style="margin:6px 0">{% if auto.on %}<span class="tag ok">on</span>{% else %}<span class="tag bad">off</span>{% endif %}
+ {{ auto.followed }} game(s) followed • {{ auto.watching }} game(s) being watched</p>
+<span class="help">A draft is created only when the bot sees a <b>new</b> update on Roblox, after it has remembered the current version of each game. If you just added your games, it can take a while (or the next game update). Settings: "Roblox games" menu → "Create a devlog draft automatically".</span></div>
 <div class="card tbl"><table><thead><tr><th>#</th><th>Title</th><th>Game</th><th>Status</th><th>Date</th><th>Author</th><th></th></tr></thead><tbody>
 {% for p in posts %}<tr><td>{{ p.id }}</td><td><b>{{ p.title or '(untitled)' }}</b>{% if p.version %}<span class="help">v{{ p.version }}</span>{% endif %}</td><td>{{ p.game or '—' }}</td>
 <td>{% if p.status == 'published' %}<span class="tag ok">published</span>{% elif p.status == 'scheduled' %}<span class="tag">scheduled</span>{% else %}<span class="tag bad" style="background:#ffd86b1c;border-color:#ffd86b66;color:#ffe6a0">draft</span>{% endif %}</td>
 <td>{% if p.status == 'scheduled' %}{{ when(p.publish_at) }}{% elif p.published_at %}{{ when(p.published_at) }}{% else %}{{ when(p.updated_at) }}{% endif %}</td><td>{{ name(p.author_id) }}</td>
 <td><a class="btn ghost sm" href="/guild/{{ guild.id }}/devlog/{{ p.id }}">Open</a></td></tr>
-{% else %}<tr><td colspan="7" class="empty">No devlog yet. Click "New devlog" 🌙<br><span class="help">Tip: if you enable "automatic draft" in Roblox games, a draft is created as soon as Roblox detects an update.</span></td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% else %}<tr><td colspan="7" class="empty">No devlog yet. Use "Write a devlog" above to create your first one.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

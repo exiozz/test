@@ -186,11 +186,12 @@ SECTIONS = [
               "help": "You only have to fill in the update notes in \"Devlogs\"."}]}]},
 
     {"group": "community", "id": "devlog", "title": "Devlog settings", "icon": "pen",
-     "desc": "Default values for devlogs. The editor is in the \"Devlogs\" menu.",
+     "desc": "Default values for devlogs. You can write as many devlogs as you want: each one is created and listed in the \"Devlogs\" menu.",
      "groups": [{"title": "Publishing", "fields": [
          {"path": "devlog.channel", "label": "Devlog channel", "type": "channel"},
          {"path": "devlog.ping_role", "label": "Role mentioned by default", "type": "role"},
-         {"path": "devlog.default_game", "label": "Default game", "type": "text"},
+         {"path": "devlog.default_game", "label": "Default game", "type": "text",
+          "help": "Optional. Only pre-fills the \"Game\" box of a new devlog. Leave it empty if you have several games: you pick the game on each devlog."},
          {"path": "devlog.color", "label": "Card color", "type": "color"},
          {"path": "devlog.footer", "label": "Small footer text", "type": "text"},
          {"path": "devlog.show_author", "label": "Show the author", "type": "bool"},

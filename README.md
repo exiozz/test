@@ -1,6 +1,6 @@
 # 🌙 Os'Bot
 
-All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaDB, and a **web panel** to configure everything from the browser. The bot and the panel are **English only**.
+All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaDB, and a **web panel** to configure everything from the browser. The bot is **English only**; the web panel has a **FR / EN** switch (top right).
 
 | | |
 |---|---|
@@ -14,8 +14,8 @@ All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaD
 | 📊 **Statistics** | counter channels (members, humans, bots, boosts, channels, tickets) + `/serverinfo` |
 | 📖 **Rules** | written in the panel, posted as a V2 card (`/rules`), with an "I accept" button that gives a role |
 | 📜 **Logs** | messages, joins/leaves, voice, roles, channels, sanctions |
-| 🎮 **Roblox games** | **live** board (players, likes, visits, favorites, player record) updated automatically, `/games`, "players in game" counter for the stats, **alert + automatic devlog draft** when a game is updated |
-| 📝 **Devlogs** | editor in the panel with a **live Discord preview**: ✨ New / ⚡ Improvements / 🐛 Fixes / ⚖️ Balance / 🗑️ Removals sections, team note, image, mention, **drafts, scheduling (Paris time)**, publishing, editing the already published message; `/devlog` to publish from Discord |
+| 🎮 **Roblox games** | **live** board with **one card per game** (players, likes, visits, favorites, player record) updated automatically, `/games`, "players in game" counter for the stats, **alert + automatic devlog draft** when a game is updated |
+| 📝 **Devlogs** | editor in the panel with a **live Discord preview**: ✨ New / ⚡ Improvements / 🐛 Fixes / ⚖️ Balance / 🗑️ Removals sections, team note, image, mention, **drafts, scheduling (Paris time)**, publishing, editing the already published message; `/devlog` to publish from Discord; write as many as you want by hand (*Write a devlog*, one button per game) |
 | 📣 **Scheduled announcements** | once, every day or every week (panel or `/announce`) |
 | 🏆 **Levels & XP** | XP per message **and in voice**, bonus for boosters/VIP, role rewards per milestone, `/rank` `/leaderboard`, leaderboard in the panel |
 | ⭐ **Starboard** | messages that get enough ⭐ are highlighted |
@@ -26,7 +26,7 @@ All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaD
 | 📊 **Staff stats** | sanctions, tickets claimed/closed, applications and appeals handled (`/staff-stats` + panel) |
 | 🎣 **Anti-scam** | fake giveaways (MrBeast, Nitro, Robux…), fake websites (`discorcl.com`…) and **learned scam images** (image fingerprint) |
 | 🎭 **Bot profile** | status (online / idle / do not disturb / invisible) and activity (Playing, Watching, Listening, Competing, Streaming, Custom) with **rotating texts** and variables `{servers}` `{members}` `{players}`; turn the activity on/off — bot owners only, in the panel (*Bot profile*) or with `/presence` |
-| 🌐 **Web panel** | Discord login, settings of every module, devlogs, announcements, sanctions, tickets + transcripts, applications, appeals, leaderboards, role panels, giveaways |
+| 🌐 **Web panel** | FR / EN switch, Discord login, settings of every module, devlogs, announcements, sanctions, tickets + transcripts, applications, appeals, leaderboards, role panels, giveaways |
 
 Type `/help` on Discord for the full command list.
 
@@ -79,8 +79,8 @@ Attachments sent during the pre-ticket are kept in memory and re-sent in the fin
 ## Quick guide
 
 - **Permission**: for invite tracking, the bot needs the **Manage Server** permission.
-- **Roblox games**: panel → *Roblox games* → paste the link of each game → pick a channel → *Post / refresh the board*.
-- **Devlogs**: panel → *Devlogs* → *New devlog*. Pick the default channel in *Devlog settings*.
+- **Roblox games**: panel → *Roblox games* → paste the link of each game → pick a channel → *Post / refresh the board* (one message per game).
+- **Devlogs**: panel → *Devlogs* → *Write a devlog* (blank, or one button per Roblox game). Automatic drafts only appear when a *new* Roblox update is detected. Pick the default channel in *Devlog settings*.
 - **Applications**: *Applications* → pick the panel channel + the review channel → *Post the panel*. Position format: `🛡️ | Staff | RoleName | open` then one question per line.
 - **Appeals**: *Moderation → Sanction appeals* → enable and pick the channel where the team sees appeals.
 - **Twitch**: create an application on <https://dev.twitch.tv/console> and put `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` in the `.env`.
@@ -98,7 +98,7 @@ Texts that were saved in the panel while the bot was still French (ticket types,
 main.py            entry point
 bot/               bot.py (interaction router) · db.py · settings.py · ui.py (V2 components)
 bot/cogs/          one file per module (moderation, security, tickets, voice, levels, devlog…)
-panel/             app.py (aiohttp + OAuth2) · schema.py (forms) · templates/ · static/
+panel/             app.py (aiohttp + OAuth2) · schema.py (forms) · i18n_fr.py (French translations of the panel) · templates/ · static/
 assets/            logo, banner, "OS Studio Display" font
 ```
 
