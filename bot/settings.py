@@ -111,6 +111,18 @@ DEFAULTS: dict = {
         "enabled": False, "channel": None, "ping_role": None, "cooldown_days": 7,
         "actions": ["ban", "timeout", "kick", "warn"], "dm_button": True,
     },
+    "support": {
+        "enabled": True, "cooldown_min": 30,
+        "title": "Hi, I'm Os'Bot 👋",
+        "text": ("I'm the assistant of **{server}**. I can't chat in private, but here is how I can help you:\n\n"
+                 "**🎫 Need help?** Open a ticket in the support channel and the team will answer you.\n"
+                 "**🚨 Someone is breaking the rules?** Use **Report a member** below. Your report goes straight to the staff and stays private.\n"
+                 "**📖 Rules:** please read the rules channel before posting.\n"
+                 "**🎮 Our games:** follow the announcements to never miss an update."),
+        "links": [], "show_ticket": True, "show_rules": True,
+        "report_enabled": True, "report_channel": None, "report_ping_role": None,
+        "report_dm_owner": True, "report_dm_users": [], "report_max_per_day": 5, "report_confirm_dm": True,
+    },
     "invites": {
         "enabled": False, "fake_days": 7, "log": True, "leaderboard_size": 10,
     },

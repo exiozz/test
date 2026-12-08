@@ -9,7 +9,7 @@ from aiohttp import web
 from sqlalchemy import delete, func, select
 
 from bot import config
-from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, SocialFeed, UserXP, utcnow
+from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, Report, SocialFeed, UserXP, utcnow
 from bot.utils.helpers import parse_color
 from bot.utils.times import paris_input_to_utc, utc_to_paris_input, utc_to_paris_text
 
@@ -305,6 +305,41 @@ async def appeal_decide(request):
     err = await bot_of(request).get_cog("Appeals").decide(guild, int(request.match_info["aid"]), form.get("decision") == "accept", int(user["id"]))
     await flash(request, "err" if err else "ok", err or "Decision saved and member notified.")
     raise web.HTTPFound(f"/guild/{guild.id}/appeals")
+
+
+# ================================================================== member reports
+@routes.get("/guild/{gid}/reports")
+async def reports_page(request):
+    user, guild = await need_guild(request)
+    st = request.query.get("status", "open")
+    q = select(Report).where(Report.guild_id == guild.id)
+    if st in ("open", "handled", "dismissed"):
+        q = q.where(Report.status == st)
+    async with bot_of(request).db.session() as s:
+        rows = (await s.scalars(q.order_by(Report.id.desc()).limit(100))).all()
+        n_open = await s.scalar(select(func.count()).select_from(Report).where(Report.guild_id == guild.id, Report.status == "open"))
+    cfg = (await bot_of(request).settings.get(guild.id))["support"]
+    return await render(request, "reports.html", guild=guild, rows=rows, st=st, n_open=n_open, cfg=cfg, name=namer(guild),
+                        when=utc_to_paris_text, active="reports")
+
+
+@routes.post("/guild/{gid}/reports/{rid}/resolve")
+async def report_resolve(request):
+    user, guild = await need_guild(request)
+    form = await read_form(request)
+    d = form.get("decision")
+    if d == "delete":
+        async with bot_of(request).db.session() as s:
+            row = await s.get(Report, int(request.match_info["rid"]))
+            if row and row.guild_id == guild.id:
+                await s.delete(row)
+                await s.commit()
+        await flash(request, "ok", "Report deleted.")
+    else:
+        err = await bot_of(request).get_cog("Support").resolve(guild, int(request.match_info["rid"]), d == "handle",
+                                                                 int(user["id"]), str(form.get("note", ""))[:500])
+        await flash(request, "err" if err else "ok", err or "Report saved.")
+    raise web.HTTPFound(f"/guild/{guild.id}/reports")
 
 
 # ================================================================== classements

@@ -358,6 +358,15 @@ async def run_action(request):
         elif action == "applications_panel":
             err = await bot.get_cog("Applications").post_panel(guild)
             await flash(request, "err" if err else "ok", err or "Applications panel posted.")
+        elif action == "support_test":
+            sup = bot.get_cog("Support")
+            member = guild.get_member(int(user["id"]))
+            try:
+                await (member or await bot.fetch_user(int(user["id"]))).send(
+                    view=sup.help_view(guild, data["support"], data["tickets"], data["rules"]))
+                await flash(request, "ok", "Help card sent to you in DM.")
+            except discord.HTTPException:
+                await flash(request, "err", "I could not DM you: allow direct messages from server members.")
         elif action == "stats_build":
             n = await bot.get_cog("Stats").build(guild)
             await flash(request, "ok", f"{n} statistics channel(s) in place.")

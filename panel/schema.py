@@ -197,6 +197,34 @@ SECTIONS = [
          {"path": "devlog.show_author", "label": "Show the author", "type": "bool"},
          {"path": "devlog.thread", "label": "Create a thread under each devlog", "type": "bool"}]}]},
 
+    {"group": "community", "id": "support", "title": "Support & reports", "icon": "bell",
+     "desc": "Help card sent when someone writes to the bot in private, and member reports for your team.",
+     "actions": [{"id": "support_test", "label": "Send me the help card in DM"}],
+     "groups": [
+         {"title": "Help card (private messages)", "fields": [
+             {"path": "support.enabled", "label": "Answer private messages with the help card", "type": "bool"},
+             {"path": "support.title", "label": "Title", "type": "text"},
+             {"path": "support.text", "label": "Text", "type": "textarea",
+              "help": "Explain your server: how to get help, rules, games... {server} = the server name. Discord formatting works (**bold**)."},
+             {"path": "support.show_ticket", "label": "\"Open a ticket\" button", "type": "bool",
+              "help": "Needs a ticket panel channel (Tickets menu)."},
+             {"path": "support.show_rules", "label": "\"Server rules\" button", "type": "bool",
+              "help": "Needs a rules channel (Rules menu)."},
+             {"path": "support.links", "label": "Extra link buttons (3 maximum)", "type": "lines", "rows": 3,
+              "help": "One per line: `Text | https://link`. E.g. `Our Discord | https://discord.gg/xxxx`."},
+             {"path": "support.cooldown_min", "label": "Minutes before the card is sent again to the same person", "type": "int", "min": 1, "max": 1440}]},
+         {"title": "Member reports", "fields": [
+             {"path": "support.report_enabled", "label": "Allow reports", "type": "bool",
+              "help": "Members use the \"Report a member\" button of the help card, `/report` or a right click on a member → Apps → Report member."},
+             {"path": "support.report_channel", "label": "Channel where the team receives reports", "type": "channel",
+              "help": "Pick a private staff channel."},
+             {"path": "support.report_ping_role", "label": "Role to notify", "type": "role"},
+             {"path": "support.report_dm_owner", "label": "Also send each report to the server owner by DM", "type": "bool"},
+             {"path": "support.report_dm_users", "label": "Also send each report by DM to these people", "type": "lines", "rows": 3,
+              "help": "One Discord user ID per line (right click a profile → Copy User ID, with developer mode on)."},
+             {"path": "support.report_max_per_day", "label": "Reports per member per day (anti-abuse)", "type": "int", "min": 1, "max": 50},
+             {"path": "support.report_confirm_dm", "label": "Tell the reporter when the team has handled the report", "type": "bool"}]}]},
+
     {"group": "community", "id": "levels", "title": "Levels & XP", "icon": "trophy",
      "desc": "XP earned by chatting and in voice, role rewards, leaderboard.",
      "groups": [

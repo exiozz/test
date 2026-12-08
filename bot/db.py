@@ -282,6 +282,26 @@ class Appeal(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class Report(Base):
+    """Member report (sent from the DM help card or /report)."""
+    __tablename__ = "reports"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    reporter_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    target_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    target_text: Mapped[str] = mapped_column(String(120), default="")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    proof: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(10), default="dm")
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)   # open / handled / dismissed
+    handler_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    note: Mapped[str] = mapped_column(Text, default="")
+    channel_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class InviteJoin(Base):
     """Who invited whom (invite tracking)."""
     __tablename__ = "invite_joins"

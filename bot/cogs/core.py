@@ -40,6 +40,7 @@ class Core(commands.Cog):
             "**Roblox games**: `/games` • **Devlogs**: `/devlog` • **Announcements**: `/announce`",
             "**Social alerts**: `/notify add` • **Applications**: `/applications-panel`",
             "**Anti-scam**: `/antiscam add-image` • **Team**: `/staff-stats`",
+            "**Support**: write to the bot in private for the help card • `/report` a member\n"
             "**Web panel**: `/panel` • **Bot owners**: `/presence` (status & activity)",
             color=ui.MOON))
 
