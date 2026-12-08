@@ -338,6 +338,24 @@ class Streak(Base):
     xp_earned: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class StickyMessage(Base):
+    """Sticky message: the bot re-posts it at the bottom of a channel each time someone writes."""
+    __tablename__ = "sticky_messages"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    channel_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    title: Mapped[str] = mapped_column(String(100), default="")
+    content: Mapped[str] = mapped_column(Text, default="")
+    style: Mapped[str] = mapped_column(String(8), default="card")        # card | plain
+    mode: Mapped[str] = mapped_column(String(8), default="replace")      # replace (delete the old one) | keep
+    color: Mapped[str] = mapped_column(String(9), default="#8F7CFF")
+    image_url: Mapped[str] = mapped_column(String(500), default="")
+    delay: Mapped[int] = mapped_column(Integer, default=3)               # seconds to wait after the last message
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class InviteJoin(Base):
     """Who invited whom (invite tracking)."""
     __tablename__ = "invite_joins"

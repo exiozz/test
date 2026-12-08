@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Sticky messages{% endblock %}
+{% macro form(r) %}<form method="post" action="/guild/{{ guild.id }}/sticky/save"><input type="hidden" name="csrf" value="{{ csrf }}">{% if r %}<input type="hidden" name="id" value="{{ r.id }}">{% endif %}
+<div class="inline" style="margin-top:12px"><div><label>Channel</label><select name="channel">{% for id, n in opts.channel %}<option value="{{ id }}" {{ 'selected' if r and r.channel_id == id }}>{{ n }}</option>{% endfor %}</select></div>
+<div><label>Title (optional)</label><input type="text" name="title" maxlength="100" value="{{ r.title if r else '' }}" placeholder="e.g. Channel rules"></div></div>
+<div style="margin-top:12px"><label>Message</label><textarea name="content" rows="4" maxlength="3000" required placeholder="The text the bot keeps at the bottom of the channel…" style="min-height:90px">{{ r.content if r else '' }}</textarea></div>
+<div class="inline" style="margin-top:12px">
+<div><label>When someone writes</label><select name="mode"><option value="replace" {{ 'selected' if not r or r.mode == 'replace' }}>Delete the old message and post it again</option><option value="keep" {{ 'selected' if r and r.mode == 'keep' }}>Keep the old messages and post it again</option></select></div>
+<div><label>Look</label><select name="style"><option value="card" {{ 'selected' if not r or r.style == 'card' }}>Card</option><option value="plain" {{ 'selected' if r and r.style == 'plain' }}>Plain text</option></select></div>
+<div style="max-width:150px"><label>Wait (seconds)</label><input type="number" name="delay" min="0" max="60" value="{{ r.delay if r else 3 }}"></div>
+<div style="max-width:110px"><label>Color</label><input type="color" name="color" value="{{ r.color if r else '#8F7CFF' }}"></div></div>
+<div class="inline" style="margin-top:12px"><div><label>Image URL (optional, card only)</label><input type="text" name="image_url" maxlength="500" value="{{ r.image_url if r else '' }}" placeholder="https://…"></div>
+<div style="max-width:170px"><label>Status</label><select name="enabled"><option value="1" {{ 'selected' if not r or r.enabled }}>Enabled</option><option value="0" {{ 'selected' if r and not r.enabled }}>Disabled</option></select></div></div>
+<div class="actions" style="margin-top:14px"><button class="btn" type="submit">{{ icon('check', 16) }} {{ 'Save' if r else 'Create and post' }}</button></div></form>{% endmacro %}
+{% block body %}<div class="head"><div class="chip">{{ icon('tag', 24) }}</div><div><h1>Sticky messages</h1><p class="sub">A sticky message stays at the bottom of a channel: each time someone writes, the bot waits a few seconds then posts it again. Useful for rules, a guide or a reminder.</p></div></div>
+<div class="card"><h3>New sticky message</h3><span class="help" style="display:block">One sticky per channel. You can also use the <b>/sticky set</b> command.</span>{{ form(none) }}</div>
+{% for r in rows %}<div class="card"><h3>{{ chname.get(r.channel_id, 'Unknown channel') }} <span class="tag {{ 'ok' if r.enabled }}">{{ 'enabled' if r.enabled else 'disabled' }}</span></h3>
+{{ form(r) }}
+<div class="actions" style="margin-top:10px"><form method="post" action="/guild/{{ guild.id }}/sticky/{{ r.id }}/repost"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Post it again now</button></form>
+<form method="post" action="/guild/{{ guild.id }}/sticky/{{ r.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn red sm" onclick="return confirm('Delete this sticky message?')">Delete</button></form></div></div>
+{% else %}<div class="card"><div class="empty">No sticky messages yet. 📌</div></div>{% endfor %}{% endblock %}

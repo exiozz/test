@@ -15,6 +15,7 @@
 <h4>Content</h4>
 <a href="/guild/{{ guild.id }}/devlog" class="{{ 'on' if active == 'page_devlog' }}">{{ icon('pen') }} Devlogs</a>
 <a href="/guild/{{ guild.id }}/announcements" class="{{ 'on' if active == 'announcements' }}">{{ icon('megaphone') }} Announcements</a>
+<a href="/guild/{{ guild.id }}/sticky" class="{{ 'on' if active == 'sticky' }}">{{ icon('tag') }} Sticky messages</a>
 <a href="/guild/{{ guild.id }}/socials" class="{{ 'on' if active == 'page_socials' }}">{{ icon('bell') }} Followed channels</a>
 <h4>Management</h4>
 <a href="/guild/{{ guild.id }}/cases" class="{{ 'on' if active == 'cases' }}">{{ icon('alert') }} Sanctions</a>

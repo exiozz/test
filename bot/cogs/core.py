@@ -30,7 +30,7 @@ class Core(commands.Cog):
     async def help(self, interaction: discord.Interaction):
         await ui.reply(interaction, ui.card(
             "Os'Bot — help",
-            "**Moderation**: `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` `/unban` `/purge` `/slowmode` `/lock` `/userinfo`",
+            "**Moderation**: `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` `/unban` `/purge` `/slowmode` `/lock` `/userinfo` `/sticky`",
             "**Security**: anti-spam, anti-raid, anti-links, anti-nuke, anti-scam, verification (`/verification`, `/raidmode`)",
             "**Tickets**: `/ticket panel` — multi-step tickets with transcripts",
             "**Voice**: join-to-create channels with a control panel (`/voice-setup`, `/voice-panel`)",

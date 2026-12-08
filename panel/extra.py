@@ -9,7 +9,7 @@ from aiohttp import web
 from sqlalchemy import delete, func, select
 
 from bot import config
-from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, Report, SocialFeed, UserXP, utcnow
+from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, Report, SocialFeed, StickyMessage, UserXP, utcnow
 from bot.utils.helpers import parse_color
 from bot.utils.times import paris_input_to_utc, utc_to_paris_input, utc_to_paris_text
 
@@ -340,6 +340,43 @@ async def report_resolve(request):
                                                                  int(user["id"]), str(form.get("note", ""))[:500])
         await flash(request, "err" if err else "ok", err or "Report saved.")
     raise web.HTTPFound(f"/guild/{guild.id}/reports")
+
+
+# ================================================================== sticky messages
+@routes.get("/guild/{gid}/sticky")
+async def sticky_page(request):
+    user, guild = await need_guild(request)
+    async with bot_of(request).db.session() as s:
+        rows = (await s.scalars(select(StickyMessage).where(StickyMessage.guild_id == guild.id).order_by(StickyMessage.id))).all()
+    chname = {c.id: f"#{c.name}" for c in guild.text_channels}
+    return await render(request, "sticky.html", guild=guild, rows=rows, chname=chname, opts=options(guild), active="sticky")
+
+
+@routes.post("/guild/{gid}/sticky/save")
+async def sticky_save(request):
+    user, guild = await need_guild(request)
+    f = await read_form(request)
+    rid = int_or_none(f.get("id"))
+    data = {"channel_id": f.get("channel"), "title": f.get("title", ""), "content": f.get("content", ""), "style": f.get("style"),
+            "mode": f.get("mode"), "color": f.get("color") or "#8F7CFF", "image_url": f.get("image_url", ""),
+            "delay": f.get("delay", 3), "enabled": f.get("enabled") == "1"}
+    err, _ = await bot_of(request).get_cog("Sticky").save(guild, data, rid)
+    await flash(request, "err" if err else "ok", err or "Sticky message saved and posted.")
+    raise web.HTTPFound(f"/guild/{guild.id}/sticky")
+
+
+@routes.post("/guild/{gid}/sticky/{sid}/{action}")
+async def sticky_action(request):
+    user, guild = await need_guild(request)
+    await read_form(request)
+    cog, sid, action = bot_of(request).get_cog("Sticky"), int(request.match_info["sid"]), request.match_info["action"]
+    if action == "delete":
+        ok = await cog.delete(guild, sid)
+        await flash(request, "ok" if ok else "err", "Sticky message deleted." if ok else "Sticky message not found.")
+    elif action == "repost":
+        err = await cog.post(sid)
+        await flash(request, "err" if err else "ok", err or "Message posted again.")
+    raise web.HTTPFound(f"/guild/{guild.id}/sticky")
 
 
 # ================================================================== classements
