@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 
 from .. import ui
 from ..db import AppDraft, Application, utcnow
+from ..utils.checks import accept_error
 from ..utils.helpers import channel_name, trunc
 
 log = logging.getLogger("osbot.apps")
@@ -287,6 +288,10 @@ class Applications(commands.Cog):
     async def apply_decision(self, guild: discord.Guild, app: Application, accept: bool, reviewer_id: int, note: str = "") -> str | None:
         """Apply the decision (usable by the panel). Returns an error message if any."""
         cfg = (await self.bot.settings.get(guild.id))["applications"]
+        if accept:
+            err = accept_error(guild, reviewer_id, cfg.get("accept_role"), "applications")
+            if err:
+                return err
         t = next((x for x in cfg["types"] if x["key"] == app.type_key), None)
         role_note = ""
         async with self.bot.db.session() as s:
@@ -339,8 +344,8 @@ class Applications(commands.Cog):
         if not app or app.guild_id != interaction.guild_id:
             return await ui.reply(interaction, ui.err("Application not found."))
         extra = await self.apply_decision(interaction.guild, app, accept, interaction.user.id, note)
-        if extra and "already" in extra:
-            return await ui.reply(interaction, ui.warn(extra))
+        if extra and ("already" in extra or extra.startswith("Only members")):
+            return await ui.reply(interaction, ui.err(extra) if extra.startswith("Only members") else ui.warn(extra))
         await ui.reply(interaction, ui.ok(("Accepted." if accept else "Refused.") + (f" {extra}" if extra else "")))
 
 
