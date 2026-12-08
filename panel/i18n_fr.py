@@ -449,7 +449,7 @@ FR = {
     'Opened on': 'Ouvert le',
     'Optional, sent by direct message with the decision.': 'Optionnel, envoyé en message privé avec la décision.',
     'Optional. Only pre-fills the "Game" box of a new devlog. Leave it empty if you have several games: you pick the game on each devlog.': "Optionnel. Pré-remplit seulement la case « Jeu » d'un nouveau devlog. Laisse vide si tu as plusieurs jeux : tu choisis le jeu pour chaque devlog.",
-    "Os'Bot web panel: Discord login (OAuth2), per-server settings, sanctions, tickets, roles, giveaways.": "Panel web Os'Bot : connexion Discord (OAuth2), réglages par serveur, sanctions, tickets, rôles, concours.",
+    "OS web panel: Discord login (OAuth2), per-server settings, sanctions, tickets, roles, giveaways.": "Panel web OS : connexion Discord (OAuth2), réglages par serveur, sanctions, tickets, rôles, concours.",
     "Os'Studio banner": "Bannière Os'Studio",
     'Other': 'Autre',
     'Overview': "Vue d'ensemble",

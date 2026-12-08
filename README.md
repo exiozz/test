@@ -1,4 +1,4 @@
-# 🌙 Os'Bot
+# 🌙 OS
 
 All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaDB, and a **web panel** to configure everything from the browser. The bot is **English only**; the web panel has a **FR / EN** switch (top right).
 
@@ -39,7 +39,7 @@ Type `/help` on Discord for the full command list.
 
 ## 1. Create the Discord application
 
-1. <https://discord.com/developers/applications> → **New Application** (name: *Os'Bot*, avatar: the logo in `assets/logo.png`).
+1. <https://discord.com/developers/applications> → **New Application** (name: *OS*, avatar: the logo in `assets/logo.png`).
 2. **Bot** tab → **Reset Token** (copy it) then enable the 2 privileged intents:
    **Server Members Intent** and **Message Content Intent**.
 3. **OAuth2** tab → copy the **Client ID** and the **Client Secret**, then in **Redirects** add:

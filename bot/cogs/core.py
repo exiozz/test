@@ -29,7 +29,7 @@ class Core(commands.Cog):
     @app_commands.command(name="help", description="List what the bot can do")
     async def help(self, interaction: discord.Interaction):
         await ui.reply(interaction, ui.card(
-            "Os'Bot — help",
+            "OS — help",
             "**Moderation**: `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` `/unban` `/purge` `/slowmode` `/lock` `/userinfo`",
             "**Security**: anti-spam, anti-raid, anti-links, anti-nuke, anti-scam, verification (`/verification`, `/raidmode`)",
             "**Tickets**: `/ticket panel` — multi-step tickets with transcripts",
