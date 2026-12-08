@@ -1,17 +1,17 @@
-{% extends "base.html" %}{% block title %}Rôles{% endblock %}
-{% block body %}<h1>🎭 Panneaux de rôles</h1><p class="sub">Boutons, menu déroulant ou réactions : les membres choisissent leurs rôles.</p>
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Rôles{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('tag', 24) }}</div><div><h1>Panneaux de rôles</h1><p class="sub">Boutons, menu déroulant ou réactions : les membres choisissent leurs rôles.</p></div></div>
 <form class="card" method="post" action="/guild/{{ guild.id }}/roles/create"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>Nouveau panneau</h3>
-<div class="inline"><div><label>Titre</label><input type="text" name="title" value="Choisis tes rôles"></div>
-<div><label>Mode</label><select name="mode"><option value="buttons">Boutons</option><option value="select">Menu déroulant</option><option value="reactions">Réactions</option></select></div>
-<div style="flex:none"><label>&nbsp;</label><label><input type="checkbox" name="exclusive"> Un seul rôle à la fois</label></div></div>
-<div style="margin:10px 0"><label class="help">Description</label><textarea name="description" style="min-height:60px"></textarea></div><button class="btn" type="submit">Créer</button></form>
+<div class="inline" style="margin-top:12px"><div><label>Titre</label><input type="text" name="title" value="Choisis tes rôles"></div>
+<div style="max-width:220px"><label>Mode</label><select name="mode"><option value="buttons">Boutons</option><option value="select">Menu déroulant</option><option value="reactions">Réactions</option></select></div>
+<div style="flex:none"><label>Option</label><label style="display:flex;gap:8px;align-items:center;color:var(--text);padding:10px 0"><input type="checkbox" name="exclusive"> Un seul rôle à la fois</label></div></div>
+<div style="margin:12px 0"><label class="help">Description</label><textarea name="description" style="min-height:64px"></textarea></div><button class="btn" type="submit">{{ icon('plus', 16) }} Créer le panneau</button></form>
 {% for p in panels %}<div class="card"><h3>#{{ p.id }} — {{ p.title }} <span class="tag">{{ p.mode }}</span>{% if p.message_id %} <span class="tag ok">publié</span>{% endif %}</h3>
-<p>{% for i in p.items %}<span class="tag">{{ i.emoji or '' }} {{ i.label }}</span>
-<form style="display:inline" method="post" action="/guild/{{ guild.id }}/roles/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}"><input type="hidden" name="role" value="{{ i.role_id }}"><button class="btn ghost sm" title="Retirer">✕</button></form> {% else %}<span class="help">Aucun rôle pour l'instant.</span>{% endfor %}</p>
+<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0">{% for i in p.items %}<span class="tag" style="display:inline-flex;gap:6px;align-items:center">{{ i.emoji or '' }} {{ i.label }}
+<form style="display:inline" method="post" action="/guild/{{ guild.id }}/roles/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}"><input type="hidden" name="role" value="{{ i.role_id }}"><button title="Retirer" style="background:none;border:0;color:#ffa3af;cursor:pointer;padding:0 0 0 4px">✕</button></form></span>{% else %}<span class="help">Aucun rôle pour l'instant.</span>{% endfor %}</p>
 <form class="inline" method="post" action="/guild/{{ guild.id }}/roles/add"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}">
 <div><label>Rôle</label><select name="role">{% for id, n in opts.role %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
-<div><label>Libellé</label><input type="text" name="label" placeholder="(nom du rôle)"></div><div style="max-width:110px"><label>Emoji</label><input type="text" name="emoji" placeholder="🎮"></div><button class="btn sm" type="submit">Ajouter</button></form>
-<form class="inline" style="margin-top:12px" method="post" action="/guild/{{ guild.id }}/roles/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}">
-<div><label>Publier dans</label><select name="channel">{% for id, n in opts.channel %}<option value="{{ id }}" {{ 'selected' if id == p.channel_id }}>{{ n }}</option>{% endfor %}</select></div><button class="btn sm" type="submit">Publier</button></form>
-<form method="post" action="/guild/{{ guild.id }}/roles/delete" style="margin-top:12px" onsubmit="return confirm('Supprimer ce panneau ?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}"><button class="btn red sm">Supprimer</button></form></div>
+<div><label>Libellé</label><input type="text" name="label" placeholder="(nom du rôle)"></div><div style="max-width:110px"><label>Emoji</label><input type="text" name="emoji" placeholder="🎮"></div><button class="btn ghost sm" style="margin-bottom:3px" type="submit">Ajouter</button></form>
+<form class="inline" style="margin-top:14px" method="post" action="/guild/{{ guild.id }}/roles/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}">
+<div><label>Publier dans</label><select name="channel">{% for id, n in opts.channel %}<option value="{{ id }}" {{ 'selected' if id == p.channel_id }}>{{ n }}</option>{% endfor %}</select></div><button class="btn sm" style="margin-bottom:3px" type="submit">Publier</button></form>
+<form method="post" action="/guild/{{ guild.id }}/roles/delete" style="margin-top:16px" onsubmit="return confirm('Supprimer ce panneau ?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="panel" value="{{ p.id }}"><button class="btn red sm">Supprimer le panneau</button></form></div>
 {% endfor %}{% endblock %}

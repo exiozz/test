@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% block title %}Tickets{% endblock %}
-{% block body %}<h1>🎫 Tickets</h1><p class="sub">Les 100 derniers tickets et leurs transcriptions.</p>
-<div class="card" style="overflow:auto"><table><tr><th>#</th><th>Type</th><th>Membre</th><th>Ouvert le</th><th>Statut</th><th>Transcription</th></tr>
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Tickets{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('ticket', 24) }}</div><div><h1>Tickets</h1><p class="sub">Les 100 derniers tickets et leurs transcriptions.</p></div></div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Type</th><th>Membre</th><th>Ouvert le</th><th>Statut</th><th>Transcription</th></tr></thead><tbody>
 {% for t in tickets %}<tr><td>{{ '%04d' % t.number }}</td><td>{{ t.type_label }}</td><td>{{ name(t.user_id) }}</td><td>{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
 <td><span class="tag {{ 'ok' if t.status == 'open' }}">{{ 'ouvert' if t.status == 'open' else 'fermé' }}</span></td>
-<td>{% if t.transcript %}<a href="/guild/{{ guild.id }}/tickets/{{ t.id }}/transcript" target="_blank" rel="noopener">Ouvrir</a>{% else %}—{% endif %}</td></tr>
-{% else %}<tr><td colspan="6">Aucun ticket pour l'instant.</td></tr>{% endfor %}</table></div>{% endblock %}
+<td>{% if t.transcript %}<a class="btn ghost sm" href="/guild/{{ guild.id }}/tickets/{{ t.id }}/transcript" target="_blank" rel="noopener">{{ icon('file', 14) }} Ouvrir</a>{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">Aucun ticket pour l'instant.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

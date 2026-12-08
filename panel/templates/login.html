@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% block title %}Connexion{% endblock %}
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Connexion{% endblock %}
 {% block body %}<div class="hero"><img src="/static/logo.png" alt=""><h1>{{ brand }}</h1>
-<p class="sub">Modération, sécurité, tickets, accueil, rôles et concours — configure tout depuis ton navigateur.</p>
-<a class="btn" href="/login">Se connecter avec Discord</a></div>{% endblock %}
+<p>Modération, sécurité, tickets, accueil, rôles et concours.<br>Configure tout ton serveur depuis ton navigateur.</p>
+<a class="btn" href="/login">{{ icon('arrow') }} Se connecter avec Discord</a>
+<div class="feats"><span class="tag">Modération</span><span class="tag">Anti-raid</span><span class="tag">Tickets</span><span class="tag">Transcriptions</span><span class="tag">Bienvenue</span><span class="tag">Concours</span></div></div>{% endblock %}

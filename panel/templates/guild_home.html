@@ -1,8 +1,15 @@
-{% extends "base.html" %}{% block title %}{{ guild.name }}{% endblock %}
-{% block body %}<h1>{{ guild.name }}</h1><p class="sub">Vue d'ensemble du serveur.</p>
-<div class="grid">{% for k, v in stats.items() %}<div class="stat"><b>{{ v }}</b><span>{{ k }}</span></div>{% endfor %}</div>
-<div class="card" style="margin-top:22px"><h3>Pour bien démarrer</h3>
-<p>1. <a href="/guild/{{ guild.id }}/settings/logs">Journaux</a> : choisis un salon de logs.<br>
-2. <a href="/guild/{{ guild.id }}/settings/security">Sécurité</a> : règle l'AutoMod et l'anti-raid.<br>
-3. <a href="/guild/{{ guild.id }}/settings/tickets">Tickets</a> : catégories, équipe, questions, puis publie le panneau.<br>
-4. <a href="/guild/{{ guild.id }}/settings/welcome">Bienvenue</a> : salon, texte et rôles automatiques.</p></div>{% endblock %}
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}{{ guild.name }}{% endblock %}
+{% block body %}
+<div class="hero-card">{% if guild.icon %}<img src="{{ guild.icon.url }}" alt="">{% else %}<i>🌙</i>{% endif %}
+<div><h1>{{ guild.name }}</h1><p class="sub">Tableau de bord du serveur — tout se règle depuis ici.</p></div></div>
+<div class="grid">{% set icons = {'Membres':'users','Sanctions':'gavel','Warns actifs':'alert','Tickets ouverts':'ticket','Tickets total':'file','Concours en cours':'gift'} %}
+{% for k, v in stats.items() %}<div class="stat"><div class="chip">{{ icon(icons[k], 22) }}</div><div><b>{{ v }}</b><span>{{ k }}</span></div></div>{% endfor %}</div>
+<div class="section-t">Configuration</div>
+<div class="tiles">{% for s in sections %}<a class="tile" href="/guild/{{ guild.id }}/settings/{{ s.id }}"><div class="chip">{{ icon(s.icon, 22) }}</div><div><b>{{ s.title }}</b><span>{{ s.desc }}</span></div></a>{% endfor %}</div>
+<div class="section-t">Gestion</div>
+<div class="tiles">
+<a class="tile" href="/guild/{{ guild.id }}/cases"><div class="chip">{{ icon('alert', 22) }}</div><div><b>Sanctions</b><span>Historique, warns actifs, retrait d'un avertissement.</span></div></a>
+<a class="tile" href="/guild/{{ guild.id }}/tickets"><div class="chip">{{ icon('ticket', 22) }}</div><div><b>Tickets & transcriptions</b><span>Tous les tickets et leurs transcriptions.</span></div></a>
+<a class="tile" href="/guild/{{ guild.id }}/roles"><div class="chip">{{ icon('tag', 22) }}</div><div><b>Panneaux de rôles</b><span>Boutons, menus ou réactions.</span></div></a>
+<a class="tile" href="/guild/{{ guild.id }}/giveaways"><div class="chip">{{ icon('gift', 22) }}</div><div><b>Concours</b><span>Lance et gère les giveaways.</span></div></a></div>
+{% endblock %}

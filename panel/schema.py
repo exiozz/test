@@ -5,7 +5,7 @@ from bot.utils.helpers import fmt_duration, parse_duration, slug
 
 # types : bool, int, text, textarea, color, select, channel, voice, category, role, roles, channels, voices, lines, warns, tickettypes
 SECTIONS = [
-    {"id": "logs", "title": "Journaux", "icon": "📜", "desc": "Où le bot écrit ce qui se passe sur le serveur.",
+    {"id": "logs", "title": "Journaux", "icon": "file", "desc": "Où le bot écrit ce qui se passe sur le serveur.",
      "groups": [
          {"title": "Salons", "fields": [
              {"path": "logs.enabled", "label": "Activer les journaux", "type": "bool"},
@@ -19,7 +19,7 @@ SECTIONS = [
              {"path": "logs.roles", "label": "Changements de rôles", "type": "bool"},
              {"path": "logs.channels", "label": "Création / suppression de salons", "type": "bool"}]}]},
 
-    {"id": "welcome", "title": "Bienvenue", "icon": "👋", "desc": "Message d'accueil moderne (composants Discord V2).",
+    {"id": "welcome", "title": "Bienvenue", "icon": "sparkles", "desc": "Message d'accueil moderne (composants Discord V2).",
      "actions": [{"id": "welcome_test", "label": "Envoyer un aperçu dans le salon"}],
      "groups": [
          {"title": "Message d'accueil", "fields": [
@@ -43,7 +43,7 @@ SECTIONS = [
              {"path": "welcome.leave_channel", "label": "Salon des départs", "type": "channel"},
              {"path": "welcome.leave_text", "label": "Texte", "type": "text"}]}]},
 
-    {"id": "rules", "title": "Règlement", "icon": "📜", "desc": "Écris le règlement et publie-le en un clic (avec bouton d'acceptation optionnel).",
+    {"id": "rules", "title": "Règlement", "icon": "book", "desc": "Écris le règlement et publie-le en un clic (avec bouton d'acceptation optionnel).",
      "actions": [{"id": "rules_publish", "label": "Publier / mettre à jour le règlement"}],
      "groups": [
          {"title": "Message", "fields": [
@@ -61,13 +61,13 @@ SECTIONS = [
               "help": "Idéal pour débloquer le reste du serveur."},
              {"path": "rules.remove_role", "label": "Rôle retiré à l'acceptation (optionnel)", "type": "role"}]}]},
 
-    {"id": "moderation", "title": "Modération", "icon": "🔨", "desc": "Avertissements et sanctions automatiques.",
+    {"id": "moderation", "title": "Modération", "icon": "gavel", "desc": "Avertissements et sanctions automatiques.",
      "groups": [{"title": "Réglages", "fields": [
          {"path": "moderation.dm_users", "label": "Prévenir le membre sanctionné en message privé", "type": "bool"},
          {"path": "moderation.warn_actions", "label": "Sanctions automatiques selon les warns", "type": "warns",
           "help": "Une règle par ligne : `nombre_de_warns action durée`. Ex : `3 timeout 1h`, `5 kick`, `7 ban`."}]}]},
 
-    {"id": "security", "title": "Sécurité", "icon": "🛡️", "desc": "AutoMod, anti-raid, anti-nuke et vérification.",
+    {"id": "security", "title": "Sécurité", "icon": "shield", "desc": "AutoMod, anti-raid, anti-nuke et vérification.",
      "groups": [
          {"title": "Général", "fields": [
              {"path": "security.whitelist_roles", "label": "Rôles ignorés par la sécurité", "type": "roles"},
@@ -107,7 +107,7 @@ SECTIONS = [
              {"path": "security.verification.remove_role", "label": "Rôle retiré après vérification", "type": "role"},
              {"path": "security.verification.captcha", "label": "Demander un code anti-robot", "type": "bool"}]}]},
 
-    {"id": "tickets", "title": "Tickets", "icon": "🎫", "desc": "Tickets en deux phases avec questions et transcriptions.",
+    {"id": "tickets", "title": "Tickets", "icon": "ticket", "desc": "Tickets en deux phases avec questions et transcriptions.",
      "actions": [{"id": "ticket_panel", "label": "Publier le panneau dans le salon choisi"}],
      "groups": [
          {"title": "Fonctionnement", "fields": [
@@ -127,7 +127,7 @@ SECTIONS = [
              {"path": "tickets.types", "label": "Types", "type": "tickettypes",
               "help": "Un bloc par type, séparés par une ligne `---`. 1re ligne : `emoji | Nom`. Puis une question par ligne (posées une par une)."}]}]},
 
-    {"id": "voice", "title": "Vocaux temporaires", "icon": "🔊", "desc": "« Join to create » : un salon vocal par membre.",
+    {"id": "voice", "title": "Vocaux temporaires", "icon": "volume", "desc": "« Join to create » : un salon vocal par membre.",
      "groups": [{"title": "Réglages", "fields": [
          {"path": "voice.enabled", "label": "Activer", "type": "bool"},
          {"path": "voice.creators", "label": "Salons « Join to create »", "type": "voices"},
@@ -135,7 +135,7 @@ SECTIONS = [
          {"path": "voice.name_template", "label": "Nom des salons", "type": "text", "help": "Variables : {username} {server}"},
          {"path": "voice.user_limit", "label": "Limite de places par défaut (0 = illimité)", "type": "int", "min": 0, "max": 99}]}]},
 
-    {"id": "stats", "title": "Statistiques", "icon": "📊", "desc": "Compteurs affichés dans le nom de salons vocaux.",
+    {"id": "stats", "title": "Statistiques", "icon": "chart", "desc": "Compteurs affichés dans le nom de salons vocaux.",
      "actions": [{"id": "stats_build", "label": "Créer / mettre à jour les salons"}],
      "groups": [{"title": "Compteurs", "fields": [
          {"path": "stats.enabled", "label": "Activer", "type": "bool"}] + [
