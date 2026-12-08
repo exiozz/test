@@ -1,7 +1,7 @@
 """Generates the role icons in the Os'Studio neon style (white outline + blue glow + small sparkle).
 
 Run:  python tools/make_role_icons.py      (needs `rsvg-convert`)
-Output: bot/assets/role_icons/<role>.png (256x256, transparent). Founder and Dreamer (member) are the original logos.
+Output: bot/assets/role_icons/<role>.png (256x256, transparent). Founder and Dreamer (member) use the original logo shapes, in the same frame as the others.
 Edit a shape below, run it again, then use /role-icons apply on Discord.
 """
 import math
@@ -26,7 +26,6 @@ def star(cx, cy, r, inner=0.42):
     return "M" + " L".join(pts) + " Z"
 
 
-KEEP = {"founder", "dreamer"}   # original logos, already in the folder: never overwritten
 SHIELD = "M256 128 L390 180 V282 C390 354 334 402 256 430 C178 402 122 354 122 282 V180 Z"
 
 # role -> list of SVG elements (no fill/stroke attributes needed: they are given by the groups)
@@ -64,8 +63,6 @@ def svg(key: str) -> str:
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for key in GLYPHS:
-        if key in KEEP:
-            continue
         png = OUT / (key.replace("'", "").replace(" ", "_") + ".png")
         subprocess.run(["rsvg-convert", "-w", "256", "-h", "256", "-o", str(png)], input=svg(key).encode(), check=True)
         print(png.name, png.stat().st_size // 1024, "KB")
