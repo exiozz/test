@@ -50,7 +50,7 @@ class OsBot(commands.Bot):
         for ext in EXTENSIONS:
             try:
                 await self.load_extension(ext)
-                log.info("Module chargé : %s", ext)
+                log.info("Module loaded: %s", ext)
             except Exception:
                 log.error("Impossible de charger %s\n%s", ext, traceback.format_exc())
         try:
@@ -59,16 +59,16 @@ class OsBot(commands.Bot):
                 self.tree.copy_global_to(guild=guild)
                 await self.tree.sync(guild=guild)
             await self.tree.sync()
-            log.info("Commandes slash synchronisées.")
+            log.info("Slash commands synced.")
         except Exception:
-            log.error("Synchronisation des commandes impossible\n%s", traceback.format_exc())
+            log.error("Could not sync commands\n%s", traceback.format_exc())
         if config.PANEL_ENABLED:
             try:
                 from panel.app import start_panel
                 self.panel_runner = await start_panel(self)
-                log.info("Panel web démarré sur le port %s (%s)", config.PANEL_PORT, config.PANEL_URL)
+                log.info("Web panel started on port %s (%s)", config.PANEL_PORT, config.PANEL_URL)
             except Exception:
-                log.error("Le panel web n'a pas pu démarrer\n%s", traceback.format_exc())
+                log.error("The web panel could not start\n%s", traceback.format_exc())
 
     async def close(self) -> None:
         if self.panel_runner:
@@ -77,7 +77,7 @@ class OsBot(commands.Bot):
         await self.db.close()
 
     async def on_ready(self) -> None:
-        log.info("Connecté en tant que %s (%s serveurs)", self.user, len(self.guilds))
+        log.info("Logged in as %s (%s servers)", self.user, len(self.guilds))
 
     # ------------------------------------------------------------------ boutons persistants
     async def on_interaction(self, interaction: discord.Interaction) -> None:
@@ -91,30 +91,30 @@ class OsBot(commands.Bot):
         try:
             await handler(interaction, rest.split(":") if rest else [])
         except Exception:
-            log.error("Erreur dans le composant %s\n%s", cid, traceback.format_exc())
+            log.error("Error in component %s\n%s", cid, traceback.format_exc())
             try:
-                await ui.reply(interaction, ui.err("Une erreur est survenue. Réessaie dans un instant."))
+                await ui.reply(interaction, ui.err("Something went wrong. Please try again in a moment."))
             except Exception:
                 pass
 
     async def on_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
         if isinstance(error, app_commands.MissingPermissions):
-            msg = "Tu n'as pas la permission d'utiliser cette commande."
+            msg = "You don't have permission to use this command."
         elif isinstance(error, app_commands.BotMissingPermissions):
-            msg = "Il me manque des permissions : " + ", ".join(error.missing_permissions)
+            msg = "I'm missing permissions: " + ", ".join(error.missing_permissions)
         elif isinstance(error, app_commands.CommandOnCooldown):
-            msg = f"Doucement ! Réessaie dans {error.retry_after:.0f}s."
+            msg = f"Slow down! Try again in {error.retry_after:.0f}s."
         elif isinstance(error, app_commands.NoPrivateMessage):
-            msg = "Cette commande ne fonctionne que sur un serveur."
+            msg = "This command only works in a server."
         else:
-            log.error("Erreur de commande\n%s", "".join(traceback.format_exception(error)))
-            msg = "Une erreur est survenue pendant la commande."
+            log.error("Command error\n%s", "".join(traceback.format_exception(error)))
+            msg = "Something went wrong while running the command."
         try:
             await ui.reply(interaction, ui.err(msg))
         except Exception:
             pass
 
-    # ------------------------------------------------------------------ outils partagés
+    # ------------------------------------------------------------------ shared helpers
     async def send_log(self, guild: discord.Guild, title: str, *lines: str, color: int = ui.INFO,
                        category: str | None = None, mod: bool = False) -> None:
         s = (await self.settings.get(guild.id))["logs"]

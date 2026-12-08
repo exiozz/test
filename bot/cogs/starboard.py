@@ -1,4 +1,4 @@
-"""Starboard : les messages qui reçoivent assez de ⭐ sont mis en avant dans un salon dédié."""
+"""Starboard: messages that get enough ⭐ are highlighted in a dedicated channel."""
 from __future__ import annotations
 
 import logging
@@ -33,7 +33,7 @@ class Starboard(commands.Cog):
         others = [a for a in msg.attachments if a not in images]
         if others:
             c.add_item(discord.ui.TextDisplay("\n".join(f"📎 [{trunc(a.filename, 60)}]({a.url})" for a in others[:5])))
-        c.add_item(discord.ui.ActionRow(ui.link_button("Voir le message", msg.jump_url, "🔗")))
+        c.add_item(discord.ui.ActionRow(ui.link_button("Jump to message", msg.jump_url, "🔗")))
         view = discord.ui.LayoutView(timeout=None)
         view.add_item(c)
         return view

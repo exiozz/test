@@ -1,4 +1,4 @@
-"""Petites fonctions utilitaires."""
+"""Small utility functions."""
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -8,7 +8,7 @@ _UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
 
 
 def parse_duration(text: str | None) -> int | None:
-    """'1h30m' -> 5400 secondes. Retourne None si le texte est vide ou invalide."""
+    """'1h30m' -> 5400 seconds. Returns None if the text is empty or invalid."""
     if not text:
         return None
     text = text.strip().lower()
@@ -22,9 +22,9 @@ def parse_duration(text: str | None) -> int | None:
 
 def fmt_duration(seconds: int | None) -> str:
     if not seconds:
-        return "définitif"
+        return "permanent"
     out = []
-    for name, size in (("j", 86400), ("h", 3600), ("min", 60), ("s", 1)):
+    for name, size in (("d", 86400), ("h", 3600), ("min", 60), ("s", 1)):
         if seconds >= size:
             out.append(f"{seconds // size}{name}")
             seconds %= size
@@ -32,7 +32,7 @@ def fmt_duration(seconds: int | None) -> str:
 
 
 def ts(dt: datetime, style: str = "R") -> str:
-    """Horodatage Discord (<t:...>) depuis un datetime UTC naïf ou aware."""
+    """Discord timestamp (<t:...>) from a naive or aware UTC datetime."""
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return f"<t:{int(dt.timestamp())}:{style}>"

@@ -14,7 +14,7 @@ log = logging.getLogger("osbot.stats")
 
 
 class Stats(commands.Cog):
-    """Salons de statistiques (compteurs dans les noms de salons vocaux)."""
+    """Stats channels (counters shown in voice channel names)."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -44,14 +44,14 @@ class Stats(commands.Cog):
             name = item["name"].replace("{n}", str(vals.get(key, 0)))[:100]
             if ch.name != name:
                 try:
-                    await ch.edit(name=name, reason="Statistiques")
+                    await ch.edit(name=name, reason="Statistics")
                     changed += 1
                 except discord.HTTPException:
                     pass
         return changed
 
     async def build(self, guild: discord.Guild) -> int:
-        """Crée (ou recrée) les salons de stats des éléments activés."""
+        """Create (or recreate) the stats channels for the enabled items."""
         data = await self.bot.settings.get(guild.id)
         cfg = data["stats"]
         cat = guild.get_channel(cfg.get("category") or 0)
@@ -67,13 +67,13 @@ class Stats(commands.Cog):
                 ch = await guild.create_voice_channel(item["name"].replace("{n}", str(vals.get(key, 0))), category=cat, overwrites=deny)
                 chans[key] = ch.id
             elif not item["enabled"] and existing is not None:
-                await existing.delete(reason="Statistique désactivée")
+                await existing.delete(reason="Stat disabled")
                 chans.pop(key, None)
         cfg["channels"], cfg["enabled"] = chans, True
         await self.bot.settings.save(guild.id, data)
         return len(chans)
 
-    @app_commands.command(name="stats-setup", description="Crée les salons de statistiques du serveur")
+    @app_commands.command(name="stats-setup", description="Create the server statistics channels")
     @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
     async def setup_cmd(self, interaction: discord.Interaction):
@@ -81,17 +81,17 @@ class Stats(commands.Cog):
         try:
             n = await self.build(interaction.guild)
         except discord.HTTPException as e:
-            return await ui.reply(interaction, ui.err(f"Impossible : {e.text}"))
-        await ui.reply(interaction, ui.ok(f"**{n}** salon(s) de statistiques en place. Choisis lesquels afficher dans le panel web."))
+            return await ui.reply(interaction, ui.err(f"Failed: {e.text}"))
+        await ui.reply(interaction, ui.ok(f"**{n}** stats channel(s) set up. Choose which ones to show in the web panel."))
 
-    @app_commands.command(name="serverinfo", description="Informations sur le serveur")
+    @app_commands.command(name="serverinfo", description="Show information about the server")
     @app_commands.guild_only()
     async def serverinfo(self, interaction: discord.Interaction):
         g, v = interaction.guild, await self.values(interaction.guild)
         await ui.reply(interaction, ui.card(
-            g.name, f"**Propriétaire :** <@{g.owner_id}>", f"**Créé :** {discord.utils.format_dt(g.created_at, 'D')}",
-            f"**Membres :** {v['members']} ({v['humans']} humains • {v['bots']} bots)",
-            f"**Salons :** {v['channels']} • **Rôles :** {len(g.roles)} • **Boosts :** {v['boosts']}",
+            g.name, f"**Owner:** <@{g.owner_id}>", f"**Created:** {discord.utils.format_dt(g.created_at, 'D')}",
+            f"**Members:** {v['members']} ({v['humans']} humans • {v['bots']} bots)",
+            f"**Channels:** {v['channels']} • **Roles:** {len(g.roles)} • **Boosts :** {v['boosts']}",
             thumbnail=g.icon.url if g.icon else None, color=ui.MOON), ephemeral=False)
 
     @tasks.loop(minutes=10)

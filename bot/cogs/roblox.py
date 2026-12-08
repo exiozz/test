@@ -1,4 +1,4 @@
-"""Statistiques de tes jeux Roblox en direct + détection des mises à jour."""
+"""Live stats of your Roblox games + update detection."""
 from __future__ import annotations
 
 import logging
@@ -25,11 +25,11 @@ _NUM = re.compile(r"\d{5,}")
 
 
 def fmt_n(n: int | None) -> str:
-    return f"{int(n or 0):,}".replace(",", " ")
+    return f"{int(n or 0):,}"
 
 
 def parse_ref(line: str) -> tuple[str, str] | None:
-    """'https://www.roblox.com/games/123/Nom' -> ('place','123') ; '456' -> ('any','456')."""
+    """'https://www.roblox.com/games/123/Name' -> ('place','123') ; '456' -> ('any','456')."""
     line = (line or "").strip()
     if not line:
         return None
@@ -50,13 +50,13 @@ def iso_to_dt(text: str | None) -> datetime | None:
 
 
 class Roblox(commands.Cog):
-    """Carte live des jeux, alertes de mise à jour et brouillons de devlog automatiques."""
+    """Live games board, update alerts and automatic devlog drafts."""
 
     def __init__(self, bot):
         self.bot = bot
         self.http: aiohttp.ClientSession | None = None
-        self.universes: dict[str, int | None] = {}     # référence saisie -> universe id
-        self.games: dict[int, list[dict]] = {}          # guild -> jeux (dernier relevé)
+        self.universes: dict[str, int | None] = {}     # typed reference -> universe id
+        self.games: dict[int, list[dict]] = {}          # guild -> games (latest reading)
         self.last_run: dict[int, float] = {}
         self.loop.start()
 
@@ -68,7 +68,7 @@ class Roblox(commands.Cog):
         if self.http:
             await self.http.close()
 
-    # ------------------------------------------------------------ API Roblox
+    # ------------------------------------------------------------ Roblox API
     async def _json(self, url: str, **params):
         try:
             async with self.http.get(url, params=params or None) as r:
@@ -77,11 +77,11 @@ class Roblox(commands.Cog):
                     return None
                 return await r.json()
         except (aiohttp.ClientError, TimeoutError, ValueError) as e:
-            log.warning("Roblox %s injoignable : %s", url, e)
+            log.warning("Roblox %s unreachable: %s", url, e)
             return None
 
     async def resolve(self, line: str) -> int | None:
-        """Transforme un lien / ID de jeu en universe id."""
+        """Turn a game link / ID into a universe id."""
         ref = parse_ref(line)
         if not ref:
             return None
@@ -135,40 +135,40 @@ class Roblox(commands.Cog):
     def total_playing(self, guild_id: int) -> int:
         return sum(g["playing"] for g in self.games.get(guild_id, []))
 
-    # ------------------------------------------------------------ carte
+    # ------------------------------------------------------------ board
     def board_view(self, games: list[dict], cfg: dict) -> discord.ui.LayoutView:
         view = discord.ui.LayoutView(timeout=None)
         c = discord.ui.Container(accent_colour=parse_color(cfg["color"]))
         total = sum(g["playing"] for g in games)
-        c.add_item(discord.ui.TextDisplay(f"## 🎮 Nos jeux en direct\n**{fmt_n(total)}** joueur(s) connecté(s) en ce moment"))
+        c.add_item(discord.ui.TextDisplay(f"## 🎮 Our games live\n**{fmt_n(total)}** player(s) online right now"))
         for g in games:
             c.add_item(discord.ui.Separator())
             likes = f"👍 **{g['likes']}%**" if g["likes"] is not None else "👍 —"
             upd = f"<t:{int(iso_to_dt(g['updated']).replace(tzinfo=timezone.utc).timestamp())}:R>" if iso_to_dt(g["updated"]) else "—"
             text = (f"### [{trunc(g['name'], 80)}]({g['url']})\n"
-                    f"👥 **{fmt_n(g['playing'])}** en jeu • {likes} • ⭐ {fmt_n(g['favorites'])}\n"
-                    f"👁️ {fmt_n(g['visits'])} visites • 🛠️ Mis à jour {upd}")
+                    f"👥 **{fmt_n(g['playing'])}** in game • {likes} • ⭐ {fmt_n(g['favorites'])}\n"
+                    f"👁️ {fmt_n(g['visits'])} visits • 🛠️ Updated {upd}")
             if g.get("peak"):
-                text += f"\n🏆 Record : **{fmt_n(g['peak'])}** joueurs"
+                text += f"\n🏆 Record: **{fmt_n(g['peak'])}** players"
             if g.get("icon"):
                 c.add_item(discord.ui.Section(text, accessory=discord.ui.Thumbnail(g["icon"])))
             else:
                 c.add_item(discord.ui.TextDisplay(text))
         c.add_item(discord.ui.Separator(visible=False))
         c.add_item(discord.ui.ActionRow(*[ui.link_button(trunc(f"{cfg['button_label']} {g['name']}", 78), g["url"], "▶️") for g in games[:5]]))
-        c.add_item(discord.ui.TextDisplay(f"-# Mis à jour <t:{int(time.time())}:R> • données publiques Roblox"))
+        c.add_item(discord.ui.TextDisplay(f"-# Updated <t:{int(time.time())}:R> • public Roblox data"))
         view.add_item(c)
         return view
 
     async def refresh_guild(self, guild: discord.Guild, force: bool = False) -> str | None:
-        """Relève les stats, met à jour la carte et détecte les mises à jour. Retourne un message d'erreur éventuel."""
+        """Read the stats, update the board and detect game updates. Returns an error message if any."""
         data = await self.bot.settings.get(guild.id)
         cfg = data["roblox"]
         if not cfg["games"]:
-            return "Ajoute au moins un jeu dans le panel (Roblox → Jeux)."
+            return "Add at least one game in the panel (Roblox → Games)."
         games = await self.fetch(cfg["games"])
         if not games:
-            return "Impossible de lire les jeux (lien invalide ou Roblox injoignable)."
+            return "Could not read the games (invalid link or Roblox unreachable)."
         state = cfg.setdefault("state", {})
         dirty = False
         for g in games:
@@ -199,33 +199,33 @@ class Roblox(commands.Cog):
                     cfg["message_id"] = msg.id
                     await self.bot.settings.save(guild.id, data)
             except discord.HTTPException as e:
-                return f"Discord a refusé : {e.text}"
+                return f"Discord refused: {e.text}"
         return None
 
     async def on_update(self, guild: discord.Guild, cfg: dict, g: dict) -> None:
-        """Une mise à jour du jeu a été publiée sur Roblox."""
-        log.info("Mise à jour détectée : %s (%s)", g["name"], guild.name)
+        """A game update was published on Roblox."""
+        log.info("Update detected: %s (%s)", g["name"], guild.name)
         if cfg["auto_draft"]:
             try:
                 async with self.bot.db.session() as s:
                     s.add(DevlogPost(guild_id=guild.id, status="draft", game=g["name"][:100],
-                                     title=f"Mise à jour de {g['name']}"[:150],
-                                     summary="Une nouvelle version vient d'arriver sur Roblox ! (brouillon créé automatiquement)",
+                                     title=f"{g['name']} update"[:150],
+                                     summary="A new version just landed on Roblox! (draft created automatically)",
                                      author_id=self.bot.user.id))
                     await s.commit()
             except Exception:
-                log.exception("Brouillon de devlog automatique impossible")
+                log.exception("Could not create the automatic devlog draft")
         if not cfg["alert_updates"]:
             return
         ch = guild.get_channel(cfg["alert_channel"] or 0)
         if not isinstance(ch, discord.abc.Messageable):
             return
-        lines = [f"**{g['name']}** vient de recevoir une mise à jour sur Roblox.",
-                 f"👥 {fmt_n(g['playing'])} joueur(s) en ce moment."]
+        lines = [f"**{g['name']}** just received an update on Roblox.",
+                 f"👥 {fmt_n(g['playing'])} player(s) right now."]
         if cfg["auto_draft"]:
-            lines.append("📝 Un brouillon de devlog a été créé dans le panel.")
-        view = ui.card("🛠️ Mise à jour détectée", *lines, color=ui.BRAND, thumbnail=g.get("icon"),
-                       buttons=[ui.link_button("Jouer", g["url"], "▶️")])
+            lines.append("📝 A devlog draft was created in the panel.")
+        view = ui.card("🛠️ Update detected", *lines, color=ui.BRAND, thumbnail=g.get("icon"),
+                       buttons=[ui.link_button("Play", g["url"], "▶️")])
         if cfg["alert_role"]:
             view.add_item(discord.ui.TextDisplay(f"<@&{cfg['alert_role']}>"))
         try:
@@ -233,7 +233,7 @@ class Roblox(commands.Cog):
         except discord.HTTPException:
             pass
 
-    # ------------------------------------------------------------ boucle
+    # ------------------------------------------------------------ loop
     @tasks.loop(seconds=60)
     async def loop(self):
         now = time.time()
@@ -247,39 +247,39 @@ class Roblox(commands.Cog):
                 self.last_run[guild.id] = now
                 await self.refresh_guild(guild)
             except Exception:
-                log.exception("Rafraîchissement Roblox (%s)", guild.id)
+                log.exception("Roblox refresh (%s)", guild.id)
 
     @loop.before_loop
     async def _wait(self):
         await self.bot.wait_until_ready()
 
-    # ------------------------------------------------------------ commandes
-    @app_commands.command(name="jeux", description="Affiche les stats en direct de nos jeux Roblox")
+    # ------------------------------------------------------------ commands
+    @app_commands.command(name="games", description="Show live stats of our Roblox games")
     @app_commands.guild_only()
-    async def jeux(self, interaction: discord.Interaction):
+    async def games(self, interaction: discord.Interaction):
         await interaction.response.defer()
         cfg = (await self.bot.settings.get(interaction.guild_id))["roblox"]
         games = await self.fetch(cfg["games"]) if cfg["games"] else []
         if not games:
-            return await ui.reply(interaction, ui.warn("Aucun jeu configuré. Un admin peut en ajouter dans le panel (Roblox)."), ephemeral=True)
+            return await ui.reply(interaction, ui.warn("No game configured. An admin can add some in the panel (Roblox)."), ephemeral=True)
         state = cfg.get("state", {})
         for g in games:
             g["peak"] = state.get(str(g["universe"]), {}).get("peak", 0)
         await interaction.followup.send(view=self.board_view(games, cfg))
 
-    @app_commands.command(name="jeux-panneau", description="Publie la carte des jeux en direct dans ce salon (mise à jour automatique)")
+    @app_commands.command(name="games-panel", description="Post the live games board in this channel (auto-updated)")
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_guild=True)
-    async def jeux_panneau(self, interaction: discord.Interaction):
+    async def games_panel(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
         data = await self.bot.settings.get(interaction.guild_id)
         cfg = data["roblox"]
         if not cfg["games"]:
-            return await ui.reply(interaction, ui.warn("Ajoute d'abord des jeux dans le panel (menu Roblox)."))
+            return await ui.reply(interaction, ui.warn("Add games in the panel first (Roblox menu)."))
         cfg.update(enabled=True, channel=interaction.channel_id, message_id=None)
         await self.bot.settings.save(interaction.guild_id, data)
         err = await self.refresh_guild(interaction.guild)
-        await ui.reply(interaction, ui.err(err) if err else ui.ok("Carte publiée. Elle se mettra à jour toute seule."))
+        await ui.reply(interaction, ui.err(err) if err else ui.ok("Board posted. It will update by itself."))
 
 
 async def setup(bot):

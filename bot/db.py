@@ -1,4 +1,4 @@
-"""Base de données (SQLAlchemy async) : MySQL/MariaDB en production, SQLite pour tester."""
+"""Database (async SQLAlchemy): MySQL/MariaDB in production, SQLite for testing."""
 import json
 import os
 from datetime import datetime, timezone
@@ -26,7 +26,7 @@ class GuildSettings(Base):
 
 
 class ModCase(Base):
-    """Une action de modération (warn, ban, kick, timeout...). Les warns restent `active` tant qu'ils ne sont pas retirés."""
+    """A moderation action (warn, ban, kick, timeout...). Warns stay `active` until removed."""
     __tablename__ = "mod_cases"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -40,7 +40,7 @@ class ModCase(Base):
 
 
 class Punishment(Base):
-    """Sanctions temporaires à lever automatiquement (ban temporaire)."""
+    """Temporary sanctions to lift automatically (temp ban)."""
     __tablename__ = "punishments"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -75,7 +75,7 @@ class Ticket(Base):
 
 
 class PreTicket(Base):
-    """Pré-ticket : salon temporaire où le bot pose les questions une par une."""
+    """Pre-ticket: temporary channel where the bot asks the questions one by one."""
     __tablename__ = "pre_tickets"
     channel_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -94,7 +94,7 @@ class TempVoice(Base):
 
 
 class VoicePref(Base):
-    """Préférences sauvegardées d'un membre pour ses salons vocaux (nom, limite, blacklist...)."""
+    """A member's saved preferences for their voice channels (name, limit, blacklist...)."""
     __tablename__ = "voice_prefs"
     guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
@@ -108,7 +108,7 @@ class RolePanel(Base):
     channel_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
     mode: Mapped[str] = mapped_column(String(10), default="buttons")  # buttons | select | reactions
-    title: Mapped[str] = mapped_column(String(100), default="Choisis tes rôles")
+    title: Mapped[str] = mapped_column(String(100), default="Choose your roles")
     description: Mapped[str] = mapped_column(Text, default="")
     entries: Mapped[str] = mapped_column(Text, default="[]")  # [{"role_id":..,"label":..,"emoji":..}]
     exclusive: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -143,7 +143,7 @@ class GiveawayEntry(Base):
 
 
 class DevlogPost(Base):
-    """Un devlog / patch note : brouillon, programmé ou publié."""
+    """A devlog / patch note: draft, scheduled or published."""
     __tablename__ = "devlog_posts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -174,7 +174,7 @@ class DevlogPost(Base):
 
 
 class Announcement(Base):
-    """Annonce programmée (une fois ou répétée)."""
+    """Scheduled announcement (once or repeated)."""
     __tablename__ = "announcements"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -203,7 +203,7 @@ class UserXP(Base):
 
 
 class StarPost(Base):
-    """Message mis en avant par le starboard."""
+    """Message highlighted by the starboard."""
     __tablename__ = "star_posts"
     guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     message_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
@@ -214,12 +214,12 @@ class StarPost(Base):
 
 
 class SocialFeed(Base):
-    """Une chaîne / un flux suivi (YouTube, Twitch, flux RSS pour TikTok...)."""
+    """A followed channel / feed (YouTube, Twitch, RSS feed for TikTok...)."""
     __tablename__ = "social_feeds"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
     kind: Mapped[str] = mapped_column(String(10))  # youtube | twitch | rss
-    ref: Mapped[str] = mapped_column(String(300))  # id de chaîne / login / URL du flux
+    ref: Mapped[str] = mapped_column(String(300))  # channel id / login / feed URL
     label: Mapped[str] = mapped_column(String(100), default="")
     channel_id: Mapped[int] = mapped_column(BigInteger)
     ping_role_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
@@ -255,7 +255,7 @@ class Application(Base):
 
 
 class AppDraft(Base):
-    """Candidature en cours de rédaction dans un salon temporaire."""
+    """Application being written in a temporary channel."""
     __tablename__ = "app_drafts"
     channel_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -267,7 +267,7 @@ class AppDraft(Base):
 
 
 class Appeal(Base):
-    """Demande d'appel d'une sanction."""
+    """Appeal request for a sanction."""
     __tablename__ = "appeals"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -283,7 +283,7 @@ class Appeal(Base):
 
 
 class InviteJoin(Base):
-    """Qui a invité qui (suivi des invitations)."""
+    """Who invited whom (invite tracking)."""
     __tablename__ = "invite_joins"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
@@ -296,7 +296,7 @@ class InviteJoin(Base):
 
 
 class ScamImage(Base):
-    """Empreinte d'une image d'arnaque connue (hash perceptuel)."""
+    """Fingerprint of a known scam image (perceptual hash)."""
     __tablename__ = "scam_images"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, index=True)

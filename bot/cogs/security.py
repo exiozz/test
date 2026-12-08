@@ -21,7 +21,7 @@ URL_RE = re.compile(r"https?://([^\s/<>]+)", re.I)
 
 
 class Security(commands.Cog):
-    """Anti-spam, anti-invitations, anti-liens, mots interdits, anti-raid, anti-nuke, vérification."""
+    """Anti-spam, anti-invites, anti-links, banned words, anti-raid, anti-nuke, verification."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -57,22 +57,22 @@ class Security(commands.Cog):
 
         reason = None
         if sec["antiinvite"]["enabled"] and INVITE_RE.search(content):
-            reason = "Invitation Discord non autorisée"
+            reason = "Unauthorized Discord invite"
         elif sec["antilink"]["enabled"]:
             allowed = [d.lower() for d in sec["antilink"]["allowed_domains"]]
             for host in URL_RE.findall(content):
                 host = host.lower().split(":")[0]
                 if not any(host == d or host.endswith("." + d) for d in allowed):
-                    reason = "Lien non autorisé"
+                    reason = "Unauthorized link"
                     break
         if not reason and sec["badwords"]["enabled"] and sec["badwords"]["words"]:
             low = content.lower()
             if any(re.search(rf"(?<!\w){re.escape(w.lower())}(?!\w)", low) for w in sec["badwords"]["words"]):
-                reason = "Langage interdit"
+                reason = "Banned language"
         if not reason and sec["mentions"]["enabled"]:
             n = len(set(message.mentions)) + len(set(message.role_mentions))
             if n >= sec["mentions"]["max"]:
-                reason = f"Mentions de masse ({n})"
+                reason = f"Mass mentions ({n})"
         if reason:
             await self.delete_and_warn(message, sec, reason, punish=reason.startswith("Mentions"))
             return
@@ -91,7 +91,7 @@ class Security(commands.Cog):
                 await self.bulk_delete(message.channel, batch)
                 await self.punish(message.author, sec, "Anti-spam")
                 try:
-                    await message.channel.send(view=ui.card(None, f"🛡️ {message.author.mention} a été sanctionné pour spam."),
+                    await message.channel.send(view=ui.card(None, f"🛡️ {message.author.mention} was punished for spam."),
                                                delete_after=8)
                 except discord.HTTPException:
                     pass
@@ -112,12 +112,12 @@ class Security(commands.Cog):
                                        delete_after=6)
         except discord.HTTPException:
             pass
-        await self.bot.send_log(message.guild, "AutoMod", f"**Membre :** {message.author.mention}",
-                                f"**Salon :** {message.channel.mention}", f"**Raison :** {reason}", color=ui.WARN, mod=True)
+        await self.bot.send_log(message.guild, "AutoMod", f"**Member:** {message.author.mention}",
+                                f"**Channel:** {message.channel.mention}", f"**Reason:** {reason}", color=ui.WARN, mod=True)
         if punish:
             await self.punish(message.author, sec, reason)
 
-    # ------------------------------------------------------------ arrivées : anti-raid, âge, vérification
+    # ------------------------------------------------------------ joins: anti-raid, account age, verification
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member):
         if member.bot:
@@ -125,10 +125,10 @@ class Security(commands.Cog):
         settings = await self.bot.settings.get(member.guild.id)
         sec = settings["security"]
 
-        # raid mode manuel / automatique
+        # manual / automatic raid mode
         until = self.lockdown.get(member.guild.id, 0)
         if until > time.time():
-            await self._kick(member, "Mode raid actif")
+            await self._kick(member, "Raid mode active")
             return
 
         ar = sec["antiraid"]
@@ -139,7 +139,7 @@ class Security(commands.Cog):
             while dq and now - dq[0] > ar["seconds"]:
                 dq.popleft()
             if len(dq) >= ar["joins"]:
-                await self.start_lockdown(member.guild, ar["lockdown_minutes"], "Arrivées massives détectées")
+                await self.start_lockdown(member.guild, ar["lockdown_minutes"], "Mass joins detected")
                 await self._kick(member, "Anti-raid")
                 return
 
@@ -147,24 +147,24 @@ class Security(commands.Cog):
         if aa["enabled"]:
             age = (discord.utils.utcnow() - member.created_at).days
             if age < aa["min_days"]:
-                await self._kick(member, f"Compte trop récent ({age} j)", dm=f"Ton compte doit avoir au moins {aa['min_days']} jours pour rejoindre ce serveur.")
+                await self._kick(member, f"Account too new ({age} d)", dm=f"Your account must be at least {aa['min_days']} days old to join this server.")
                 return
 
         ver = sec["verification"]
         if ver["enabled"] and ver.get("role"):
-            return  # le rôle « non vérifié » / accès se gère par le rôle de vérification (voir README)
+            return  # access is handled by the verification role (see README)
 
     async def _kick(self, member: discord.Member, reason: str, dm: str | None = None):
         if dm:
             try:
-                await member.send(view=ui.card("Accès refusé", dm, color=ui.BAD))
+                await member.send(view=ui.card("Access denied", dm, color=ui.BAD))
             except discord.HTTPException:
                 pass
         try:
             await member.kick(reason=reason)
         except discord.HTTPException:
             return
-        await self.bot.send_log(member.guild, "Sécurité", f"**{member}** expulsé — {reason}", color=ui.BAD, mod=True)
+        await self.bot.send_log(member.guild, "Security", f"**{member}** kicked — {reason}", color=ui.BAD, mod=True)
 
     async def start_lockdown(self, guild: discord.Guild, minutes: int, reason: str):
         self.lockdown[guild.id] = time.time() + minutes * 60
@@ -174,8 +174,8 @@ class Security(commands.Cog):
         ch = guild.get_channel(s.get("mod_channel") or s.get("channel") or 0)
         if ch:
             try:
-                await ch.send(content=None, view=ui.card("🚨 Mode raid activé", f"{ping}{reason}.",
-                                                         f"Les nouveaux membres sont expulsés pendant **{minutes} min**.",
+                await ch.send(content=None, view=ui.card("🚨 Raid mode enabled", f"{ping}{reason}.",
+                                                         f"New members will be kicked for **{minutes} min**.",
                                                          color=ui.BAD),
                               allowed_mentions=discord.AllowedMentions(roles=True))
             except discord.HTTPException:
@@ -221,68 +221,68 @@ class Security(commands.Cog):
                     await member.timeout(timedelta(hours=1), reason="Anti-nuke")
             except discord.HTTPException:
                 pass
-            await self.bot.send_log(guild, "🚨 Anti-nuke", f"**{member}** a effectué trop d'actions `{key}` en peu de temps.",
-                                    "Ses rôles dangereux ont été retirés." if removed else "Mis en timeout 1h.",
+            await self.bot.send_log(guild, "🚨 Anti-nuke", f"**{member}** performed too many `{key}` actions in a short time.",
+                                    "Their dangerous roles were removed." if removed else "Timed out for 1h.",
                                     color=ui.BAD, mod=True)
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel):
-        await self._nuke_check(channel.guild, discord.AuditLogAction.channel_delete, "suppression de salons")
+        await self._nuke_check(channel.guild, discord.AuditLogAction.channel_delete, "channel deletions")
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role):
-        await self._nuke_check(role.guild, discord.AuditLogAction.role_delete, "suppression de rôles")
+        await self._nuke_check(role.guild, discord.AuditLogAction.role_delete, "role deletions")
 
     @commands.Cog.listener()
     async def on_member_ban(self, guild, user):
-        await self._nuke_check(guild, discord.AuditLogAction.ban, "bannissements")
+        await self._nuke_check(guild, discord.AuditLogAction.ban, "bans")
 
     @commands.Cog.listener()
     async def on_member_remove(self, member):
-        await self._nuke_check(member.guild, discord.AuditLogAction.kick, "expulsions")
+        await self._nuke_check(member.guild, discord.AuditLogAction.kick, "kicks")
 
     @commands.Cog.listener()
     async def on_webhooks_update(self, channel):
-        await self._nuke_check(channel.guild, discord.AuditLogAction.webhook_create, "création de webhooks")
+        await self._nuke_check(channel.guild, discord.AuditLogAction.webhook_create, "webhook creations")
 
-    # ------------------------------------------------------------ vérification
-    @app_commands.command(name="verification", description="Publie le panneau de vérification dans ce salon")
+    # ------------------------------------------------------------ verification
+    @app_commands.command(name="verification", description="Post the verification panel in this channel")
     @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(role="Rôle donné après vérification", retirer="Rôle retiré après vérification (optionnel)")
-    async def verification(self, interaction: discord.Interaction, role: discord.Role, retirer: discord.Role | None = None):
+    @app_commands.describe(role="Role given after verification", remove="Role removed after verification (optional)")
+    async def verification(self, interaction: discord.Interaction, role: discord.Role, remove: discord.Role | None = None):
         if role >= interaction.guild.me.top_role:
-            return await ui.reply(interaction, ui.err("Mon rôle doit être au-dessus du rôle de vérification."))
+            return await ui.reply(interaction, ui.err("My role must be above the verification role."))
         await self.bot.settings.set(interaction.guild_id, "security.verification",
                                     {**(await self.bot.settings.get(interaction.guild_id))["security"]["verification"],
                                      "enabled": True, "channel": interaction.channel_id, "role": role.id,
-                                     "remove_role": retirer.id if retirer else None})
-        view = ui.card("🔐 Vérification", "Clique sur le bouton ci-dessous pour prouver que tu n'es pas un robot "
-                       "et accéder au serveur.", color=ui.BRAND,
-                       buttons=[ui.button("Me vérifier", "vf:start", discord.ButtonStyle.success, "✅")])
+                                     "remove_role": remove.id if remove else None})
+        view = ui.card("🔐 Verification", "Click the button below to prove you are not a robot "
+                       "and get access to the server.", color=ui.BRAND,
+                       buttons=[ui.button("Verify me", "vf:start", discord.ButtonStyle.success, "✅")])
         await interaction.channel.send(view=view)
-        await ui.reply(interaction, ui.ok("Panneau de vérification publié."))
+        await ui.reply(interaction, ui.ok("Verification panel posted."))
 
-    @app_commands.command(name="raidmode", description="Active ou désactive le mode raid (expulse les nouveaux arrivants)")
+    @app_commands.command(name="raidmode", description="Enable or disable raid mode (kicks new joins)")
     @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
-    async def raidmode(self, interaction: discord.Interaction, actif: bool, minutes: app_commands.Range[int, 1, 720] = 30):
-        if actif:
+    async def raidmode(self, interaction: discord.Interaction, enabled: bool, minutes: app_commands.Range[int, 1, 720] = 30):
+        if enabled:
             self.lockdown[interaction.guild_id] = time.time() + minutes * 60
-            await ui.reply(interaction, ui.warn(f"Mode raid activé pour **{minutes} min**."))
+            await ui.reply(interaction, ui.warn(f"Raid mode enabled for **{minutes} min**."))
         else:
             self.lockdown.pop(interaction.guild_id, None)
-            await ui.reply(interaction, ui.ok("Mode raid désactivé."))
+            await ui.reply(interaction, ui.ok("Raid mode disabled."))
 
     async def on_component(self, interaction: discord.Interaction, args: list[str]):
         ver = (await self.bot.settings.get(interaction.guild_id))["security"]["verification"]
         role = interaction.guild.get_role(ver.get("role") or 0)
         if not ver["enabled"] or not role:
-            return await ui.reply(interaction, ui.err("La vérification n'est pas configurée."))
+            return await ui.reply(interaction, ui.err("Verification is not configured."))
         member = interaction.user
         if args[0] == "start":
             if role in member.roles:
-                return await ui.reply(interaction, ui.ok("Tu es déjà vérifié !"))
+                return await ui.reply(interaction, ui.ok("You are already verified!"))
             if not ver.get("captcha", True):
                 return await self._grant(interaction, ver, role)
             code = "".join(random.choices(string.ascii_uppercase.replace("O", "").replace("I", "") + "23456789", k=5))
@@ -293,26 +293,26 @@ class Security(commands.Cog):
     async def _grant(self, interaction, ver, role):
         member = interaction.user
         try:
-            await member.add_roles(role, reason="Vérification")
+            await member.add_roles(role, reason="Verification")
             rm = interaction.guild.get_role(ver.get("remove_role") or 0)
             if rm and rm in member.roles:
-                await member.remove_roles(rm, reason="Vérification")
+                await member.remove_roles(rm, reason="Verification")
         except discord.HTTPException:
-            return await ui.reply(interaction, ui.err("Je n'ai pas pu te donner le rôle (permissions du bot)."))
-        await ui.reply(interaction, ui.ok("Bienvenue ! Tu es vérifié 🌙"))
+            return await ui.reply(interaction, ui.err("I could not give you the role (bot permissions)."))
+        await ui.reply(interaction, ui.ok("Welcome! You are verified 🌙"))
 
 
 class CaptchaModal(discord.ui.Modal):
     def __init__(self, cog: Security, code: str):
-        super().__init__(title="Vérification anti-robot", timeout=300)
+        super().__init__(title="Anti-robot verification", timeout=300)
         self.cog, self.code = cog, code
         self.input = discord.ui.TextInput(placeholder="Code", min_length=5, max_length=5)
-        self.add_item(discord.ui.Label(text=f"Recopie ce code : {code}", component=self.input))
+        self.add_item(discord.ui.Label(text=f"Type this code: {code}", component=self.input))
 
     async def on_submit(self, interaction: discord.Interaction):
         val = str(self.input.value).strip().upper()
         if val != self.code:
-            return await ui.reply(interaction, ui.err("Code incorrect, réessaie."))
+            return await ui.reply(interaction, ui.err("Wrong code, try again."))
         ver = (await self.cog.bot.settings.get(interaction.guild_id))["security"]["verification"]
         role = interaction.guild.get_role(ver["role"])
         await self.cog._grant(interaction, ver, role)

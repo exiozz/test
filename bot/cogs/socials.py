@@ -1,4 +1,4 @@
-"""Notifications YouTube / Twitch / TikTok (via flux RSS) dans un salon Discord."""
+"""YouTube / Twitch / TikTok notifications (via RSS feeds) in a Discord channel."""
 from __future__ import annotations
 
 import asyncio
@@ -21,13 +21,13 @@ from ..db import SocialFeed
 from ..utils.helpers import trunc
 
 log = logging.getLogger("osbot.socials")
-KINDS = {"youtube": "YouTube", "twitch": "Twitch", "rss": "TikTok / flux RSS"}
+KINDS = {"youtube": "YouTube", "twitch": "Twitch", "rss": "TikTok / RSS feed"}
 ICONS = {"youtube": "🎬", "twitch": "🟣", "rss": "🎵"}
-UA = {"User-Agent": "Mozilla/5.0 (compatible; OsBot/1.0)", "Accept-Language": "fr,en;q=0.8"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; OsBot/1.0)", "Accept-Language": "en;q=0.8"}
 
 
 async def is_public_url(url: str) -> bool:
-    """Refuse les adresses locales / privées (protection contre le SSRF)."""
+    """Refuse local / private addresses (SSRF protection)."""
     p = urlparse(url)
     if p.scheme not in ("http", "https") or not p.hostname:
         return False
@@ -47,7 +47,7 @@ def _txt(el, *names) -> str:
 
 
 def parse_feed(xml: bytes) -> list[dict]:
-    """Lit un flux Atom (YouTube) ou RSS 2.0 (RSSHub) -> [{id,title,url,author,thumb}], du plus récent au plus ancien."""
+    """Read an Atom (YouTube) or RSS 2.0 (RSSHub) feed -> [{id,title,url,author,thumb}], newest first."""
     root = ET.fromstring(xml)
     out = []
     tag = root.tag.split("}")[-1]
@@ -92,9 +92,9 @@ class Socials(commands.Cog):
         if self.http:
             await self.http.close()
 
-    # ------------------------------------------------------------ ajout / résolution
+    # ------------------------------------------------------------ adding / resolving
     async def resolve_youtube(self, ref: str) -> tuple[str, str] | None:
-        """Lien de chaîne, @handle ou ID UC... -> (channel_id, nom)."""
+        """Channel link, @handle or UC... ID -> (channel_id, name)."""
         ref = ref.strip()
         m = re.search(r"(UC[\w-]{22})", ref)
         cid = m.group(1) if m else None
@@ -124,7 +124,7 @@ class Socials(commands.Cog):
                 body = await r.read()
             return parse_feed(body[:2_000_000])
         except (aiohttp.ClientError, TimeoutError, ET.ParseError, ValueError) as e:
-            log.warning("Flux %s illisible : %s", url, e)
+            log.warning("Feed %s unreadable: %s", url, e)
             return None
 
     def rss_url(self, ref: str) -> str:
@@ -156,32 +156,32 @@ class Socials(commands.Cog):
         if kind == "youtube":
             res = await self.resolve_youtube(ref)
             if not res:
-                return None, "Chaîne YouTube introuvable. Colle le lien de la chaîne ou son @pseudo."
+                return None, "YouTube channel not found. Paste the channel link or its @handle."
             ref, label = res
             items = await self.fetch_feed(f"https://www.youtube.com/feeds/videos.xml?channel_id={ref}") or []
             last_id = items[0]["id"] if items else ""
         elif kind == "twitch":
             h = await self.twitch_headers()
             if not h:
-                return None, "Twitch n'est pas configuré : ajoute TWITCH_CLIENT_ID et TWITCH_CLIENT_SECRET dans le .env."
+                return None, "Twitch is not configured: add TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET to the .env file."
             login = ref.rstrip("/").split("/")[-1].lstrip("@").lower()
             async with self.http.get("https://api.twitch.tv/helix/users", params={"login": login}, headers=h) as r:
                 d = await r.json()
             if not d.get("data"):
-                return None, "Chaîne Twitch introuvable."
+                return None, "Twitch channel not found."
             ref, label = login, d["data"][0]["display_name"]
         elif kind == "rss":
             url = self.rss_url(ref)
             if not await is_public_url(url):
-                return None, "Adresse refusée (elle doit être publique, en http/https)."
+                return None, "Address refused (it must be public, over http/https)."
             items = await self.fetch_feed(url)
             if items is None:
-                return None, ("Flux illisible. Pour TikTok, il faut un flux RSSHub qui fonctionne "
-                              "(RSSHUB_URL dans le .env) ; sinon colle directement l'URL d'un flux RSS.")
+                return None, ("Unreadable feed. For TikTok you need a working RSSHub feed "
+                              "(RSSHUB_URL in the .env file); otherwise paste an RSS feed URL directly.")
             ref, last_id = url, items[0]["id"] if items else ""
             label = ref.split("/tiktok/user/")[-1] if "/tiktok/user/" in ref else urlparse(ref).netloc
         else:
-            return None, "Type inconnu."
+            return None, "Unknown type."
         async with self.bot.db.session() as s:
             feed = SocialFeed(guild_id=guild_id, kind=kind, ref=ref[:300], label=label[:100], channel_id=channel_id,
                               ping_role_id=role_id, template=template[:400], last_id=last_id[:300])
@@ -190,20 +190,20 @@ class Socials(commands.Cog):
             await s.refresh(feed)
         return feed, None
 
-    # ------------------------------------------------------------ envoi
+    # ------------------------------------------------------------ sending
     async def notify(self, feed: SocialFeed, *, title: str, url: str, thumb: str = "", extra: str = "", live: bool = False) -> None:
         guild = self.bot.get_guild(feed.guild_id)
         ch = guild.get_channel(feed.channel_id) if guild else None
         if not isinstance(ch, discord.abc.Messageable):
             return
         name = feed.label or feed.ref
-        default = {"youtube": "**{name}** vient de publier une vidéo !", "twitch": "**{name}** est en live !",
-                   "rss": "**{name}** vient de publier un nouveau contenu !"}[feed.kind]
+        default = {"youtube": "**{name}** just posted a video!", "twitch": "**{name}** is live!",
+                   "rss": "**{name}** just posted new content!"}[feed.kind]
         text = (feed.template or default).replace("{name}", name).replace("{title}", title).replace("{url}", url)
-        head = ("🔴 " if live else ICONS[feed.kind] + " ") + (KINDS[feed.kind] if not live else "En direct")
+        head = ("🔴 " if live else ICONS[feed.kind] + " ") + (KINDS[feed.kind] if not live else "Live")
         lines = [text, f"**{trunc(title, 200)}**" if title else "", extra]
         view = ui.card(head, *lines, color={"youtube": 0xFF0033, "twitch": 0x9146FF, "rss": 0x25F4EE}[feed.kind],
-                       image=thumb or None, buttons=[ui.link_button("Regarder" if feed.kind != "rss" else "Voir", url, "▶️")])
+                       image=thumb or None, buttons=[ui.link_button("Watch" if feed.kind != "rss" else "View", url, "▶️")])
         mentions = discord.AllowedMentions.none()
         if feed.ping_role_id:
             view.add_item(discord.ui.TextDisplay(f"<@&{feed.ping_role_id}>"))
@@ -211,9 +211,9 @@ class Socials(commands.Cog):
         try:
             await ch.send(view=view, allowed_mentions=mentions)
         except discord.HTTPException as e:
-            log.warning("Notification %s impossible : %s", feed.id, e)
+            log.warning("Notification %s failed: %s", feed.id, e)
 
-    # ------------------------------------------------------------ vérifications
+    # ------------------------------------------------------------ checks
     async def check_feed_items(self, feed: SocialFeed, items: list[dict]) -> None:
         if not items:
             return
@@ -226,7 +226,7 @@ class Socials(commands.Cog):
                 break
             new.append(it)
         else:
-            new = new[:1]  # ancienne référence disparue : on ne notifie que le plus récent
+            new = new[:1]  # old reference gone: only notify the newest
         feed.last_id = items[0]["id"][:300]
         for it in reversed(new[:3]):
             await self.notify(feed, title=it["title"], url=it["url"], thumb=it["thumb"])
@@ -252,7 +252,7 @@ class Socials(commands.Cog):
                     f.live, f.last_id = True, s["id"]
                     thumb = s["thumbnail_url"].replace("{width}", "640").replace("{height}", "360") + f"?t={int(time.time())}"
                     await self.notify(f, title=s["title"], url=f"https://twitch.tv/{f.ref}", thumb=thumb, live=True,
-                                      extra=f"🎮 {s.get('game_name') or '—'} • 👥 {s.get('viewer_count', 0)} spectateurs")
+                                      extra=f"🎮 {s.get('game_name') or '—'} • 👥 {s.get('viewer_count', 0)} viewers")
                 elif not s and f.live:
                     f.live = False
 
@@ -278,49 +278,49 @@ class Socials(commands.Cog):
                                 await self.check_feed_items(f, await self.fetch_feed(f.ref) or [])
                     await self.check_twitch([f for f in glist if f.kind == "twitch"])
                 except Exception:
-                    log.exception("Notifications réseaux (%s)", gid)
+                    log.exception("Social notifications (%s)", gid)
             await s.commit()
 
     @loop.before_loop
     async def _wait(self):
         await self.bot.wait_until_ready()
 
-    # ------------------------------------------------------------ commandes
-    notif = app_commands.Group(name="notif", description="Notifications YouTube / Twitch / TikTok", guild_only=True,
+    # ------------------------------------------------------------ commands
+    notify_group = app_commands.Group(name="notify", description="YouTube / Twitch / TikTok notifications", guild_only=True,
                                default_permissions=discord.Permissions(manage_guild=True))
 
-    @notif.command(name="ajouter", description="Suit une chaîne et annonce ses nouveautés")
-    @app_commands.describe(reseau="Plateforme", lien="Lien / @pseudo (TikTok : @pseudo ou URL de flux RSS)", salon="Où annoncer",
-                           role="Rôle à mentionner (optionnel)")
-    @app_commands.choices(reseau=[app_commands.Choice(name=v, value=k) for k, v in KINDS.items()])
-    async def notif_add(self, interaction: discord.Interaction, reseau: str, lien: str, salon: discord.TextChannel,
+    @notify_group.command(name="add", description="Follow a channel and announce its new content")
+    @app_commands.describe(platform="Platform", link="Link / @handle (TikTok: @handle or RSS feed URL)", channel="Where to announce",
+                           role="Role to mention (optional)")
+    @app_commands.choices(platform=[app_commands.Choice(name=v, value=k) for k, v in KINDS.items()])
+    async def notif_add(self, interaction: discord.Interaction, platform: str, link: str, channel: discord.TextChannel,
                         role: discord.Role | None = None):
         await interaction.response.defer(ephemeral=True)
-        feed, err = await self.add_feed(interaction.guild_id, reseau, lien, salon.id, role.id if role else None)
+        feed, err = await self.add_feed(interaction.guild_id, platform, link, channel.id, role.id if role else None)
         if err:
             return await ui.reply(interaction, ui.err(err))
         data = await self.bot.settings.get(interaction.guild_id)
         if not data["socials"]["enabled"]:
             data["socials"]["enabled"] = True
             await self.bot.settings.save(interaction.guild_id, data)
-        await ui.reply(interaction, ui.ok(f"**{feed.label}** ({KINDS[reseau]}) sera annoncé dans {salon.mention}. "
-                                          "Seules les prochaines publications seront annoncées."))
+        await ui.reply(interaction, ui.ok(f"**{feed.label}** ({KINDS[platform]}) will be announced in {channel.mention}. "
+                                          "Only future posts will be announced."))
 
-    @notif.command(name="liste", description="Liste les chaînes suivies")
+    @notify_group.command(name="list", description="List the followed channels")
     async def notif_list(self, interaction: discord.Interaction):
         async with self.bot.db.session() as s:
             feeds = (await s.scalars(select(SocialFeed).where(SocialFeed.guild_id == interaction.guild_id))).all()
         if not feeds:
-            return await ui.reply(interaction, ui.warn("Aucune chaîne suivie. Utilise `/notif ajouter`."))
-        await ui.reply(interaction, ui.card("Chaînes suivies", *[
+            return await ui.reply(interaction, ui.warn("No followed channel. Use `/notify add`."))
+        await ui.reply(interaction, ui.card("Followed channels", *[
             f"`#{f.id}` {ICONS[f.kind]} **{f.label}** → <#{f.channel_id}>" for f in feeds]))
 
-    @notif.command(name="retirer", description="Arrête de suivre une chaîne (numéro donné par /notif liste)")
-    async def notif_remove(self, interaction: discord.Interaction, numero: int):
+    @notify_group.command(name="remove", description="Stop following a channel (number shown by /notify list)")
+    async def notif_remove(self, interaction: discord.Interaction, number: int):
         async with self.bot.db.session() as s:
-            res = await s.execute(delete(SocialFeed).where(SocialFeed.id == numero, SocialFeed.guild_id == interaction.guild_id))
+            res = await s.execute(delete(SocialFeed).where(SocialFeed.id == number, SocialFeed.guild_id == interaction.guild_id))
             await s.commit()
-        await ui.reply(interaction, ui.ok("Chaîne retirée.") if res.rowcount else ui.err("Numéro introuvable."))
+        await ui.reply(interaction, ui.ok("Channel removed.") if res.rowcount else ui.err("Number not found."))
 
 
 async def setup(bot):

@@ -1,4 +1,4 @@
-"""Configuration lue depuis les variables d'environnement (.env)."""
+"""Configuration read from environment variables (.env)."""
 import hashlib
 import os
 
@@ -51,12 +51,12 @@ PANEL_PORT = _int("PANEL_PORT") or _int("SERVER_PORT") or 8080
 PANEL_URL = (os.getenv("PANEL_URL") or f"http://localhost:{PANEL_PORT}").strip().rstrip("/")
 
 _secret = os.getenv("SESSION_SECRET") or TOKEN or "osbot-default-secret"
-SESSION_KEY = hashlib.sha256(_secret.encode()).digest()  # 32 octets pour aiohttp-session
+SESSION_KEY = hashlib.sha256(_secret.encode()).digest()  # 32 bytes for aiohttp-session
 
 BRAND_NAME = "Os'Studio"
 
-# Optionnel : notifications Twitch (https://dev.twitch.tv/console -> créer une application)
+# Optional: Twitch notifications (https://dev.twitch.tv/console -> create an application)
 TWITCH_CLIENT_ID = os.getenv("TWITCH_CLIENT_ID", "").strip()
 TWITCH_CLIENT_SECRET = os.getenv("TWITCH_CLIENT_SECRET", "").strip()
-# Optionnel : instance RSSHub pour suivre TikTok (ex. https://rsshub.app)
+# Optional: RSSHub instance to follow TikTok (ex. https://rsshub.app)
 RSSHUB_URL = (os.getenv("RSSHUB_URL") or "https://rsshub.app").strip().rstrip("/")

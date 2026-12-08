@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Classement XP{% endblock %}
-{% block body %}<div class="head"><div class="chip">{{ icon('trophy', 24) }}</div><div><h1>Classement XP</h1><p class="sub">{{ total }} membre(s) classé(s). Réglages dans <a href="/guild/{{ guild.id }}/settings/levels">Niveaux & XP</a>.</p></div></div>
-<div class="card tbl"><table><thead><tr><th>#</th><th>Membre</th><th>Niveau</th><th>Progression</th><th>XP total</th><th>Messages</th><th>Vocal</th></tr></thead><tbody>
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}XP leaderboard{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('trophy', 24) }}</div><div><h1>XP leaderboard</h1><p class="sub">{{ total }} ranked member(s). Settings in <a href="/guild/{{ guild.id }}/settings/levels">Levels & XP</a>.</p></div></div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Member</th><th>Level</th><th>Progress</th><th>Total XP</th><th>Messages</th><th>Voice</th></tr></thead><tbody>
 {% for r in rows %}{% set p = progress(r.xp) %}<tr><td>{{ loop.index }}</td><td>{{ name(r.user_id) }}<span class="help">{{ r.user_id }}</span></td><td><b>{{ p[0] }}</b></td>
 <td style="min-width:160px"><div style="height:8px;border-radius:9px;background:#09092a;border:1px solid var(--line);overflow:hidden"><div style="height:100%;width:{{ (p[1] * 100 / p[2])|round|int }}%;background:linear-gradient(90deg,#8f7cff,#5b8cff)"></div></div><span class="help">{{ p[1] }} / {{ p[2] }}</span></td>
 <td>{{ r.xp }}</td><td>{{ r.messages }}</td><td>{{ r.voice_minutes }} min</td></tr>
-{% else %}<tr><td colspan="7" class="empty">Personne n'a encore d'XP.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% else %}<tr><td colspan="7" class="empty">Nobody has any XP yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -13,13 +13,13 @@ log = logging.getLogger("osbot.rules")
 
 
 def build_rules(cfg: dict) -> discord.ui.LayoutView:
-    """Règlement en composants V2 : un bloc de texte par article, séparés par des filets."""
+    """Rules in V2 components: one text block per article, separated by dividers."""
     view = discord.ui.LayoutView(timeout=None)
     c = discord.ui.Container(accent_colour=parse_color(cfg.get("color")))
     c.add_item(discord.ui.TextDisplay(f"## 📜 {cfg['title']}"))
     if cfg.get("image_url", "").startswith("http"):
         c.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(cfg["image_url"])))
-    budget = 3300  # limite de texte d'un message V2 : 4000 caractères au total
+    budget = 3300  # V2 message text limit: 4000 characters in total
     for block in [b.strip() for b in cfg.get("body", "").replace("\r", "").split("\n---\n") if b.strip()]:
         block = block[: max(0, min(1500, budget))]
         if not block:
@@ -29,7 +29,7 @@ def build_rules(cfg: dict) -> discord.ui.LayoutView:
         c.add_item(discord.ui.TextDisplay(block))
     if cfg.get("accept_enabled") and cfg.get("accept_role"):
         c.add_item(discord.ui.Separator(visible=False))
-        c.add_item(discord.ui.ActionRow(ui.button((cfg.get("accept_label") or "J'accepte")[:80], "rg:accept",
+        c.add_item(discord.ui.ActionRow(ui.button((cfg.get("accept_label") or "I accept")[:80], "rg:accept",
                                                   discord.ButtonStyle.success, "✅")))
     if cfg.get("footer"):
         c.add_item(discord.ui.Separator(visible=False))
@@ -44,12 +44,12 @@ class Rules(commands.Cog):
         bot.routes["rg"] = self.on_component
 
     async def publish(self, guild: discord.Guild) -> str | None:
-        """Publie le règlement, ou met à jour le message existant. Retourne une erreur éventuelle."""
+        """Post the rules, or update the existing message. Returns an error message if any."""
         data = await self.bot.settings.get(guild.id)
         cfg = data["rules"]
         ch = guild.get_channel(cfg["channel"] or 0)
         if not isinstance(ch, discord.TextChannel):
-            return "Choisis (et enregistre) un salon pour le règlement."
+            return "Pick (and save) a channel for the rules."
         view = build_rules(cfg)
         try:
             if cfg.get("message_id"):
@@ -60,34 +60,34 @@ class Rules(commands.Cog):
                     pass
             msg = await ch.send(view=view)
         except discord.HTTPException as e:
-            return f"Discord a refusé : {e.text}"
+            return f"Discord refused: {e.text}"
         await self.bot.settings.set(guild.id, "rules.message_id", msg.id)
         return None
 
-    @app_commands.command(name="reglement", description="Publie ou met à jour le règlement dans le salon configuré")
+    @app_commands.command(name="rules", description="Post or update the rules in the configured channel")
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_guild=True)
-    async def reglement(self, interaction: discord.Interaction):
+    async def rules_cmd(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
         err = await self.publish(interaction.guild)
-        await ui.reply(interaction, ui.err(err) if err else ui.ok("Règlement publié. Modifie-le dans le panel web (onglet Règlement)."))
+        await ui.reply(interaction, ui.err(err) if err else ui.ok("Rules posted. Edit them in the web panel (Rules tab)."))
 
     async def on_component(self, interaction: discord.Interaction, args: list[str]):
         cfg = (await self.bot.settings.get(interaction.guild_id))["rules"]
         role = interaction.guild.get_role(cfg.get("accept_role") or 0)
         if not role or role >= interaction.guild.me.top_role:
-            return await ui.reply(interaction, ui.err("Le rôle d'acceptation n'est pas configuré correctement."))
+            return await ui.reply(interaction, ui.err("The acceptance role is not configured correctly."))
         member = interaction.user
         if role in member.roles:
-            return await ui.reply(interaction, ui.ok("Tu as déjà accepté le règlement 🌙"))
+            return await ui.reply(interaction, ui.ok("You have already accepted the rules 🌙"))
         try:
-            await member.add_roles(role, reason="Règlement accepté")
+            await member.add_roles(role, reason="Rules accepted")
             rm = interaction.guild.get_role(cfg.get("remove_role") or 0)
             if rm and rm in member.roles:
-                await member.remove_roles(rm, reason="Règlement accepté")
+                await member.remove_roles(rm, reason="Rules accepted")
         except discord.HTTPException:
-            return await ui.reply(interaction, ui.err("Je n'ai pas pu te donner le rôle (permissions du bot)."))
-        await ui.reply(interaction, ui.ok("Merci ! Bienvenue sur le serveur 🌙"))
+            return await ui.reply(interaction, ui.err("I could not give you the role (bot permissions)."))
+        await ui.reply(interaction, ui.ok("Thanks! Welcome to the server 🌙"))
 
 
 async def setup(bot):

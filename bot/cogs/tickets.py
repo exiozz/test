@@ -22,15 +22,15 @@ MAX_FILE = 8 * 1024 * 1024
 
 
 class Tickets(commands.Cog):
-    """Tickets en deux phases : pré-ticket (questions une par une) puis ticket final avec tout déjà rempli."""
+    """Two-phase tickets: pre-ticket (questions one by one), then the final ticket with everything filled in."""
 
-    ticket = app_commands.Group(name="ticket", description="Gestion des tickets", guild_only=True,
+    ticket = app_commands.Group(name="ticket", description="Ticket management", guild_only=True,
                                 default_permissions=discord.Permissions(manage_channels=True))
 
     def __init__(self, bot):
         self.bot = bot
         self.pre: dict[int, int] = {}                     # channel_id -> user_id
-        self.files: dict[int, list[tuple[str, bytes]]] = {}  # pièces jointes en mémoire
+        self.files: dict[int, list[tuple[str, bytes]]] = {}  # attachments held in memory
         self.locks: dict[int, asyncio.Lock] = {}
         bot.routes["tk"] = self.on_component
         self.cleanup_loop.start()
@@ -43,20 +43,20 @@ class Tickets(commands.Cog):
             for p in (await s.scalars(select(PreTicket))).all():
                 self.pre[p.channel_id] = p.user_id
 
-    # ------------------------------------------------------------------ panneau
-    @ticket.command(name="panel", description="Publie le panneau de création de tickets dans ce salon")
+    # ------------------------------------------------------------------ panel
+    @ticket.command(name="panel", description="Post the ticket creation panel in this channel")
     async def panel(self, interaction: discord.Interaction):
         cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
         if not cfg["types"]:
-            return await ui.reply(interaction, ui.err("Aucun type de ticket configuré (voir le panel web)."))
+            return await ui.reply(interaction, ui.err("No ticket type configured (see the web panel)."))
         await interaction.channel.send(view=self.panel_view(cfg))
-        await ui.reply(interaction, ui.ok("Panneau publié."))
+        await ui.reply(interaction, ui.ok("Panel posted."))
 
     @staticmethod
     def panel_view(cfg: dict) -> discord.ui.LayoutView:
         opts = [discord.SelectOption(label=t["label"][:100], value=t["key"], emoji=t.get("emoji") or None,
                                      description=trunc(f"{len(t['questions'])} question(s)", 100)) for t in cfg["types"][:25]]
-        select = discord.ui.Select(custom_id="tk:new", placeholder="Choisis le type de demande…", options=opts)
+        select = discord.ui.Select(custom_id="tk:new", placeholder="Choose the request type…", options=opts)
         return ui.card(f"🎫 {cfg['panel_title']}", cfg["panel_text"], rows=[[select]])
 
     async def post_panel(self, guild: discord.Guild, channel_id: int) -> bool:
@@ -67,7 +67,7 @@ class Tickets(commands.Cog):
         await ch.send(view=self.panel_view(cfg))
         return True
 
-    # ------------------------------------------------------------------ routeur
+    # ------------------------------------------------------------------ router
     async def on_component(self, interaction: discord.Interaction, args: list[str]):
         action = args[0]
         if action == "new":
@@ -81,24 +81,24 @@ class Tickets(commands.Cog):
         if action == "closeok":
             return await self.close_ticket(interaction)
         if action == "closeno":
-            return await interaction.response.edit_message(view=ui.card(None, "Fermeture annulée.", color=ui.INFO))
+            return await interaction.response.edit_message(view=ui.card(None, "Closing cancelled.", color=ui.INFO))
 
-    # ------------------------------------------------------------------ phase 1 : pré-ticket
+    # ------------------------------------------------------------------ phase 1: pre-ticket
     async def start_pre(self, interaction: discord.Interaction, key: str):
         guild, user = interaction.guild, interaction.user
         cfg = (await self.bot.settings.get(guild.id))["tickets"]
         ttype = next((t for t in cfg["types"] if t["key"] == key), None)
         if not cfg["enabled"] or not ttype:
-            return await ui.reply(interaction, ui.err("Ce type de ticket n'est pas disponible."))
+            return await ui.reply(interaction, ui.err("This ticket type is not available."))
         await interaction.response.defer(ephemeral=True)
         async with self.bot.db.session() as s:
             opened = await s.scalar(select(func.count()).select_from(Ticket).where(
                 Ticket.guild_id == guild.id, Ticket.user_id == user.id, Ticket.status == "open")) or 0
             pre = await s.scalar(select(PreTicket).where(PreTicket.guild_id == guild.id, PreTicket.user_id == user.id))
         if pre and guild.get_channel(pre.channel_id):
-            return await ui.reply(interaction, ui.warn(f"Tu as déjà une demande en cours : <#{pre.channel_id}>"))
+            return await ui.reply(interaction, ui.warn(f"You already have a request in progress: <#{pre.channel_id}>"))
         if opened >= cfg["max_open"]:
-            return await ui.reply(interaction, ui.warn(f"Tu as déjà **{opened}** ticket(s) ouvert(s). Ferme-en un avant d'en créer un autre."))
+            return await ui.reply(interaction, ui.warn(f"You already have **{opened}** open ticket(s). Close one before creating another."))
 
         category = guild.get_channel(cfg.get("pre_category") or cfg.get("category") or 0)
         overwrites = {
@@ -108,23 +108,23 @@ class Tickets(commands.Cog):
                                                   manage_channels=True, read_message_history=True, attach_files=True),
         }
         try:
-            ch = await guild.create_text_channel(f"demande-{channel_name(user.name)}", category=category if isinstance(category, discord.CategoryChannel) else None,
-                                                 overwrites=overwrites, reason=f"Pré-ticket de {user}")
+            ch = await guild.create_text_channel(f"request-{channel_name(user.name)}", category=category if isinstance(category, discord.CategoryChannel) else None,
+                                                 overwrites=overwrites, reason=f"Pre-ticket of {user}")
         except discord.HTTPException as e:
-            return await ui.reply(interaction, ui.err(f"Impossible de créer le salon : {e.text}"))
+            return await ui.reply(interaction, ui.err(f"Could not create the channel: {e.text}"))
         async with self.bot.db.session() as s:
             s.add(PreTicket(channel_id=ch.id, guild_id=guild.id, user_id=user.id, type_key=key, step=0, answers="[]"))
             await s.commit()
         self.pre[ch.id] = user.id
         await ch.send(content=user.mention, delete_after=1)
         await ch.send(view=self.question_view(ttype, 0))
-        await ui.reply(interaction, ui.ok(f"Ta demande a démarré dans {ch.mention} — réponds aux questions là-bas."))
+        await ui.reply(interaction, ui.ok(f"Your request has started in {ch.mention} — answer the questions there."))
 
     def question_view(self, ttype: dict, step: int) -> discord.ui.LayoutView:
         total = len(ttype["questions"])
         return ui.card(f"{ttype.get('emoji', '🎫')} {ttype['label']} — question {step + 1}/{total}",
-                       ttype["questions"][step], footer="Écris ta réponse dans ce salon. Les messages seront effacés au fur et à mesure.",
-                       buttons=[ui.button("Annuler", "tk:cancel", discord.ButtonStyle.danger, "✖️")])
+                       ttype["questions"][step], footer="Type your answer in this channel. Messages are deleted as you go.",
+                       buttons=[ui.button("Cancel", "tk:cancel", discord.ButtonStyle.danger, "✖️")])
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -158,7 +158,7 @@ class Tickets(commands.Cog):
                     names.append(a.filename)
                 except discord.HTTPException:
                     pass
-        text = trunc(message.content.strip(), 1500) or ("*(pièce jointe)*" if names else "*(vide)*")
+        text = trunc(message.content.strip(), 1500) or ("*(attachment)*" if names else "*(empty)*")
         answers.append({"q": ttype["questions"][pre.step], "a": text, "files": names})
         step = pre.step + 1
         async with self.bot.db.session() as s:
@@ -166,7 +166,7 @@ class Tickets(commands.Cog):
             row.step, row.answers = step, json.dumps(answers, ensure_ascii=False)
             await s.commit()
 
-        try:  # efface tout (réponse + question précédente)
+        try:  # wipe everything (answer + previous question)
             await ch.purge(limit=100, bulk=True)
         except discord.HTTPException:
             pass
@@ -179,7 +179,7 @@ class Tickets(commands.Cog):
     async def cancel_pre(self, interaction: discord.Interaction):
         uid = self.pre.get(interaction.channel_id)
         if uid != interaction.user.id and not is_staff(interaction.user):
-            return await ui.reply(interaction, ui.err("Ce n'est pas ta demande."))
+            return await ui.reply(interaction, ui.err("This is not your request."))
         await interaction.response.defer()
         await self.drop_pre(interaction.channel)
 
@@ -190,7 +190,7 @@ class Tickets(commands.Cog):
             await s.execute(delete(PreTicket).where(PreTicket.channel_id == channel.id))
             await s.commit()
         try:
-            await channel.delete(reason="Pré-ticket terminé")
+            await channel.delete(reason="Pre-ticket finished")
         except discord.HTTPException:
             pass
 
@@ -216,7 +216,7 @@ class Tickets(commands.Cog):
     async def _wait(self):
         await self.bot.wait_until_ready()
 
-    # ------------------------------------------------------------------ phase 2 : ticket final
+    # ------------------------------------------------------------------ phase 2: final ticket
     async def finalize(self, pre_ch: discord.TextChannel, user: discord.Member, ttype: dict, answers: list[dict]):
         guild = pre_ch.guild
         cfg = (await self.bot.settings.get(guild.id))["tickets"]
@@ -239,9 +239,9 @@ class Tickets(commands.Cog):
         try:
             ch = await guild.create_text_channel(
                 f"{channel_name(ttype['key'])}-{number:04d}", category=category if isinstance(category, discord.CategoryChannel) else None,
-                overwrites=overwrites, topic=f"Ticket #{number} • {ttype['label']} • {user} ({user.id})", reason="Ticket créé")
+                overwrites=overwrites, topic=f"Ticket #{number} • {ttype['label']} • {user} ({user.id})", reason="Ticket created")
         except discord.HTTPException as e:
-            await pre_ch.send(view=ui.err(f"Impossible de créer le ticket : {e.text}"))
+            await pre_ch.send(view=ui.err(f"Could not create the ticket: {e.text}"))
             return
 
         async with self.bot.db.session() as s:
@@ -254,30 +254,30 @@ class Tickets(commands.Cog):
             q = qa["q"].replace("**", "").replace("`", "")
             files = f"\n📎 {', '.join(qa['files'])}" if qa.get("files") else ""
             lines.append(f"**{i}. {trunc(q, 200)}**\n{qa['a']}{files}")
-        buttons = [ui.button("Prendre en charge", "tk:claim", discord.ButtonStyle.success, "🙋"),
-                   ui.button("Fermer", "tk:close", discord.ButtonStyle.danger, "🔒")]
+        buttons = [ui.button("Claim", "tk:claim", discord.ButtonStyle.success, "🙋"),
+                   ui.button("Close", "tk:close", discord.ButtonStyle.danger, "🔒")]
         head = f"{user.mention} {' '.join(staff_mentions)}".strip()
         await ch.send(content=head, allowed_mentions=discord.AllowedMentions(users=True, roles=True), delete_after=1)
         await ch.send(view=ui.card(f"{ttype.get('emoji', '🎫')} {ttype['label']} • Ticket #{number:04d}",
-                                   f"**Ouvert par :** {user.mention}", f"**Date :** {discord.utils.format_dt(discord.utils.utcnow(), 'F')}",
+                                   f"**Opened by:** {user.mention}", f"**Date:** {discord.utils.format_dt(discord.utils.utcnow(), 'F')}",
                                    thumbnail=user.display_avatar.url, color=ui.BRAND,
                                    items=[discord.ui.Separator(), discord.ui.TextDisplay("\n\n".join(lines)[:3800])],
                                    buttons=buttons))
         files = self.files.pop(pre_ch.id, [])
         if files:
-            await ch.send(content="📎 **Pièces jointes envoyées pendant la demande :**",
+            await ch.send(content="📎 **Attachments sent during the request:**",
                           files=[discord.File(io.BytesIO(data), filename=name) for name, data in files[:10]])
-        await ch.send(view=ui.card(None, "Un membre de l'équipe va te répondre dès que possible. "
-                                   "Tu peux ajouter des précisions ici en attendant.", color=ui.INFO))
+        await ch.send(view=ui.card(None, "A team member will reply as soon as possible. "
+                                   "Feel free to add more details here in the meantime.", color=ui.INFO))
 
         try:
-            await pre_ch.send(view=ui.ok(f"Ton ticket est prêt : {ch.mention}"))
+            await pre_ch.send(view=ui.ok(f"Your ticket is ready: {ch.mention}"))
         except discord.HTTPException:
             pass
         await asyncio.sleep(4)
         await self.drop_pre(pre_ch)
-        await self.bot.send_log(guild, "🎫 Ticket ouvert", f"**#{number:04d}** — {ttype['label']}",
-                                f"**Par :** {user.mention} • {ch.mention}", color=ui.OK, mod=True)
+        await self.bot.send_log(guild, "🎫 Ticket opened", f"**#{number:04d}** — {ttype['label']}",
+                                f"**By:** {user.mention} • {ch.mention}", color=ui.OK, mod=True)
 
     async def get_ticket(self, channel_id: int) -> Ticket | None:
         async with self.bot.db.session() as s:
@@ -286,57 +286,57 @@ class Tickets(commands.Cog):
     async def claim(self, interaction: discord.Interaction):
         cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
         if not is_staff(interaction.user, {"tickets": cfg}):
-            return await ui.reply(interaction, ui.err("Réservé à l'équipe."))
+            return await ui.reply(interaction, ui.err("Staff only."))
         async with self.bot.db.session() as s:
             t = await s.scalar(select(Ticket).where(Ticket.channel_id == interaction.channel_id))
             if not t:
-                return await ui.reply(interaction, ui.err("Ticket introuvable."))
+                return await ui.reply(interaction, ui.err("Ticket not found."))
             if t.claimed_by:
-                return await ui.reply(interaction, ui.warn(f"Déjà pris en charge par <@{t.claimed_by}>."))
+                return await ui.reply(interaction, ui.warn(f"Already claimed by <@{t.claimed_by}>."))
             t.claimed_by = interaction.user.id
             await s.commit()
-        await interaction.response.send_message(view=ui.card(None, f"🙋 {interaction.user.mention} prend ce ticket en charge.", color=ui.OK))
+        await interaction.response.send_message(view=ui.card(None, f"🙋 {interaction.user.mention} is handling this ticket.", color=ui.OK))
 
     async def ask_close(self, interaction: discord.Interaction):
         t = await self.get_ticket(interaction.channel_id)
         if not t:
-            return await ui.reply(interaction, ui.err("Ticket introuvable."))
+            return await ui.reply(interaction, ui.err("Ticket not found."))
         cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
         if interaction.user.id != t.user_id and not is_staff(interaction.user, {"tickets": cfg}):
-            return await ui.reply(interaction, ui.err("Tu ne peux pas fermer ce ticket."))
+            return await ui.reply(interaction, ui.err("You cannot close this ticket."))
         await interaction.response.send_message(view=ui.card(
-            "Fermer le ticket ?", "La transcription sera sauvegardée puis le salon supprimé.", color=ui.WARN,
-            buttons=[ui.button("Confirmer", "tk:closeok", discord.ButtonStyle.danger, "🔒"),
-                     ui.button("Annuler", "tk:closeno", discord.ButtonStyle.secondary)]))
+            "Close the ticket?", "The transcript will be saved, then the channel deleted.", color=ui.WARN,
+            buttons=[ui.button("Confirm", "tk:closeok", discord.ButtonStyle.danger, "🔒"),
+                     ui.button("Cancel", "tk:closeno", discord.ButtonStyle.secondary)]))
 
     async def close_ticket(self, interaction: discord.Interaction, closer: discord.abc.User | None = None):
         closer = closer or interaction.user
         t = await self.get_ticket(interaction.channel_id)
         if not t or t.status != "open":
-            return await ui.reply(interaction, ui.err("Ticket introuvable ou déjà fermé."))
+            return await ui.reply(interaction, ui.err("Ticket not found or already closed."))
         cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
         if closer.id != t.user_id and not is_staff(closer, {"tickets": cfg}):
-            return await ui.reply(interaction, ui.err("Tu ne peux pas fermer ce ticket."))
-        await interaction.response.edit_message(view=ui.card(None, "🔒 Fermeture en cours…", color=ui.WARN))
+            return await ui.reply(interaction, ui.err("You cannot close this ticket."))
+        await interaction.response.edit_message(view=ui.card(None, "🔒 Closing…", color=ui.WARN))
         await self.finish(interaction.channel, t, closer)
 
     async def finish(self, channel: discord.TextChannel, t: Ticket, closer):
         guild = channel.guild
         cfg = (await self.bot.settings.get(guild.id))["tickets"]
         doc, count = await build_transcript(channel, f"Ticket #{t.number:04d} — {t.type_label}",
-                                            f"Ouvert par {t.user_id} le {t.created_at:%d/%m/%Y %H:%M} UTC")
+                                            f"Opened by {t.user_id} on {t.created_at:%Y-%m-%d %H:%M} UTC")
         async with self.bot.db.session() as s:
             row = await s.get(Ticket, t.id)
             row.status, row.closed_at, row.closed_by, row.transcript = "closed", utcnow(), closer.id, doc
             await s.commit()
         data = doc.encode()
         fname = f"transcript-{t.number:04d}.html"
-        summary = [f"**Type :** {t.type_label}", f"**Ouvert par :** <@{t.user_id}>", f"**Fermé par :** <@{closer.id}>",
-                   f"**Messages :** {count}"]
+        summary = [f"**Type:** {t.type_label}", f"**Opened by:** <@{t.user_id}>", f"**Closed by:** <@{closer.id}>",
+                   f"**Messages:** {count}"]
         tc = guild.get_channel(cfg.get("transcript_channel") or 0)
         if isinstance(tc, discord.abc.Messageable):
             try:
-                await tc.send(view=ui.card(f"📄 Transcription • Ticket #{t.number:04d}", *summary, color=ui.INFO),
+                await tc.send(view=ui.card(f"📄 Transcript • Ticket #{t.number:04d}", *summary, color=ui.INFO),
                               allowed_mentions=discord.AllowedMentions.none())
                 await tc.send(file=discord.File(io.BytesIO(data), filename=fname))
             except discord.HTTPException:
@@ -344,45 +344,45 @@ class Tickets(commands.Cog):
         if cfg.get("dm_transcript"):
             user = guild.get_member(t.user_id) or await self.bot.fetch_user(t.user_id)
             try:
-                await user.send(view=ui.card(f"Ton ticket #{t.number:04d} a été fermé", *summary, color=ui.INFO))
+                await user.send(view=ui.card(f"Your ticket #{t.number:04d} has been closed", *summary, color=ui.INFO))
                 await user.send(file=discord.File(io.BytesIO(data), filename=fname))
             except (discord.HTTPException, AttributeError):
                 pass
-        await self.bot.send_log(guild, "🔒 Ticket fermé", *summary, color=ui.WARN, mod=True)
+        await self.bot.send_log(guild, "🔒 Ticket closed", *summary, color=ui.WARN, mod=True)
         await asyncio.sleep(3)
         try:
-            await channel.delete(reason=f"Ticket fermé par {closer}")
+            await channel.delete(reason=f"Ticket closed by {closer}")
         except discord.HTTPException:
             pass
 
-    # ------------------------------------------------------------------ commandes dans un ticket
-    @ticket.command(name="close", description="Ferme le ticket actuel")
+    # ------------------------------------------------------------------ commands inside a ticket
+    @ticket.command(name="close", description="Close the current ticket")
     async def close_cmd(self, interaction: discord.Interaction):
         t = await self.get_ticket(interaction.channel_id)
         if not t or t.status != "open":
-            return await ui.reply(interaction, ui.err("Ce salon n'est pas un ticket ouvert."))
+            return await ui.reply(interaction, ui.err("This channel is not an open ticket."))
         cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
         if not is_staff(interaction.user, {"tickets": cfg}) and interaction.user.id != t.user_id:
-            return await ui.reply(interaction, ui.err("Tu ne peux pas fermer ce ticket."))
-        await interaction.response.send_message(view=ui.card(None, "🔒 Fermeture en cours…", color=ui.WARN))
+            return await ui.reply(interaction, ui.err("You cannot close this ticket."))
+        await interaction.response.send_message(view=ui.card(None, "🔒 Closing…", color=ui.WARN))
         await self.finish(interaction.channel, t, interaction.user)
 
-    @ticket.command(name="add", description="Ajoute un membre au ticket")
-    async def add(self, interaction: discord.Interaction, membre: discord.Member):
+    @ticket.command(name="add", description="Add a member to the ticket")
+    async def add(self, interaction: discord.Interaction, member: discord.Member):
         if not await self.get_ticket(interaction.channel_id):
-            return await ui.reply(interaction, ui.err("Ce salon n'est pas un ticket."))
-        await interaction.channel.set_permissions(membre, view_channel=True, send_messages=True, read_message_history=True)
-        await ui.reply(interaction, ui.ok(f"{membre.mention} ajouté au ticket."), ephemeral=False)
+            return await ui.reply(interaction, ui.err("This channel is not a ticket."))
+        await interaction.channel.set_permissions(member, view_channel=True, send_messages=True, read_message_history=True)
+        await ui.reply(interaction, ui.ok(f"{member.mention} added to the ticket."), ephemeral=False)
 
-    @ticket.command(name="remove", description="Retire un membre du ticket")
-    async def remove(self, interaction: discord.Interaction, membre: discord.Member):
+    @ticket.command(name="remove", description="Remove a member from the ticket")
+    async def remove(self, interaction: discord.Interaction, member: discord.Member):
         t = await self.get_ticket(interaction.channel_id)
         if not t:
-            return await ui.reply(interaction, ui.err("Ce salon n'est pas un ticket."))
-        if membre.id == t.user_id:
-            return await ui.reply(interaction, ui.err("Tu ne peux pas retirer l'auteur du ticket."))
-        await interaction.channel.set_permissions(membre, overwrite=None)
-        await ui.reply(interaction, ui.ok(f"{membre.mention} retiré du ticket."), ephemeral=False)
+            return await ui.reply(interaction, ui.err("This channel is not a ticket."))
+        if member.id == t.user_id:
+            return await ui.reply(interaction, ui.err("You cannot remove the ticket author."))
+        await interaction.channel.set_permissions(member, overwrite=None)
+        await ui.reply(interaction, ui.ok(f"{member.mention} removed from the ticket."), ephemeral=False)
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel):

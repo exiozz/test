@@ -1,30 +1,30 @@
 {% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Devlog{% endblock %}
-{% block body %}<div class="head"><div class="chip">{{ icon('pen', 24) }}</div><div style="flex:1"><h1>{{ 'Modifier le devlog #' ~ post.id if post.id else 'Nouveau devlog' }}</h1>
-<p class="sub">{% if post.status == 'published' %}Publié — tu peux modifier puis mettre à jour le message Discord.{% elif post.status == 'scheduled' %}Programmé pour le {{ schedule.replace('T', ' à ') }} (heure de Paris).{% else %}Brouillon — rien n'est envoyé tant que tu ne publies pas.{% endif %}</p></div>
-<a class="btn ghost" href="/guild/{{ guild.id }}/devlog">← Retour</a></div>
+{% block body %}<div class="head"><div class="chip">{{ icon('pen', 24) }}</div><div style="flex:1"><h1>{{ 'Edit devlog #' ~ post.id if post.id else 'New devlog' }}</h1>
+<p class="sub">{% if post.status == 'published' %}Published — you can edit it, then update the Discord message.{% elif post.status == 'scheduled' %}Scheduled for {{ schedule.replace('T', ' at ') }} (Paris time).{% else %}Draft — nothing is sent until you publish.{% endif %}</p></div>
+<a class="btn ghost" href="/guild/{{ guild.id }}/devlog">← Back</a></div>
 <form method="post" action="/guild/{{ guild.id }}/devlog/save" id="f"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ post.id or '' }}">
 <div class="split"><div>
-<div class="card"><h3>En-tête</h3>
-<div class="row"><div><label class="l">Titre</label></div><div class="ctl"><input type="text" id="title" name="title" value="{{ post.title }}" maxlength="150" placeholder="Ex : Mise à jour d'hiver ❄️"></div></div>
-<div class="row"><div><label class="l">Jeu</label></div><div class="ctl"><input type="text" id="game" name="game" value="{{ post.game }}" list="games" maxlength="100">{% if games %}<datalist id="games">{% for g in games %}<option value="{{ g }}">{% endfor %}</datalist>{% endif %}</div></div>
+<div class="card"><h3>Header</h3>
+<div class="row"><div><label class="l">Title</label></div><div class="ctl"><input type="text" id="title" name="title" value="{{ post.title }}" maxlength="150" placeholder="E.g. Winter update ❄️"></div></div>
+<div class="row"><div><label class="l">Game</label></div><div class="ctl"><input type="text" id="game" name="game" value="{{ post.game }}" list="games" maxlength="100">{% if games %}<datalist id="games">{% for g in games %}<option value="{{ g }}">{% endfor %}</datalist>{% endif %}</div></div>
 <div class="row"><div><label class="l">Version</label></div><div class="ctl"><input type="text" id="version" name="version" value="{{ post.version }}" maxlength="40" placeholder="1.4.2"></div></div>
-<div class="row"><div><label class="l">Résumé</label><span class="help">Une ou deux phrases d'accroche.</span></div><div class="ctl"><textarea id="summary" name="summary" style="min-height:80px" maxlength="1500">{{ post.summary }}</textarea></div></div></div>
-<div class="card"><h3>Contenu</h3><span class="help" style="margin-bottom:8px">Une ligne = une puce. Laisse vide les rubriques inutiles.</span>
+<div class="row"><div><label class="l">Summary</label><span class="help">One or two catchy sentences.</span></div><div class="ctl"><textarea id="summary" name="summary" style="min-height:80px" maxlength="1500">{{ post.summary }}</textarea></div></div></div>
+<div class="card"><h3>Content</h3><span class="help" style="margin-bottom:8px">One line = one bullet. Leave unused sections empty.</span>
 {% for k, emoji, label in secs %}<div class="row"><div><label class="l">{{ emoji }} {{ label }}</label></div><div class="ctl"><textarea id="sec_{{ k }}" name="sec_{{ k }}" style="min-height:96px">{{ parts.get(k, '') }}</textarea></div></div>{% endfor %}
-<div class="row"><div><label class="l">💬 Note de l'équipe</label></div><div class="ctl"><textarea id="notes" name="notes" style="min-height:70px">{{ post.notes }}</textarea></div></div>
-<div class="row"><div><label class="l">Image (lien https)</label><span class="help">Capture d'écran ou bannière affichée en bas du message.</span></div><div class="ctl"><input type="text" id="image_url" name="image_url" value="{{ post.image_url }}" placeholder="https://…"></div></div></div>
-<div class="card"><h3>Publication</h3>
-<div class="row"><div><label class="l">Salon</label></div><div class="ctl">{% if post.status == 'published' %}<span class="tag">#{{ (guild.get_channel(post.channel_id).name if guild.get_channel(post.channel_id) else '?') }}</span>{% else %}<select name="channel"><option value="">Par défaut{% if cfg.channel and guild.get_channel(cfg.channel) %} (#{{ guild.get_channel(cfg.channel).name }}){% endif %}</option>{% for id, n in opts.channel %}<option value="{{ id }}" {{ 'selected' if post.channel_id == id }}>{{ n }}</option>{% endfor %}</select>{% endif %}</div></div>
-<div class="row"><div><label class="l">Mention</label></div><div class="ctl"><select name="ping"><option value="" {{ 'selected' if post.ping_role_id is none }}>Rôle par défaut</option><option value="none" {{ 'selected' if post.ping_role_id == 0 }}>Aucune mention</option>{% for id, n in opts.role %}<option value="{{ id }}" {{ 'selected' if post.ping_role_id == id }}>@{{ n }}</option>{% endfor %}</select></div></div>
-{% if post.status != 'published' %}<div class="row"><div><label class="l">Programmer pour</label><span class="help">Heure de Paris. Utilisé uniquement avec « Programmer ».</span></div><div class="ctl"><input type="datetime-local" name="publish_at" value="{{ schedule }}" style="width:auto"></div></div>{% endif %}</div>
+<div class="row"><div><label class="l">💬 Team note</label></div><div class="ctl"><textarea id="notes" name="notes" style="min-height:70px">{{ post.notes }}</textarea></div></div>
+<div class="row"><div><label class="l">Image (https link)</label><span class="help">Screenshot or banner shown at the bottom of the message.</span></div><div class="ctl"><input type="text" id="image_url" name="image_url" value="{{ post.image_url }}" placeholder="https://…"></div></div></div>
+<div class="card"><h3>Publishing</h3>
+<div class="row"><div><label class="l">Channel</label></div><div class="ctl">{% if post.status == 'published' %}<span class="tag">#{{ (guild.get_channel(post.channel_id).name if guild.get_channel(post.channel_id) else '?') }}</span>{% else %}<select name="channel"><option value="">Default{% if cfg.channel and guild.get_channel(cfg.channel) %} (#{{ guild.get_channel(cfg.channel).name }}){% endif %}</option>{% for id, n in opts.channel %}<option value="{{ id }}" {{ 'selected' if post.channel_id == id }}>{{ n }}</option>{% endfor %}</select>{% endif %}</div></div>
+<div class="row"><div><label class="l">Mention</label></div><div class="ctl"><select name="ping"><option value="" {{ 'selected' if post.ping_role_id is none }}>Default role</option><option value="none" {{ 'selected' if post.ping_role_id == 0 }}>No mention</option>{% for id, n in opts.role %}<option value="{{ id }}" {{ 'selected' if post.ping_role_id == id }}>@{{ n }}</option>{% endfor %}</select></div></div>
+{% if post.status != 'published' %}<div class="row"><div><label class="l">Schedule for</label><span class="help">Paris time. Only used with "Schedule".</span></div><div class="ctl"><input type="datetime-local" name="publish_at" value="{{ schedule }}" style="width:auto"></div></div>{% endif %}</div>
 </div>
-<aside class="preview"><div class="card" style="position:sticky;top:84px"><h3>Aperçu Discord</h3><div id="pv" class="dc"></div>
+<aside class="preview"><div class="card" style="position:sticky;top:84px"><h3>Discord preview</h3><div id="pv" class="dc"></div>
 <span class="help" id="cnt" style="margin-top:10px"></span></div></aside></div>
-<div class="bar"><span class="state" id="st">Pense à enregistrer.</span>
-{% if post.status == 'published' %}<button class="btn ghost" name="do" value="save" type="submit">Enregistrer sans republier</button><button class="btn" name="do" value="update" type="submit">{{ icon('arrow', 16) }} Mettre à jour le message Discord</button>
-{% else %}<button class="btn ghost" name="do" value="save" type="submit">Enregistrer le brouillon</button><button class="btn ghost" name="do" value="schedule" type="submit">{{ icon('bell', 16) }} Programmer</button><button class="btn" name="do" value="publish" type="submit">{{ icon('arrow', 16) }} Publier maintenant</button>{% endif %}</div></form>
-{% if post.id %}<form method="post" action="/guild/{{ guild.id }}/devlog/{{ post.id }}/delete" class="card" style="margin-top:18px" onsubmit="return confirm('Supprimer ce devlog ?')"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>Zone dangereuse</h3>
-<div class="actions">{% if post.message_id %}<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="del_msg" checked> Supprimer aussi le message sur Discord</label>{% endif %}<button class="btn red sm" type="submit">{{ icon('trash', 15) }} Supprimer ce devlog</button></div></form>{% endif %}
+<div class="bar"><span class="state" id="st">Remember to save.</span>
+{% if post.status == 'published' %}<button class="btn ghost" name="do" value="save" type="submit">Save without reposting</button><button class="btn" name="do" value="update" type="submit">{{ icon('arrow', 16) }} Update the Discord message</button>
+{% else %}<button class="btn ghost" name="do" value="save" type="submit">Save draft</button><button class="btn ghost" name="do" value="schedule" type="submit">{{ icon('bell', 16) }} Schedule</button><button class="btn" name="do" value="publish" type="submit">{{ icon('arrow', 16) }} Publish now</button>{% endif %}</div></form>
+{% if post.id %}<form method="post" action="/guild/{{ guild.id }}/devlog/{{ post.id }}/delete" class="card" style="margin-top:18px" onsubmit="return confirm('Delete this devlog?')"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>Danger zone</h3>
+<div class="actions">{% if post.message_id %}<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="del_msg" checked> Also delete the message on Discord</label>{% endif %}<button class="btn red sm" type="submit">{{ icon('trash', 15) }} Delete this devlog</button></div></form>{% endif %}
 <script>
 (function(){
 var SEC={{ secs|tojson }},COLOR={{ cfg.color|tojson }},FOOT={{ cfg.footer|tojson }};
@@ -34,16 +34,16 @@ function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cl
 function bullets(t){return t.split('\n').map(function(l){return l.trim()}).filter(Boolean).map(function(l){return '• '+l.replace(/^[-*•·\s]+/,'')}).join('\n')}
 function render(){
  pv.textContent='';var box=el('div','dcbox');box.style.borderLeftColor=COLOR;var n=0;
- var h=el('div','dch','📝 '+(v('title')||'Titre du devlog'));box.appendChild(h);
- var meta=[v('game')?v('game'):'',v('version')?'v'+v('version'):'',new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(' • ');box.appendChild(el('div','dcm',meta));n+=h.textContent.length+meta.length;
+ var h=el('div','dch','📝 '+(v('title')||'Devlog title'));box.appendChild(h);
+ var meta=[v('game')?v('game'):'',v('version')?'v'+v('version'):'',new Date().toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(' • ');box.appendChild(el('div','dcm',meta));n+=h.textContent.length+meta.length;
  if(v('summary')){box.appendChild(el('div','dct',v('summary')));n+=v('summary').length}
  SEC.forEach(function(s){var b=bullets(v('sec_'+s[0]));if(!b)return;box.appendChild(el('hr'));box.appendChild(el('div','dcs',s[1]+' '+s[2]));box.appendChild(el('div','dct',b));n+=b.length+s[2].length+4});
  if(v('notes')){var q=el('div','dcq',v('notes'));box.appendChild(q);n+=v('notes').length}
  var img=v('image_url');if(img.indexOf('https://')===0){var i=el('img','dci');i.src=img;i.alt='';i.onerror=function(){i.style.display='none'};box.appendChild(i)}
  if(FOOT){box.appendChild(el('div','dcf',FOOT));n+=FOOT.length}
  pv.appendChild(box);
- cnt.textContent=n+' / 4000 caractères'+(n>3700?' — trop long, le message sera tronqué':'');cnt.style.color=n>3700?'var(--bad)':'';
+ cnt.textContent=n+' / 4000 characters'+(n>3700?' — too long, the message will be truncated':'');cnt.style.color=n>3700?'var(--bad)':'';
 }
-f.addEventListener('input',function(){st.textContent='Modifications non enregistrées';st.className='state dirty';render()});render();
+f.addEventListener('input',function(){st.textContent='Unsaved changes';st.className='state dirty';render()});render();
 })();
 </script>{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Tickets{% endblock %}
-{% block body %}<div class="head"><div class="chip">{{ icon('ticket', 24) }}</div><div><h1>Tickets</h1><p class="sub">Les 100 derniers tickets et leurs transcriptions.</p></div></div>
-<div class="card tbl"><table><thead><tr><th>#</th><th>Type</th><th>Membre</th><th>Ouvert le</th><th>Statut</th><th>Transcription</th></tr></thead><tbody>
-{% for t in tickets %}<tr><td>{{ '%04d' % t.number }}</td><td>{{ t.type_label }}</td><td>{{ name(t.user_id) }}</td><td>{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
-<td><span class="tag {{ 'ok' if t.status == 'open' }}">{{ 'ouvert' if t.status == 'open' else 'fermé' }}</span></td>
-<td>{% if t.transcript %}<a class="btn ghost sm" href="/guild/{{ guild.id }}/tickets/{{ t.id }}/transcript" target="_blank" rel="noopener">{{ icon('file', 14) }} Ouvrir</a>{% else %}—{% endif %}</td></tr>
-{% else %}<tr><td colspan="6" class="empty">Aucun ticket pour l'instant.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('ticket', 24) }}</div><div><h1>Tickets</h1><p class="sub">The 100 latest tickets and their transcripts.</p></div></div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Type</th><th>Member</th><th>Opened on</th><th>Status</th><th>Transcript</th></tr></thead><tbody>
+{% for t in tickets %}<tr><td>{{ '%04d' % t.number }}</td><td>{{ t.type_label }}</td><td>{{ name(t.user_id) }}</td><td>{{ t.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td><span class="tag {{ 'ok' if t.status == 'open' }}">{{ 'open' if t.status == 'open' else 'closed' }}</span></td>
+<td>{% if t.transcript %}<a class="btn ghost sm" href="/guild/{{ guild.id }}/tickets/{{ t.id }}/transcript" target="_blank" rel="noopener">{{ icon('file', 14) }} Open</a>{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No tickets yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -1,4 +1,4 @@
-"""Suivi des invitations : qui a invité qui, classement, détection des faux comptes."""
+"""Invite tracking: who invited whom, leaderboard, fake account detection."""
 from __future__ import annotations
 
 import logging
@@ -25,7 +25,7 @@ class Invites(commands.Cog):
         try:
             invs = await guild.invites()
         except discord.HTTPException:
-            return None  # permission « Gérer le serveur » manquante
+            return None  # missing "Manage Server" permission
         snap = {i.code: (i.uses or 0, i.inviter.id if i.inviter else None) for i in invs}
         try:
             v = await guild.vanity_invite()
@@ -53,9 +53,9 @@ class Invites(commands.Cog):
 
     @commands.Cog.listener()
     async def on_invite_delete(self, invite: discord.Invite):
-        pass  # on garde l'entrée : une invitation épuisée disparaît au moment du join (utile pour la détection)
+        pass  # keep the entry: an exhausted invite disappears at join time (useful for detection)
 
-    # ------------------------------------------------------------ arrivées / départs
+    # ------------------------------------------------------------ joins / leaves
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member):
         guild = member.guild
@@ -73,7 +73,7 @@ class Invites(commands.Cog):
                 if uses > old.get(c, (0, None))[0]:
                     code, inviter = c, inv
                     break
-            if code is None:  # invitation à usage unique épuisée : elle a disparu
+            if code is None:  # single-use invite exhausted: it vanished
                 gone = [(c, v) for c, v in old.items() if c not in new]
                 if len(gone) == 1:
                     code, inviter = gone[0][0], gone[0][1][1]
@@ -82,10 +82,10 @@ class Invites(commands.Cog):
             s.add(InviteJoin(guild_id=guild.id, user_id=member.id, inviter_id=inviter, code=code or "", account_days=max(0, age)))
             await s.commit()
         if cfg["log"]:
-            who = f"<@{inviter}>" if inviter else "inconnu"
-            fake = " ⚠️ compte récent" if age < cfg["fake_days"] else ""
-            await self.bot.send_log(guild, "📥 Invitation utilisée", f"**Membre :** {member.mention}{fake}",
-                                    f"**Invité par :** {who}" + (f" • code `{code}`" if code else ""),
+            who = f"<@{inviter}>" if inviter else "unknown"
+            fake = " ⚠️ new account" if age < cfg["fake_days"] else ""
+            await self.bot.send_log(guild, "📥 Invite used", f"**Member:** {member.mention}{fake}",
+                                    f"**Invited by:** {who}" + (f" • code `{code}`" if code else ""),
                                     category="members", color=ui.INFO)
 
     @commands.Cog.listener()
@@ -95,7 +95,7 @@ class Invites(commands.Cog):
                             .values(left=True))
             await s.commit()
 
-    # ------------------------------------------------------------ statistiques
+    # ------------------------------------------------------------ statistics
     async def leaderboard(self, guild_id: int, fake_days: int, limit: int = 50) -> list[dict]:
         async with self.bot.db.session() as s:
             rows = (await s.execute(select(InviteJoin.inviter_id, InviteJoin.left, InviteJoin.account_days)
@@ -110,30 +110,30 @@ class Invites(commands.Cog):
             a["real"] = max(0, a["total"] - a["left"] - a["fake"])
         return sorted(agg.values(), key=lambda a: (a["real"], a["total"]), reverse=True)[:limit]
 
-    @app_commands.command(name="invites", description="Combien de membres as-tu invités ?")
+    @app_commands.command(name="invites", description="How many members have you invited?")
     @app_commands.guild_only()
-    async def invites(self, interaction: discord.Interaction, membre: discord.Member | None = None):
-        m = membre or interaction.user
+    async def invites(self, interaction: discord.Interaction, member: discord.Member | None = None):
+        m = member or interaction.user
         cfg = (await self.bot.settings.get(interaction.guild_id))["invites"]
         if not cfg["enabled"]:
-            return await ui.reply(interaction, ui.warn("Le suivi des invitations est désactivé sur ce serveur."))
+            return await ui.reply(interaction, ui.warn("Invite tracking is disabled on this server."))
         board = await self.leaderboard(interaction.guild_id, cfg["fake_days"], 1000)
         a = next((x for x in board if x["user_id"] == m.id), {"total": 0, "left": 0, "fake": 0, "real": 0})
-        await ui.reply(interaction, ui.card(f"Invitations de {m.display_name}",
-                                            f"✅ **{a['real']}** membres actifs", f"📊 {a['total']} invités au total",
-                                            f"🚪 {a['left']} sont partis • ⚠️ {a['fake']} comptes récents (< {cfg['fake_days']} j)",
+        await ui.reply(interaction, ui.card(f"Invites of {m.display_name}",
+                                            f"✅ **{a['real']}** active members", f"📊 {a['total']} invited in total",
+                                            f"🚪 {a['left']} left • ⚠️ {a['fake']} new accounts (< {cfg['fake_days']} d)",
                                             thumbnail=m.display_avatar.url, color=ui.BRAND), ephemeral=False)
 
-    @app_commands.command(name="invites-top", description="Classement des meilleurs recruteurs")
+    @app_commands.command(name="invites-top", description="Leaderboard of the best recruiters")
     @app_commands.guild_only()
     async def invites_top(self, interaction: discord.Interaction):
         cfg = (await self.bot.settings.get(interaction.guild_id))["invites"]
         board = await self.leaderboard(interaction.guild_id, cfg["fake_days"], cfg["leaderboard_size"])
         if not board:
-            return await ui.reply(interaction, ui.warn("Aucune invitation enregistrée pour l'instant."))
+            return await ui.reply(interaction, ui.warn("No invites recorded yet."))
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-        await ui.reply(interaction, ui.card("🏆 Meilleurs recruteurs", *[
-            f"{medals.get(i, f'`#{i}`')} <@{a['user_id']}> — **{a['real']}** actifs ({a['total']} au total, {a['left']} partis)"
+        await ui.reply(interaction, ui.card("🏆 Top recruiters", *[
+            f"{medals.get(i, f'`#{i}`')} <@{a['user_id']}> — **{a['real']}** active ({a['total']} total, {a['left']} left)"
             for i, a in enumerate(board, 1)], color=ui.BRAND), ephemeral=False)
 
 

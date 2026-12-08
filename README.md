@@ -1,121 +1,112 @@
 # 🌙 Os'Bot
 
-Bot Discord **tout-en-un** pour Os'Studio — Python (`discord.py` 2.x), MySQL/MariaDB, et un **panel web** pour tout configurer depuis le navigateur.
+All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaDB, and a **web panel** to configure everything from the browser. The bot and the panel are **English only**.
 
 | | |
 |---|---|
-| 🔨 **Modération** | `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` (temporaire possible) `/unban` `/purge` `/slowmode` `/lock` `/userinfo` — historique en base, sanctions automatiques selon le nombre de warns |
-| 🛡️ **Sécurité** | anti-spam, anti-invitations, anti-liens, mots interdits, mentions de masse, **anti-raid** (+ `/raidmode`), âge minimum des comptes, **anti-nuke**, **vérification** avec code anti-robot (`/verification`) |
-| 🎫 **Tickets en 2 phases** | le membre choisit un type → un **pré-ticket** privé pose les questions **une par une** et **efface tout** après chaque réponse → le ticket final est créé avec toutes les réponses déjà rangées. Prise en charge, fermeture, **transcription HTML** (salon d'archives, MP, panel) |
-| 🔊 **Join to create** | un salon vocal temporaire par membre, avec un panneau complet : verrouiller, masquer, renommer, limite, **statut du salon**, **blacklist / liste d'autorisés**, expulser, transférer, qualité audio, région, réinitialiser. Les réglages du membre (nom, limite, blacklist…) **sont mémorisés** et réappliqués à son prochain salon (`/vocal-panneau` pour réafficher le panneau) |
-| 👋 **Bienvenue** | message moderne en **composants Discord V2** (carte, avatar, bannière), rôles automatiques, MP, annonce des départs |
-| 🎭 **Rôles** | panneaux par **boutons**, **menu déroulant** ou **réactions** (les rôles dangereux sont refusés) |
-| 🎉 **Concours** | `/giveaway start/end/reroll/list`, rôle requis, tirage automatique |
-| 📊 **Statistiques** | salons-compteurs (membres, humains, bots, boosts, salons, tickets) + `/serverinfo` |
-| 📖 **Règlement** | rédigé dans le panel, publié en carte V2 (`/reglement`), avec bouton « J'accepte » qui donne un rôle |
-| 📜 **Journaux** | messages, arrivées/départs, vocal, rôles, salons, sanctions |
-| 🎮 **Jeux Roblox** | carte **en direct** (joueurs, likes, visites, favoris, record de joueurs) mise à jour toute seule, `/jeux`, compteur « joueurs en jeu » pour les stats, **alerte + brouillon de devlog automatique** quand un jeu est mis à jour |
-| 📝 **Devlogs** | éditeur dans le panel avec **aperçu Discord en direct** : sections ✨ Nouveautés / ⚡ Améliorations / 🐛 Corrections / ⚖️ Équilibrage / 🗑️ Retraits, note d'équipe, image, mention, **brouillons, programmation (heure de Paris)**, publication, modification du message déjà publié ; `/devlog` pour publier depuis Discord |
-| 📣 **Annonces programmées** | une fois, tous les jours ou toutes les semaines (panel ou `/annonce`) |
-| 🏆 **Niveaux & XP** | XP par message **et en vocal**, bonus pour boosters/VIP, récompenses de rôles par palier, `/rank` `/leaderboard`, classement dans le panel |
-| ⭐ **Starboard** | les messages qui reçoivent assez de ⭐ sont mis en avant |
-| 🔔 **Réseaux** | annonce des vidéos **YouTube**, des lives **Twitch** et de **TikTok** (via flux RSS) — `/notif ajouter` ou panel |
-| 📋 **Candidatures** | staff / testeur / content creator (postes et questions modifiables) : questions en privé, carte de revue avec **Accepter / Refuser**, rôle donné automatiquement, réponse en MP |
-| ⚖️ **Appels de sanction** | bouton « Faire appel » dans le MP de sanction → formulaire → carte pour l'équipe ; accepter **lève automatiquement** la sanction |
-| 📥 **Invitations** | qui a invité qui, `/invites`, `/invites-top`, détection des comptes récents |
-| 📊 **Stats du staff** | sanctions, tickets pris/fermés, candidatures et appels traités (`/staff-stats` + panel) |
-| 🎣 **Anti-arnaque** | faux cadeaux (MrBeast, Nitro, Robux…), faux sites (`discorcl.com`…) et **images d'arnaque apprises** (empreinte d'image) |
-| 🌐 **Panel web** | connexion Discord, réglages de chaque module, devlogs, annonces, sanctions, tickets + transcriptions, candidatures, appels, classements, panneaux de rôles, concours |
+| 🔨 **Moderation** | `/warn` `/warns` `/unwarn` `/timeout` `/untimeout` `/kick` `/ban` (temporary bans supported) `/unban` `/purge` `/slowmode` `/lock` `/unlock` `/userinfo` — history in the database, automatic sanctions based on the number of warns |
+| 🛡️ **Security** | anti-spam, anti-invites, anti-links, banned words, mass mentions, **anti-raid** (+ `/raidmode`), minimum account age, **anti-nuke**, **verification** with anti-robot code (`/verification`) |
+| 🎫 **Two-phase tickets** | the member picks a type → a private **pre-ticket** asks the questions **one by one** and **wipes everything** after each answer → the final ticket is created with all answers already filled in. Claim, close, **HTML transcript** (archive channel, DM, panel) |
+| 🔊 **Join to create** | one temporary voice channel per member with a full control panel: lock, hide, rename, limit, **channel status**, **blacklist / allowed list**, kick, transfer, audio quality, region, reset. Member preferences (name, limit, blacklist…) are **remembered** and re-applied to their next channel (`/voice-panel` shows the panel again) |
+| 👋 **Welcome** | modern message with **Discord V2 components** (card, avatar, banner), auto roles, DM, leave announcements |
+| 🎭 **Roles** | panels with **buttons**, **dropdown menu** or **reactions** (dangerous roles are refused) |
+| 🎉 **Giveaways** | `/giveaway start/end/reroll/list`, required role, automatic draw |
+| 📊 **Statistics** | counter channels (members, humans, bots, boosts, channels, tickets) + `/serverinfo` |
+| 📖 **Rules** | written in the panel, posted as a V2 card (`/rules`), with an "I accept" button that gives a role |
+| 📜 **Logs** | messages, joins/leaves, voice, roles, channels, sanctions |
+| 🎮 **Roblox games** | **live** board (players, likes, visits, favorites, player record) updated automatically, `/games`, "players in game" counter for the stats, **alert + automatic devlog draft** when a game is updated |
+| 📝 **Devlogs** | editor in the panel with a **live Discord preview**: ✨ New / ⚡ Improvements / 🐛 Fixes / ⚖️ Balance / 🗑️ Removals sections, team note, image, mention, **drafts, scheduling (Paris time)**, publishing, editing the already published message; `/devlog` to publish from Discord |
+| 📣 **Scheduled announcements** | once, every day or every week (panel or `/announce`) |
+| 🏆 **Levels & XP** | XP per message **and in voice**, bonus for boosters/VIP, role rewards per milestone, `/rank` `/leaderboard`, leaderboard in the panel |
+| ⭐ **Starboard** | messages that get enough ⭐ are highlighted |
+| 🔔 **Social networks** | announces **YouTube** videos, **Twitch** lives and **TikTok** (via RSS feeds) — `/notify add` or the panel |
+| 📋 **Applications** | staff / tester / content creator (positions and questions are editable): private questions, review card with **Accept / Refuse**, role given automatically, answer by DM |
+| ⚖️ **Sanction appeals** | "Appeal" button in the punishment DM → form → card for the team; accepting **automatically lifts** the sanction |
+| 📥 **Invites** | who invited whom, `/invites`, `/invites-top`, new-account detection |
+| 📊 **Staff stats** | sanctions, tickets claimed/closed, applications and appeals handled (`/staff-stats` + panel) |
+| 🎣 **Anti-scam** | fake giveaways (MrBeast, Nitro, Robux…), fake websites (`discorcl.com`…) and **learned scam images** (image fingerprint) |
+| 🌐 **Web panel** | Discord login, settings of every module, devlogs, announcements, sanctions, tickets + transcripts, applications, appeals, leaderboards, role panels, giveaways |
+
+Type `/help` on Discord for the full command list.
 
 ---
 
-## 1. Créer l'application Discord
+## 1. Create the Discord application
 
-1. <https://discord.com/developers/applications> → **New Application** (nom : *Os'Bot*, avatar : le logo dans `assets/logo.png`).
-2. Onglet **Bot** → **Reset Token** (copie-le) puis active les 2 intents privilégiés :
-   **Server Members Intent** et **Message Content Intent**.
-3. Onglet **OAuth2** → copie le **Client ID** et le **Client Secret**, puis dans **Redirects** ajoute :
-   `PANEL_URL/callback` (ex. `http://141.11.237.74:30027/callback` ou `https://ton-sous-domaine.exemple/callback`).
-4. Invite le bot avec le bouton « Inviter le bot » du panel (ou `OAuth2 → URL Generator`, scopes `bot` + `applications.commands`).
-5. **Dans ton serveur** : place le rôle du bot **tout en haut** de la liste des rôles (sinon il ne pourra pas sanctionner ni donner de rôles).
+1. <https://discord.com/developers/applications> → **New Application** (name: *Os'Bot*, avatar: the logo in `assets/logo.png`).
+2. **Bot** tab → **Reset Token** (copy it) then enable the 2 privileged intents:
+   **Server Members Intent** and **Message Content Intent**.
+3. **OAuth2** tab → copy the **Client ID** and the **Client Secret**, then in **Redirects** add:
+   `PANEL_URL/callback` (e.g. `http://141.11.237.74:30027/callback` or `https://your-subdomain.example/callback`).
+4. Invite the bot with the "Invite the bot" button of the panel (or `OAuth2 → URL Generator`, scopes `bot` + `applications.commands`).
+5. **In your server**: put the bot's role **at the very top** of the role list (otherwise it cannot punish or give roles).
 
-## 2. Hébergement (Pterodactyl)
+## 2. Hosting
 
-1. **Fichiers** : envoie le contenu de ce dépôt à la racine du serveur.
-2. **Base de données** : onglet *Databases* → crée une base, note l'hôte, le port, l'utilisateur, le mot de passe.
-   `DATABASE_URL=mysql://UTILISATEUR:MOTDEPASSE@HOTE:3306/NOMDELABASE` (si le mot de passe contient `@ : / #`, encode-les : `@`→`%40`, `:`→`%3A`, `/`→`%2F`, `#`→`%23`). Les tables se créent toutes seules.
-3. **Réseau** : le port alloué (ex. `30027`) est celui du panel web. Mets-le dans `PANEL_URL` : `http://141.11.237.74:30027`.
-   Avec l'onglet *Domains* (sous-domaine gratuit + SSL auto) : `PANEL_URL=https://ton-sous-domaine…` et pointe-le vers ce port.
-4. **Configuration** : copie `.env.example` en `.env` et remplis-le (`DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `OWNER_IDS`, `DATABASE_URL`, `PANEL_URL`, `SESSION_SECRET` = une longue phrase aléatoire).
-5. **Démarrage** : dans *Startup*, fichier `main.py` et fichier de dépendances `requirements.txt` (egg Python). Sinon : `pip install -r requirements.txt` puis `python main.py`.
+1. **Files**: upload the content of this repository to the root of the server.
+2. **Database**: create a database, note the host, port, user and password.
+   `DATABASE_URL=mysql://USER:PASSWORD@HOST:3306/DATABASE` (if the password contains `@ : / #`, encode them: `@`→`%40`, `:`→`%3A`, `/`→`%2F`, `#`→`%23`). Tables are created automatically.
+3. **Network**: the allocated port (e.g. `30027`) is the one of the web panel. Put it in `PANEL_URL`: `http://141.11.237.74:30027`.
+4. **Configuration**: copy `.env.example` to `.env` and fill it in (`DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `OWNER_IDS`, `DATABASE_URL`, `PANEL_URL`, `SESSION_SECRET` = a long random phrase).
+5. **Startup**: file `main.py`, requirements file `requirements.txt`. Otherwise: `pip install -r requirements.txt` then `python main.py`.
 
-Variable utile pendant les tests : `DEV_GUILD_ID=ID_DE_TON_SERVEUR` → les commandes apparaissent instantanément.
+Useful variable while testing: `DEV_GUILD_ID=YOUR_SERVER_ID` → commands appear instantly.
 
-## 3. Premiers pas
+## 3. First steps
 
-1. Ouvre le panel (`/panel` sur Discord ou ton `PANEL_URL`) → connexion Discord → choisis ton serveur.
-2. **Journaux** : choisis un salon. **Sécurité** : vérifie les valeurs par défaut.
-3. **Tickets** : catégories, rôles de l'équipe, salon de transcriptions, questions → *Enregistrer* → **Publier le panneau**.
-4. **Bienvenue** : salon + texte → *Envoyer un aperçu*.
-5. Vocaux : `/vocal-setup`. Statistiques : `/stats-setup`. Vérification : `/verification`.
+1. Open the panel (`/panel` on Discord or your `PANEL_URL`) → Discord login → pick your server.
+2. **Logs**: pick a channel. **Security**: check the default values.
+3. **Tickets**: categories, team roles, transcripts channel, questions → *Save* → **Post the panel**.
+4. **Welcome**: channel + text → *Send a preview*.
+5. Voice: `/voice-setup`. Statistics: `/stats-setup`. Verification: `/verification`.
 
-### Personnaliser les tickets
+### Customize tickets
 
-Dans *Tickets → Types de tickets et questions*, un bloc par type séparé par `---` :
+In *Tickets → Ticket types and questions*, one block per type separated by `---`:
 
 ```
-🚨 | Signalement
-Quel est l'**ID ou le pseudo** de la personne concernée ?
-**Que s'est-il passé ?**
+🚨 | Report
+What is the **ID or username** of the person concerned?
+**What happened?**
 ---
-🤝 | Partenariat
-Quel est le nom de ton projet ?
+🤝 | Partnership
+What is the name of your project?
 ```
 
-Les pièces jointes envoyées pendant le pré-ticket sont gardées en mémoire puis ré-envoyées dans le ticket final.
+Attachments sent during the pre-ticket are kept in memory and re-sent in the final ticket.
 
-## Nouveautés : mode d'emploi rapide
+## Quick guide
 
-- **Permission** : pour le suivi des invitations, le bot doit avoir la permission **Gérer le serveur**.
-- **Jeux Roblox** : panel → *Jeux Roblox* → colle le lien de chaque jeu → choisis un salon → *Publier / actualiser la carte*.
-- **Devlogs** : panel → *Devlogs* → *Nouveau devlog*. Choisis le salon par défaut dans *Réglages devlog*.
-- **Type de ticket « Bug in-game »** : ajouté aux valeurs par défaut. Si tu as déjà enregistré tes types de tickets dans le panel, copie le bloc dans *Tickets → Types de tickets* (voir ci-dessous).
-- **Candidatures** : *Candidatures* → choisis le salon du panneau + le salon de revue → *Publier le panneau*. Format d'un poste : `🛡️ | Staff | NomDuRôle | ouvert` puis une question par ligne.
-- **Appels** : *Modération → Appels de sanction* → active et choisis le salon où l'équipe voit les appels.
-- **Twitch** : crée une application sur <https://dev.twitch.tv/console> et mets `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` dans le `.env`.
-- **TikTok** : TikTok n'a pas d'API publique. Le bot lit un flux **RSSHub** (`RSSHUB_URL`, `https://rsshub.app` par défaut, parfois limité). Tu peux aussi coller n'importe quelle URL de flux RSS.
-- **Anti-arnaque** : il reconnaît les images **que tu lui apprends** (clic droit sur un message d'arnaque → *Applications* → **Ajouter aux images arnaques**, ou `/antiscam ajouter-image`). Ce n'est **pas** de la reconnaissance de visage : il compare l'empreinte de l'image, donc une copie recadrée ou fortement retouchée peut passer ; le texte et les liens sont analysés en plus.
+- **Permission**: for invite tracking, the bot needs the **Manage Server** permission.
+- **Roblox games**: panel → *Roblox games* → paste the link of each game → pick a channel → *Post / refresh the board*.
+- **Devlogs**: panel → *Devlogs* → *New devlog*. Pick the default channel in *Devlog settings*.
+- **Applications**: *Applications* → pick the panel channel + the review channel → *Post the panel*. Position format: `🛡️ | Staff | RoleName | open` then one question per line.
+- **Appeals**: *Moderation → Sanction appeals* → enable and pick the channel where the team sees appeals.
+- **Twitch**: create an application on <https://dev.twitch.tv/console> and put `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` in the `.env`.
+- **TikTok**: TikTok has no public API. The bot reads an **RSSHub** feed (`RSSHUB_URL`, `https://rsshub.app` by default, sometimes rate-limited). You can also paste any RSS feed URL.
+- **Anti-scam**: it recognizes the images **you teach it** (right click on a scam message → *Apps* → **Add to scam images**, or `/antiscam add-image`). This is **not** face recognition: it compares the image fingerprint, so a heavily cropped or edited copy may slip through; text and links are analyzed as well.
 
-Bloc à coller pour le ticket « Bug in-game » :
+### Upgrading from the French version
 
-```
-🐛 | Bug in-game
-Sur **quel jeu** as-tu rencontré le bug ?
-**Que s'est-il passé ?** Décris le bug avec précision.
-**Comment le reproduire ?** Étapes à suivre pour que ça arrive à nouveau.
-Tu joues sur **PC, mobile ou console** ?
-Quel est ton **pseudo Roblox** ?
-As-tu une **capture d'écran ou une vidéo** (lien) ? Sinon écris `non`.
----
-```
+Texts that were saved in the panel while the bot was still French (ticket types, rules, welcome message, application positions, level-up message, counters names…) are **automatically replaced by their English default** the first time the server's settings are loaded, as long as you had not customized them. Texts you rewrote yourself are never touched. Slash commands are re-synced on startup (`/reglement` → `/rules`, `/jeux` → `/games`, `/annonce` → `/announce`, `/notif` → `/notify`, `/vocal-setup` → `/voice-setup`…).
 
 ## Structure
 
 ```
-main.py            point d'entrée
-bot/               bot.py (routeur d'interactions) · db.py · settings.py · ui.py (composants V2)
-bot/cogs/          core logs moderation security welcome tickets voice roles giveaways stats
-panel/             app.py (aiohttp + OAuth2) · schema.py (formulaires) · templates/ · static/
-assets/            logo, bannière, police « OS Studio Display »
+main.py            entry point
+bot/               bot.py (interaction router) · db.py · settings.py · ui.py (V2 components)
+bot/cogs/          one file per module (moderation, security, tickets, voice, levels, devlog…)
+panel/             app.py (aiohttp + OAuth2) · schema.py (forms) · templates/ · static/
+assets/            logo, banner, "OS Studio Display" font
 ```
 
-## Sécurité du panel
+## Panel security
 
-Connexion Discord (OAuth2), accès réservé aux membres avec *Gérer le serveur* (ou `OWNER_IDS`), cookie de session chiffré, jeton CSRF sur chaque formulaire, transcriptions servies dans un bac à sable (CSP `sandbox`). Utilise HTTPS dès que possible.
+Discord login (OAuth2), access limited to members with *Manage Server* (or `OWNER_IDS`), encrypted session cookie, CSRF token on every form, transcripts served in a sandbox (CSP `sandbox`). Use HTTPS whenever possible.
 
-## Dépannage
+## Troubleshooting
 
-- **Les commandes n'apparaissent pas** : attends quelques minutes ou renseigne `DEV_GUILD_ID`.
-- **« Missing Access / Permissions »** : le rôle du bot doit être au-dessus des rôles qu'il gère et avoir *Gérer les salons / rôles*, *Modérer les membres*, *Bannir/Expulser*, *Voir les journaux d'audit*.
-- **Panel injoignable** : vérifie que le port du `.env` correspond à l'allocation et que `PANEL_URL` est identique à l'adresse utilisée dans le portail Discord.
-- Les logs de la console indiquent précisément le module en cause.
+- **Commands do not appear**: wait a few minutes or set `DEV_GUILD_ID`.
+- **"Missing Access / Permissions"**: the bot's role must be above the roles it manages and have *Manage Channels / Roles*, *Moderate Members*, *Ban/Kick Members*, *View Audit Log*.
+- **Panel unreachable**: check that the port in the `.env` matches the allocation and that `PANEL_URL` is identical to the address used in the Discord portal.
+- The console logs say exactly which module is at fault.

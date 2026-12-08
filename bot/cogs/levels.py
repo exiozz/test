@@ -1,4 +1,4 @@
-"""Niveaux et XP (messages + vocal), récompenses de rôles, classement."""
+"""Levels and XP (messages + voice), role rewards, leaderboard."""
 from __future__ import annotations
 
 import logging
@@ -19,7 +19,7 @@ log = logging.getLogger("osbot.levels")
 
 
 def xp_to_next(level: int) -> int:
-    """XP nécessaire pour passer du niveau `level` au suivant (formule classique 5n²+50n+100)."""
+    """XP needed to go from `level` to the next one (classic 5n²+50n+100 formula)."""
     return 5 * level * level + 50 * level + 100
 
 
@@ -36,7 +36,7 @@ def level_of(xp: int) -> int:
 
 
 def progress(xp: int) -> tuple[int, int, int]:
-    """(niveau, xp dans le niveau, xp requis pour le niveau suivant)."""
+    """(level, xp within the level, xp required for the next level)."""
     lvl = level_of(xp)
     return lvl, xp - total_xp(lvl), xp_to_next(lvl)
 
@@ -55,7 +55,7 @@ class Levels(commands.Cog):
     def cog_unload(self):
         self.voice_loop.cancel()
 
-    # ------------------------------------------------------------ données
+    # ------------------------------------------------------------ data
     async def add_xp(self, guild: discord.Guild, member: discord.Member, amount: int, *, messages: int = 0,
                      voice: int = 0, channel: discord.abc.Messageable | None = None) -> UserXP:
         async with self.bot.db.session() as s:
@@ -70,7 +70,7 @@ class Levels(commands.Cog):
             row.level = level_of(row.xp)
             try:
                 await s.commit()
-            except IntegrityError:  # deux messages simultanés : on réessaie une fois
+            except IntegrityError:  # two simultaneous messages: retry once
                 await s.rollback()
                 row = await s.get(UserXP, (guild.id, member.id))
                 row.xp = max(0, row.xp + amount)
@@ -101,7 +101,7 @@ class Levels(commands.Cog):
             role = guild.get_role(r["role_id"])
             if role and role not in member.roles and role < guild.me.top_role and not role.managed:
                 try:
-                    await member.add_roles(role, reason=f"Niveau {level}")
+                    await member.add_roles(role, reason=f"Level {level}")
                     gained.append(role)
                 except discord.HTTPException:
                     pass
@@ -111,7 +111,7 @@ class Levels(commands.Cog):
                     role = guild.get_role(r["role_id"])
                     if role and role in member.roles and role < guild.me.top_role:
                         try:
-                            await member.remove_roles(role, reason="Niveau supérieur atteint")
+                            await member.remove_roles(role, reason="Higher level reached")
                         except discord.HTTPException:
                             pass
         return gained
@@ -124,7 +124,7 @@ class Levels(commands.Cog):
         text = cfg["message"].replace("{user}", member.mention).replace("{username}", member.display_name) \
             .replace("{level}", str(row.level)).replace("{xp}", str(row.xp))
         if gained:
-            text += "\n🎁 Récompense : " + ", ".join(r.mention for r in gained)
+            text += "\n🎁 Reward: " + ", ".join(r.mention for r in gained)
         view = ui.card(None, text, color=ui.BRAND, thumbnail=member.display_avatar.url)
         target = None
         if cfg["announce"] == "dm":
@@ -140,7 +140,7 @@ class Levels(commands.Cog):
         except discord.HTTPException:
             pass
 
-    # ------------------------------------------------------------ gain d'XP
+    # ------------------------------------------------------------ XP gain
     def multiplier(self, member: discord.Member, cfg: dict) -> float:
         boost = set(cfg.get("boost_roles") or [])
         if boost and boost & {r.id for r in member.roles}:
@@ -188,17 +188,17 @@ class Levels(commands.Cog):
                         gain = round(cfg["voice_xp"] * self.multiplier(m, cfg))
                         await self.add_xp(guild, m, gain, voice=1)
             except Exception:
-                log.exception("XP vocal (%s)", guild.id)
+                log.exception("Voice XP (%s)", guild.id)
 
     @voice_loop.before_loop
     async def _wait(self):
         await self.bot.wait_until_ready()
 
-    # ------------------------------------------------------------ commandes
-    @app_commands.command(name="rank", description="Affiche ton niveau et ton XP")
+    # ------------------------------------------------------------ commands
+    @app_commands.command(name="rank", description="Show your level and XP")
     @app_commands.guild_only()
-    async def rank(self, interaction: discord.Interaction, membre: discord.Member | None = None):
-        m = membre or interaction.user
+    async def rank(self, interaction: discord.Interaction, member: discord.Member | None = None):
+        m = member or interaction.user
         async with self.bot.db.session() as s:
             row = await s.get(UserXP, (interaction.guild_id, m.id))
         xp = row.xp if row else 0
@@ -206,41 +206,41 @@ class Levels(commands.Cog):
         pos = await self.rank_of(interaction.guild_id, xp) if xp else None
         await ui.reply(interaction, ui.card(
             m.display_name,
-            f"**Niveau {lvl}**" + (f" • classement **#{pos}**" if pos else ""),
+            f"**Level {lvl}**" + (f" • rank **#{pos}**" if pos else ""),
             f"{bar(cur, need)} `{cur}/{need} XP`",
-            f"💬 {row.messages if row else 0} messages • 🎙️ {row.voice_minutes if row else 0} min en vocal • ✨ {xp} XP au total",
+            f"💬 {row.messages if row else 0} messages • 🎙️ {row.voice_minutes if row else 0} min in voice • ✨ {xp} XP total",
             thumbnail=m.display_avatar.url, color=ui.BRAND), ephemeral=False)
 
-    @app_commands.command(name="leaderboard", description="Classement des membres les plus actifs")
+    @app_commands.command(name="leaderboard", description="Leaderboard of the most active members")
     @app_commands.guild_only()
     async def leaderboard(self, interaction: discord.Interaction, page: app_commands.Range[int, 1, 50] = 1):
         rows = await self.top(interaction.guild_id, 10, (page - 1) * 10)
         if not rows:
-            return await ui.reply(interaction, ui.warn("Personne dans le classement pour l'instant."))
+            return await ui.reply(interaction, ui.warn("Nobody on the leaderboard yet."))
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
         lines = []
         for i, r in enumerate(rows, (page - 1) * 10 + 1):
-            lines.append(f"{medals.get(i, f'`#{i}`')} <@{r.user_id}> — niveau **{r.level}** • {r.xp} XP")
-        await ui.reply(interaction, ui.card("🏆 Classement", *lines, color=ui.BRAND, footer=f"Page {page} • /rank pour ta carte"),
+            lines.append(f"{medals.get(i, f'`#{i}`')} <@{r.user_id}> — level **{r.level}** • {r.xp} XP")
+        await ui.reply(interaction, ui.card("🏆 Leaderboard", *lines, color=ui.BRAND, footer=f"Page {page} • /rank for your card"),
                        ephemeral=False)
 
-    xp = app_commands.Group(name="xp", description="Gérer l'XP des membres", guild_only=True,
+    xp = app_commands.Group(name="xp", description="Manage members' XP", guild_only=True,
                             default_permissions=discord.Permissions(manage_guild=True))
 
-    @xp.command(name="ajouter", description="Ajoute (ou retire avec un nombre négatif) de l'XP")
-    async def xp_add(self, interaction: discord.Interaction, membre: discord.Member, quantite: int):
+    @xp.command(name="add", description="Add XP (or remove it with a negative number)")
+    async def xp_add(self, interaction: discord.Interaction, member: discord.Member, amount: int):
         await interaction.response.defer(ephemeral=True)
-        row = await self.add_xp(interaction.guild, membre, quantite, channel=interaction.channel)
-        await ui.reply(interaction, ui.ok(f"{membre.mention} : **{row.xp} XP** (niveau {row.level})."))
+        row = await self.add_xp(interaction.guild, member, amount, channel=interaction.channel)
+        await ui.reply(interaction, ui.ok(f"{member.mention}: **{row.xp} XP** (level {row.level})."))
 
-    @xp.command(name="reset", description="Remet l'XP d'un membre à zéro")
-    async def xp_reset(self, interaction: discord.Interaction, membre: discord.Member):
+    @xp.command(name="reset", description="Reset a member's XP to zero")
+    async def xp_reset(self, interaction: discord.Interaction, member: discord.Member):
         async with self.bot.db.session() as s:
-            row = await s.get(UserXP, (interaction.guild_id, membre.id))
+            row = await s.get(UserXP, (interaction.guild_id, member.id))
             if row:
                 await s.delete(row)
                 await s.commit()
-        await ui.reply(interaction, ui.ok(f"XP de {membre.mention} remis à zéro."))
+        await ui.reply(interaction, ui.ok(f"XP of {member.mention} reset to zero."))
 
 
 async def setup(bot):

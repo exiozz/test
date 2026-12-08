@@ -1,10 +1,11 @@
-"""Réglages par serveur (stockés en JSON dans la base) avec valeurs par défaut."""
+"""Per-server settings (stored as JSON in the database) with default values."""
 import copy
 import json
 
 from sqlalchemy import select
 
 from .db import Database, GuildSettings
+from .legacy_fr import LEGACY_FR
 
 DEFAULTS: dict = {
     "logs": {
@@ -13,14 +14,14 @@ DEFAULTS: dict = {
     },
     "welcome": {
         "enabled": False, "channel": None, "color": "#8F7CFF",
-        "title": "Bienvenue à toi {username} !",
-        "intro": "Bienvenue {user} !\nNous sommes maintenant **{count} membres**.",
-        "body": "Pense à lire les règles juste ici : #règles\nÉchange avec la communauté : #général\nEt partage tes créations !",
-        "footer": "Bienvenue sur le serveur !",
+        "title": "Welcome {username}!",
+        "intro": "Welcome {user}!\nWe are now **{count} members**.",
+        "body": "Remember to read the rules right here: #rules\nChat with the community: #general\nAnd share your creations!",
+        "footer": "Welcome to the server!",
         "banner": "default", "banner_url": "",
         "autoroles": [],
-        "dm_enabled": False, "dm_text": "Bienvenue sur **{server}** ! N'hésite pas à lire les règles.",
-        "leave_enabled": False, "leave_channel": None, "leave_text": "**{username}** a quitté le serveur.",
+        "dm_enabled": False, "dm_text": "Welcome to **{server}**! Feel free to read the rules.",
+        "leave_enabled": False, "leave_channel": None, "leave_text": "**{username}** left the server.",
     },
     "moderation": {
         "dm_users": True,
@@ -49,56 +50,56 @@ DEFAULTS: dict = {
         "enabled": True, "panel_channel": None, "pre_category": None, "category": None,
         "staff_roles": [], "transcript_channel": None, "max_open": 2, "pre_timeout": 30,
         "dm_transcript": True,
-        "panel_title": "Besoin d'aide ?",
-        "panel_text": "Choisis le type de demande dans le menu ci-dessous. Le bot te posera quelques questions en privé, puis ton ticket sera créé avec tout ce qu'il faut.",
+        "panel_title": "Need help?",
+        "panel_text": "Choose the request type in the menu below. The bot will ask you a few questions in private, then your ticket will be created with everything needed.",
         "types": [
-            {"key": "signalement", "label": "Signalement", "emoji": "🚨", "questions": [
-                "Quel est l'**ID ou le pseudo** de la personne concernée ?",
-                "**Que s'est-il passé ?** Décris la situation avec précision.",
-                "As-tu des **preuves** (liens, captures d'écran) ? Sinon écris `non`.",
+            {"key": "report", "label": "Report", "emoji": "🚨", "questions": [
+                "What is the **ID or username** of the person concerned?",
+                "**What happened?** Describe the situation precisely.",
+                "Do you have any **proof** (links, screenshots)? If not, type `no`.",
             ]},
             {"key": "bug-in-game", "label": "Bug in-game", "emoji": "🐛", "questions": [
-                "Sur **quel jeu** as-tu rencontré le bug ?",
-                "**Que s'est-il passé ?** Décris le bug avec précision.",
-                "**Comment le reproduire ?** Étapes à suivre pour que ça arrive à nouveau.",
-                "Tu joues sur **PC, mobile ou console** ?",
-                "Quel est ton **pseudo Roblox** ?",
-                "As-tu une **capture d'écran ou une vidéo** (lien) ? Sinon écris `non`.",
+                "In **which game** did you run into the bug?",
+                "**What happened?** Describe the bug precisely.",
+                "**How to reproduce it?** Steps to make it happen again.",
+                "Are you playing on **PC, mobile or console**?",
+                "What is your **Roblox username**?",
+                "Do you have a **screenshot or video** (link)? If not, type `no`.",
             ]},
-            {"key": "aide", "label": "Aide / Question", "emoji": "❓", "questions": [
-                "Quel est ton **problème** ou ta **question** ?",
+            {"key": "help", "label": "Help / Question", "emoji": "❓", "questions": [
+                "What is your **problem** or **question**?",
             ]},
-            {"key": "partenariat", "label": "Partenariat", "emoji": "🤝", "questions": [
-                "Quel est le **nom** de ton projet ou de ton serveur ?",
-                "Peux-tu donner le **lien** (serveur, jeu, site) ?",
-                "Que **proposes-tu** et qu'attends-tu de nous ?",
+            {"key": "partnership", "label": "Partnership", "emoji": "🤝", "questions": [
+                "What is the **name** of your project or server?",
+                "Can you give the **link** (server, game, website)?",
+                "What do you **offer** and what do you expect from us?",
             ]},
         ],
     },
     "rules": {
-        "channel": None, "message_id": None, "color": "#8F7CFF", "title": "Règlement du serveur",
-        "image_url": "", "footer": "En restant sur le serveur, tu acceptes ce règlement.",
-        "body": ("**1. Respect**\nSois poli et bienveillant avec tout le monde. Pas d'insultes, de harcèlement ni de discrimination.\n"
-                 "---\n**2. Pas de spam ni de pub**\nPas de flood, de publicité ou d'invitation vers d'autres serveurs sans accord du staff.\n"
-                 "---\n**3. Contenu approprié**\nAucun contenu choquant, illégal ou NSFW. Reste dans le bon salon pour chaque sujet.\n"
-                 "---\n**4. Écoute le staff**\nLes décisions de l'équipe sont à respecter. Pour contester, ouvre un ticket.\n"
-                 "---\n**5. Règles de Discord**\nLes [conditions d'utilisation](https://discord.com/terms) et les [règles de la communauté](https://discord.com/guidelines) s'appliquent aussi ici."),
-        "accept_enabled": False, "accept_role": None, "remove_role": None, "accept_label": "J'accepte le règlement",
+        "channel": None, "message_id": None, "color": "#8F7CFF", "title": "Server rules",
+        "image_url": "", "footer": "By staying on the server, you accept these rules.",
+        "body": ("**1. Respect**\nBe polite and kind to everyone. No insults, harassment or discrimination.\n"
+                 "---\n**2. No spam or advertising**\nNo flooding, advertising or invites to other servers without staff approval.\n"
+                 "---\n**3. Appropriate content**\nNo shocking, illegal or NSFW content. Use the right channel for each topic.\n"
+                 "---\n**4. Listen to the staff**\nThe team's decisions must be respected. To contest one, open a ticket.\n"
+                 "---\n**5. Discord rules**\nDiscord's [Terms of Service](https://discord.com/terms) and [Community Guidelines](https://discord.com/guidelines) also apply here."),
+        "accept_enabled": False, "accept_role": None, "remove_role": None, "accept_label": "I accept the rules",
     },
     "roblox": {
         "enabled": False, "channel": None, "message_id": None, "interval": 5, "color": "#8F7CFF",
         "games": [],
         "alert_updates": True, "alert_channel": None, "alert_role": None,
-        "auto_draft": True, "button_label": "Jouer",
+        "auto_draft": True, "button_label": "Play",
     },
     "devlog": {
-        "channel": None, "ping_role": None, "color": "#8F7CFF", "footer": "Merci de jouer à nos jeux 💜",
+        "channel": None, "ping_role": None, "color": "#8F7CFF", "footer": "Thanks for playing our games 💜",
         "default_game": "", "show_author": True, "thread": False,
     },
     "levels": {
         "enabled": False, "min_xp": 15, "max_xp": 25, "cooldown": 60,
         "voice_enabled": True, "voice_xp": 10, "announce": "channel", "channel": None,
-        "message": "🎉 {user} passe au **niveau {level}** !",
+        "message": "🎉 {user} reached **level {level}**!",
         "rewards": [], "stack_rewards": False, "ignored_channels": [], "ignored_roles": [],
         "boost_roles": [], "boost_percent": 25,
     },
@@ -117,28 +118,28 @@ DEFAULTS: dict = {
     "applications": {
         "enabled": False, "panel_channel": None, "review_channel": None, "category": None,
         "reviewer_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,
-        "panel_title": "Rejoins l'équipe !",
-        "panel_text": "Tu veux participer à l'aventure Os'Studio ? Choisis un poste ci-dessous : le bot te posera quelques questions en privé puis l'équipe étudiera ta candidature.",
+        "panel_title": "Join the team!",
+        "panel_text": "Want to be part of the Os'Studio adventure? Pick a position below: the bot will ask you a few questions in private, then the team will review your application.",
         "types": [
-            {"key": "staff", "label": "Staff / Modérateur", "emoji": "🛡️", "role_id": None, "open": True, "questions": [
-                "Quel est ton **âge** ?",
-                "Quel est ton **pseudo Discord et Roblox** ?",
-                "**Pourquoi** veux-tu rejoindre le staff ?",
-                "As-tu déjà de l'**expérience** en modération ? Si oui, où ?",
-                "Quelle est ta **disponibilité** (jours / heures par semaine) ?",
-                "Un membre insulte quelqu'un en vocal : **que fais-tu** ?",
+            {"key": "staff", "label": "Staff / Moderator", "emoji": "🛡️", "role_id": None, "open": True, "questions": [
+                "How **old** are you?",
+                "What are your **Discord and Roblox usernames**?",
+                "**Why** do you want to join the staff?",
+                "Do you have any **experience** in moderation? If so, where?",
+                "What is your **availability** (days / hours per week)?",
+                "A member insults someone in voice chat: **what do you do**?",
             ]},
-            {"key": "testeur", "label": "Testeur de jeux", "emoji": "🧪", "role_id": None, "open": True, "questions": [
-                "Quel est ton **pseudo Roblox** ?",
-                "Sur quels **appareils** peux-tu tester (PC, mobile, console) ?",
-                "Pourquoi veux-tu **tester nos jeux** avant leur sortie ?",
-                "Sais-tu **rédiger un bon rapport de bug** ? Donne un exemple.",
+            {"key": "tester", "label": "Game Tester", "emoji": "🧪", "role_id": None, "open": True, "questions": [
+                "What is your **Roblox username**?",
+                "On which **devices** can you test (PC, mobile, console)?",
+                "Why do you want to **test our games** before release?",
+                "Can you **write a good bug report**? Give an example.",
             ]},
             {"key": "content-creator", "label": "Content Creator", "emoji": "🎬", "role_id": None, "open": True, "questions": [
-                "Quel est le **lien de ta chaîne** (YouTube, TikTok, Twitch) ?",
-                "Combien d'**abonnés** as-tu et quel type de contenu fais-tu ?",
-                "Pourquoi veux-tu **parler de nos jeux** ?",
-                "Quelles **idées de vidéos** as-tu autour d'Os'Studio ?",
+                "What is your **channel link** (YouTube, TikTok, Twitch)?",
+                "How many **subscribers** do you have and what kind of content do you make?",
+                "Why do you want to **talk about our games**?",
+                "What **video ideas** do you have around Os'Studio?",
             ]},
         ],
     },
@@ -149,13 +150,13 @@ DEFAULTS: dict = {
     "stats": {
         "enabled": False, "category": None, "channels": {},
         "items": {
-            "members": {"enabled": True, "name": "👥 Membres : {n}"},
-            "humans": {"enabled": False, "name": "🙂 Humains : {n}"},
-            "bots": {"enabled": False, "name": "🤖 Bots : {n}"},
-            "boosts": {"enabled": False, "name": "🚀 Boosts : {n}"},
-            "channels": {"enabled": False, "name": "💬 Salons : {n}"},
-            "tickets": {"enabled": False, "name": "🎫 Tickets ouverts : {n}"},
-            "players": {"enabled": False, "name": "🎮 En jeu : {n}"},
+            "members": {"enabled": True, "name": "👥 Members: {n}"},
+            "humans": {"enabled": False, "name": "🙂 Humans: {n}"},
+            "bots": {"enabled": False, "name": "🤖 Bots: {n}"},
+            "boosts": {"enabled": False, "name": "🚀 Boosts: {n}"},
+            "channels": {"enabled": False, "name": "💬 Channels: {n}"},
+            "tickets": {"enabled": False, "name": "🎫 Open tickets: {n}"},
+            "players": {"enabled": False, "name": "🎮 In game: {n}"},
         },
     },
 }
@@ -169,6 +170,28 @@ def deep_merge(base: dict, over: dict) -> dict:
         else:
             out[k] = v
     return out
+
+
+def migrate_legacy(value):
+    """Replace old French default texts (saved before the bot went English-only). Returns (value, changed)."""
+    if isinstance(value, str):
+        new = LEGACY_FR.get(value)
+        return (new, True) if new is not None else (value, False)
+    if isinstance(value, list):
+        out, changed = [], False
+        for v in value:
+            nv, c = migrate_legacy(v)
+            out.append(nv)
+            changed = changed or c
+        return out, changed
+    if isinstance(value, dict):
+        out, changed = {}, False
+        for k, v in value.items():
+            nv, c = migrate_legacy(v)
+            out[k] = nv
+            changed = changed or c
+        return out, changed
+    return value, False
 
 
 def get_path(data: dict, path: str, default=None):
@@ -202,8 +225,11 @@ class SettingsStore:
             stored = json.loads(row.data) if row else {}
         except ValueError:
             stored = {}
+        stored, migrated = migrate_legacy(stored)
         data = deep_merge(DEFAULTS, stored)
         self._cache[guild_id] = data
+        if migrated:
+            await self.save(guild_id, data)
         return data
 
     async def save(self, guild_id: int, data: dict) -> None:

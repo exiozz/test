@@ -6,18 +6,18 @@
 {% elif t == 'int' %}<input type="number" id="{{ f.path }}" name="{{ f.path }}" value="{{ v if v is not none else '' }}" min="{{ f.min }}" max="{{ f.max }}">
 {% elif t == 'text' %}<input type="text" id="{{ f.path }}" name="{{ f.path }}" value="{{ v or '' }}">
 {% elif t in ('textarea', 'lines', 'warns', 'tickettypes', 'apptypes') %}<textarea id="{{ f.path }}" name="{{ f.path }}" {% if t in ('tickettypes', 'apptypes') %}style="min-height:340px"{% elif f.rows %}rows="{{ f.rows }}" style="min-height:{{ f.rows * 22 }}px"{% endif %}>{{ v or '' }}</textarea>
-{% elif t == 'rewards' %}<div class="rw">{% for i in range(10) %}{% set r = v[i] if v else {} %}<div class="rwrow"><input type="number" name="{{ f.path }}__lvl_{{ i }}" value="{{ r.level or '' }}" min="1" max="500" placeholder="Niveau"><select name="{{ f.path }}__role_{{ i }}"><option value="">— Rôle —</option>{% for id, name in opts.role %}<option value="{{ id }}" {{ 'selected' if r.role_id == id }}>{{ name }}</option>{% endfor %}</select></div>{% endfor %}</div>
+{% elif t == 'rewards' %}<div class="rw">{% for i in range(10) %}{% set r = v[i] if v else {} %}<div class="rwrow"><input type="number" name="{{ f.path }}__lvl_{{ i }}" value="{{ r.level or '' }}" min="1" max="500" placeholder="Level"><select name="{{ f.path }}__role_{{ i }}"><option value="">— Role —</option>{% for id, name in opts.role %}<option value="{{ id }}" {{ 'selected' if r.role_id == id }}>{{ name }}</option>{% endfor %}</select></div>{% endfor %}</div>
 {% elif t == 'color' %}<input type="color" id="{{ f.path }}" name="{{ f.path }}" value="{{ v or '#8f7cff' }}">
 {% elif t == 'select' %}<select id="{{ f.path }}" name="{{ f.path }}">{% for val, lbl in f.choices %}<option value="{{ val }}" {{ 'selected' if v == val }}>{{ lbl }}</option>{% endfor %}</select>
-{% elif t in ('channel', 'voice', 'category', 'role') %}<select id="{{ f.path }}" name="{{ f.path }}"><option value="">— Aucun —</option>{% for id, name in opts[t] %}<option value="{{ id }}" {{ 'selected' if v == id }}>{{ name }}</option>{% endfor %}</select>
-{% elif t in ('channels', 'voices', 'roles') %}<select id="{{ f.path }}" name="{{ f.path }}" multiple>{% for id, name in opts[opt_key(t)] %}<option value="{{ id }}" {{ 'selected' if v and id in v }}>{{ name }}</option>{% endfor %}</select><span class="help">Ctrl / Cmd + clic pour en choisir plusieurs.</span>
+{% elif t in ('channel', 'voice', 'category', 'role') %}<select id="{{ f.path }}" name="{{ f.path }}"><option value="">— None —</option>{% for id, name in opts[t] %}<option value="{{ id }}" {{ 'selected' if v == id }}>{{ name }}</option>{% endfor %}</select>
+{% elif t in ('channels', 'voices', 'roles') %}<select id="{{ f.path }}" name="{{ f.path }}" multiple>{% for id, name in opts[opt_key(t)] %}<option value="{{ id }}" {{ 'selected' if v and id in v }}>{{ name }}</option>{% endfor %}</select><span class="help">Ctrl / Cmd + click to pick several.</span>
 {% endif %}</div></div>
 {% endmacro %}
 {% block body %}<div class="head"><div class="chip">{{ icon(sec.icon, 24) }}</div><div><h1>{{ sec.title }}</h1><p class="sub">{{ sec.desc }}</p></div></div>
 <form method="post" id="f"><input type="hidden" name="csrf" value="{{ csrf }}">
 {% for g in sec.groups %}<div class="card"><h3>{{ g.title }}</h3>{% for f in g.fields %}{{ field(f, values[f.path]) }}{% endfor %}</div>{% endfor %}
-<div class="bar"><span class="state" id="st">Tout est enregistré.</span><button class="btn" type="submit">{{ icon('check', 16) }} Enregistrer</button></div></form>
+<div class="bar"><span class="state" id="st">Everything is saved.</span><button class="btn" type="submit">{{ icon('check', 16) }} Save</button></div></form>
 {% if sec.actions %}<div class="card" style="margin-top:18px"><h3>Actions</h3><div class="actions">{% for a in sec.actions %}
 <form method="post" action="/guild/{{ guild.id }}/action/{{ a.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="/guild/{{ guild.id }}/settings/{{ sec.id }}"><button class="btn ghost" type="submit">{{ icon('arrow', 16) }} {{ a.label }}</button></form>{% endfor %}</div>
-<span class="help" style="margin-top:10px">Pense à enregistrer avant de lancer une action.</span></div>{% endif %}
-<script>var f=document.getElementById('f'),st=document.getElementById('st');function d(){st.textContent='Modifications non enregistrées';st.className='state dirty'}f.addEventListener('input',d);f.addEventListener('change',d)</script>{% endblock %}
+<span class="help" style="margin-top:10px">Remember to save before running an action.</span></div>{% endif %}
+<script>var f=document.getElementById('f'),st=document.getElementById('st');function d(){st.textContent='Unsaved changes';st.className='state dirty'}f.addEventListener('input',d);f.addEventListener('change',d)</script>{% endblock %}

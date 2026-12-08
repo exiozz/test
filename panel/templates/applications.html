@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Candidatures{% endblock %}
-{% block body %}<div class="head"><div class="chip">{{ icon('clipboard', 24) }}</div><div><h1>Candidatures reçues</h1><p class="sub">Les postes et questions se règlent dans <a href="/guild/{{ guild.id }}/settings/applications">Réglages → Candidatures</a>.</p></div></div>
-<div class="actions" style="margin:0 0 16px">{% for k, l in (('pending', 'En attente'), ('accepted', 'Acceptées'), ('refused', 'Refusées'), ('all', 'Toutes')) %}<a class="btn {{ '' if st == k else 'ghost' }} sm" href="?status={{ k }}">{{ l }}</a>{% endfor %}</div>
-<div class="card tbl"><table><thead><tr><th>#</th><th>Candidat</th><th>Poste</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Applications{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('clipboard', 24) }}</div><div><h1>Received applications</h1><p class="sub">Positions and questions are configured in <a href="/guild/{{ guild.id }}/settings/applications">Settings → Applications</a>.</p></div></div>
+<div class="actions" style="margin:0 0 16px">{% for k, l in (('pending', 'Pending'), ('accepted', 'Accepted'), ('refused', 'Refused'), ('all', 'All')) %}<a class="btn {{ '' if st == k else 'ghost' }} sm" href="?status={{ k }}">{{ l }}</a>{% endfor %}</div>
+<div class="card tbl"><table><thead><tr><th>#</th><th>Applicant</th><th>Position</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
 {% for a in rows %}<tr><td>{{ a.id }}</td><td>{{ name(a.user_id) }}<span class="help">{{ a.user_id }}</span></td><td>{{ a.type_label }}</td><td>{{ when(a.created_at) }}</td>
-<td><span class="tag {{ 'ok' if a.status == 'accepted' }} {{ 'bad' if a.status == 'refused' }}">{{ {'pending': 'en attente', 'accepted': 'acceptée', 'refused': 'refusée'}[a.status] }}</span></td>
-<td><a class="btn ghost sm" href="/guild/{{ guild.id }}/applications/{{ a.id }}">Lire</a></td></tr>
-{% else %}<tr><td colspan="6" class="empty">Aucune candidature ici.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+<td><span class="tag {{ 'ok' if a.status == 'accepted' }} {{ 'bad' if a.status == 'refused' }}">{{ {'pending': 'pending', 'accepted': 'accepted', 'refused': 'refused'}[a.status] }}</span></td>
+<td><a class="btn ghost sm" href="/guild/{{ guild.id }}/applications/{{ a.id }}">Read</a></td></tr>
+{% else %}<tr><td colspan="6" class="empty">No applications here.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

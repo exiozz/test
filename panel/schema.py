@@ -1,279 +1,279 @@
-"""Description des réglages affichés dans le panel (formulaires générés automatiquement)."""
+"""Description of the settings shown in the panel (auto-generated forms)."""
 from __future__ import annotations
 
 from bot.utils.helpers import fmt_duration, parse_duration, slug
 
 # types : bool, int, text, textarea, color, select, channel, voice, category, role, roles, channels, voices, lines, warns, tickettypes
 SECTIONS = [
-    {"group": "server", "id": "logs", "title": "Journaux", "icon": "file", "desc": "Où le bot écrit ce qui se passe sur le serveur.",
+    {"group": "server", "id": "logs", "title": "Logs", "icon": "file", "desc": "Where the bot writes what happens on the server.",
      "groups": [
-         {"title": "Salons", "fields": [
-             {"path": "logs.enabled", "label": "Activer les journaux", "type": "bool"},
-             {"path": "logs.channel", "label": "Salon des journaux", "type": "channel"},
-             {"path": "logs.mod_channel", "label": "Salon des sanctions (optionnel)", "type": "channel",
-              "help": "Sanctions, sécurité et tickets. Par défaut : le salon des journaux."}]},
-         {"title": "Événements suivis", "fields": [
-             {"path": "logs.messages", "label": "Messages supprimés / modifiés", "type": "bool"},
-             {"path": "logs.members", "label": "Arrivées, départs, pseudos", "type": "bool"},
-             {"path": "logs.voice", "label": "Activité vocale", "type": "bool"},
-             {"path": "logs.roles", "label": "Changements de rôles", "type": "bool"},
-             {"path": "logs.channels", "label": "Création / suppression de salons", "type": "bool"}]}]},
+         {"title": "Channels", "fields": [
+             {"path": "logs.enabled", "label": "Enable logs", "type": "bool"},
+             {"path": "logs.channel", "label": "Logs channel", "type": "channel"},
+             {"path": "logs.mod_channel", "label": "Sanctions channel (optional)", "type": "channel",
+              "help": "Sanctions, security and tickets. Defaults to the logs channel."}]},
+         {"title": "Tracked events", "fields": [
+             {"path": "logs.messages", "label": "Deleted / edited messages", "type": "bool"},
+             {"path": "logs.members", "label": "Joins, leaves, nicknames", "type": "bool"},
+             {"path": "logs.voice", "label": "Voice activity", "type": "bool"},
+             {"path": "logs.roles", "label": "Role changes", "type": "bool"},
+             {"path": "logs.channels", "label": "Channel creation / deletion", "type": "bool"}]}]},
 
-    {"group": "server", "id": "welcome", "title": "Bienvenue", "icon": "sparkles", "desc": "Message d'accueil moderne (composants Discord V2).",
-     "actions": [{"id": "welcome_test", "label": "Envoyer un aperçu dans le salon"}],
+    {"group": "server", "id": "welcome", "title": "Welcome", "icon": "sparkles", "desc": "Modern welcome message (Discord V2 components).",
+     "actions": [{"id": "welcome_test", "label": "Send a preview in the channel"}],
      "groups": [
-         {"title": "Message d'accueil", "fields": [
-             {"path": "welcome.enabled", "label": "Activer", "type": "bool"},
-             {"path": "welcome.channel", "label": "Salon", "type": "channel"},
-             {"path": "welcome.color", "label": "Couleur de la carte", "type": "color"},
-             {"path": "welcome.title", "label": "Titre", "type": "text", "help": "Variables : {user} {username} {server} {count}"},
-             {"path": "welcome.intro", "label": "Texte à côté de l'avatar", "type": "textarea"},
-             {"path": "welcome.body", "label": "Texte principal", "type": "textarea",
-              "help": "Écris #nom-du-salon pour mentionner un salon automatiquement."},
-             {"path": "welcome.footer", "label": "Petit texte du bas", "type": "text"},
-             {"path": "welcome.banner", "label": "Bannière", "type": "select",
-              "choices": [("default", "Bannière Os'Studio"), ("custom", "Image personnalisée (URL)"), ("none", "Aucune")]},
-             {"path": "welcome.banner_url", "label": "URL de l'image personnalisée", "type": "text"}]},
-         {"title": "Arrivée", "fields": [
-             {"path": "welcome.autoroles", "label": "Rôles donnés automatiquement", "type": "roles"},
-             {"path": "welcome.dm_enabled", "label": "Envoyer aussi un message privé", "type": "bool"},
-             {"path": "welcome.dm_text", "label": "Texte du message privé", "type": "textarea"}]},
-         {"title": "Départ", "fields": [
-             {"path": "welcome.leave_enabled", "label": "Annoncer les départs", "type": "bool"},
-             {"path": "welcome.leave_channel", "label": "Salon des départs", "type": "channel"},
-             {"path": "welcome.leave_text", "label": "Texte", "type": "text"}]}]},
+         {"title": "Welcome message", "fields": [
+             {"path": "welcome.enabled", "label": "Enable", "type": "bool"},
+             {"path": "welcome.channel", "label": "Channel", "type": "channel"},
+             {"path": "welcome.color", "label": "Card color", "type": "color"},
+             {"path": "welcome.title", "label": "Title", "type": "text", "help": "Variables: {user} {username} {server} {count}"},
+             {"path": "welcome.intro", "label": "Text next to the avatar", "type": "textarea"},
+             {"path": "welcome.body", "label": "Main text", "type": "textarea",
+              "help": "Write #channel-name to mention a channel automatically."},
+             {"path": "welcome.footer", "label": "Small footer text", "type": "text"},
+             {"path": "welcome.banner", "label": "Banner", "type": "select",
+              "choices": [("default", "Os'Studio banner"), ("custom", "Custom image (URL)"), ("none", "None")]},
+             {"path": "welcome.banner_url", "label": "Custom image URL", "type": "text"}]},
+         {"title": "On join", "fields": [
+             {"path": "welcome.autoroles", "label": "Roles given automatically", "type": "roles"},
+             {"path": "welcome.dm_enabled", "label": "Also send a direct message", "type": "bool"},
+             {"path": "welcome.dm_text", "label": "Direct message text", "type": "textarea"}]},
+         {"title": "On leave", "fields": [
+             {"path": "welcome.leave_enabled", "label": "Announce departures", "type": "bool"},
+             {"path": "welcome.leave_channel", "label": "Departures channel", "type": "channel"},
+             {"path": "welcome.leave_text", "label": "Text", "type": "text"}]}]},
 
-    {"group": "server", "id": "rules", "title": "Règlement", "icon": "book", "desc": "Écris le règlement et publie-le en un clic (avec bouton d'acceptation optionnel).",
-     "actions": [{"id": "rules_publish", "label": "Publier / mettre à jour le règlement"}],
+    {"group": "server", "id": "rules", "title": "Rules", "icon": "book", "desc": "Write the rules and post them in one click (with an optional accept button).",
+     "actions": [{"id": "rules_publish", "label": "Post / update the rules"}],
      "groups": [
          {"title": "Message", "fields": [
-             {"path": "rules.channel", "label": "Salon du règlement", "type": "channel"},
-             {"path": "rules.title", "label": "Titre", "type": "text"},
-             {"path": "rules.color", "label": "Couleur de la carte", "type": "color"},
-             {"path": "rules.body", "label": "Règles", "type": "textarea", "rows": 18,
-              "help": "Mets `---` seul sur une ligne pour séparer deux articles. Mise en forme Discord : **gras**, *italique*, > citation, liens [texte](url)."},
-             {"path": "rules.image_url", "label": "Image / bannière (URL, optionnel)", "type": "text"},
-             {"path": "rules.footer", "label": "Petit texte du bas", "type": "text"}]},
-         {"title": "Bouton d'acceptation", "fields": [
-             {"path": "rules.accept_enabled", "label": "Afficher un bouton « J'accepte »", "type": "bool"},
-             {"path": "rules.accept_label", "label": "Texte du bouton", "type": "text"},
-             {"path": "rules.accept_role", "label": "Rôle donné à l'acceptation", "type": "role",
-              "help": "Idéal pour débloquer le reste du serveur."},
-             {"path": "rules.remove_role", "label": "Rôle retiré à l'acceptation (optionnel)", "type": "role"}]}]},
+             {"path": "rules.channel", "label": "Rules channel", "type": "channel"},
+             {"path": "rules.title", "label": "Title", "type": "text"},
+             {"path": "rules.color", "label": "Card color", "type": "color"},
+             {"path": "rules.body", "label": "Rules", "type": "textarea", "rows": 18,
+              "help": "Put `---` alone on a line to separate two articles. Discord formatting: **bold**, *italic*, > quote, links [text](url)."},
+             {"path": "rules.image_url", "label": "Image / banner (URL, optional)", "type": "text"},
+             {"path": "rules.footer", "label": "Small footer text", "type": "text"}]},
+         {"title": "Accept button", "fields": [
+             {"path": "rules.accept_enabled", "label": "Show an \"I accept\" button", "type": "bool"},
+             {"path": "rules.accept_label", "label": "Button text", "type": "text"},
+             {"path": "rules.accept_role", "label": "Role given on acceptance", "type": "role",
+              "help": "Ideal to unlock the rest of the server."},
+             {"path": "rules.remove_role", "label": "Role removed on acceptance (optional)", "type": "role"}]}]},
 
-    {"group": "server", "id": "moderation", "title": "Modération", "icon": "gavel", "desc": "Avertissements et sanctions automatiques.",
-     "groups": [{"title": "Réglages", "fields": [
-         {"path": "moderation.dm_users", "label": "Prévenir le membre sanctionné en message privé", "type": "bool"},
-         {"path": "moderation.warn_actions", "label": "Sanctions automatiques selon les warns", "type": "warns",
-          "help": "Une règle par ligne : `nombre_de_warns action durée`. Ex : `3 timeout 1h`, `5 kick`, `7 ban`."}]},
-         {"title": "Appels de sanction", "fields": [
-             {"path": "appeals.enabled", "label": "Autoriser les appels", "type": "bool",
-              "help": "Le membre sanctionné reçoit un bouton « Faire appel » dans son message privé."},
-             {"path": "appeals.channel", "label": "Salon où l'équipe voit les appels", "type": "channel"},
-             {"path": "appeals.ping_role", "label": "Rôle à prévenir", "type": "role"},
-             {"path": "appeals.cooldown_days", "label": "Délai avant un nouvel appel après un refus (jours)", "type": "int", "min": 0, "max": 365}]}]},
+    {"group": "server", "id": "moderation", "title": "Moderation", "icon": "gavel", "desc": "Warnings and automatic sanctions.",
+     "groups": [{"title": "Settings", "fields": [
+         {"path": "moderation.dm_users", "label": "Notify the sanctioned member by direct message", "type": "bool"},
+         {"path": "moderation.warn_actions", "label": "Automatic sanctions based on warns", "type": "warns",
+          "help": "One rule per line: `number_of_warns action duration`. E.g. `3 timeout 1h`, `5 kick`, `7 ban`."}]},
+         {"title": "Sanction appeals", "fields": [
+             {"path": "appeals.enabled", "label": "Allow appeals", "type": "bool",
+              "help": "The sanctioned member receives an \"Appeal\" button in their direct message."},
+             {"path": "appeals.channel", "label": "Channel where the team sees appeals", "type": "channel"},
+             {"path": "appeals.ping_role", "label": "Role to notify", "type": "role"},
+             {"path": "appeals.cooldown_days", "label": "Delay before a new appeal after a refusal (days)", "type": "int", "min": 0, "max": 365}]}]},
 
-    {"group": "server", "id": "security", "title": "Sécurité", "icon": "shield", "desc": "AutoMod, anti-raid, anti-nuke et vérification.",
+    {"group": "server", "id": "security", "title": "Security", "icon": "shield", "desc": "AutoMod, anti-raid, anti-nuke and verification.",
      "groups": [
-         {"title": "Général", "fields": [
-             {"path": "security.whitelist_roles", "label": "Rôles ignorés par la sécurité", "type": "roles"},
-             {"path": "security.ignored_channels", "label": "Salons ignorés", "type": "channels"},
-             {"path": "security.punish_action", "label": "Sanction des infractions graves", "type": "select",
-              "choices": [("timeout", "Timeout"), ("kick", "Expulsion"), ("ban", "Bannissement")]},
-             {"path": "security.punish_minutes", "label": "Durée du timeout (minutes)", "type": "int", "min": 1, "max": 40320}]},
+         {"title": "General", "fields": [
+             {"path": "security.whitelist_roles", "label": "Roles ignored by security", "type": "roles"},
+             {"path": "security.ignored_channels", "label": "Ignored channels", "type": "channels"},
+             {"path": "security.punish_action", "label": "Sanction for serious violations", "type": "select",
+              "choices": [("timeout", "Timeout"), ("kick", "Kick"), ("ban", "Ban")]},
+             {"path": "security.punish_minutes", "label": "Timeout duration (minutes)", "type": "int", "min": 1, "max": 40320}]},
          {"title": "Anti-spam", "fields": [
-             {"path": "security.antispam.enabled", "label": "Activer", "type": "bool"},
-             {"path": "security.antispam.messages", "label": "Messages max", "type": "int", "min": 2, "max": 30},
-             {"path": "security.antispam.seconds", "label": "…en combien de secondes", "type": "int", "min": 1, "max": 60},
-             {"path": "security.antispam.duplicates", "label": "Messages identiques max", "type": "int", "min": 2, "max": 20}]},
-         {"title": "Contenu des messages", "fields": [
-             {"path": "security.antiinvite.enabled", "label": "Bloquer les invitations Discord", "type": "bool"},
-             {"path": "security.antilink.enabled", "label": "Bloquer les liens (hors liste)", "type": "bool"},
-             {"path": "security.antilink.allowed_domains", "label": "Domaines autorisés", "type": "lines", "help": "Un par ligne."},
-             {"path": "security.badwords.enabled", "label": "Filtrer les mots interdits", "type": "bool"},
-             {"path": "security.badwords.words", "label": "Mots interdits", "type": "lines", "help": "Un par ligne."},
-             {"path": "security.mentions.enabled", "label": "Limiter les mentions de masse", "type": "bool"},
-             {"path": "security.mentions.max", "label": "Mentions max par message", "type": "int", "min": 2, "max": 50}]},
+             {"path": "security.antispam.enabled", "label": "Enable", "type": "bool"},
+             {"path": "security.antispam.messages", "label": "Max messages", "type": "int", "min": 2, "max": 30},
+             {"path": "security.antispam.seconds", "label": "…within how many seconds", "type": "int", "min": 1, "max": 60},
+             {"path": "security.antispam.duplicates", "label": "Max identical messages", "type": "int", "min": 2, "max": 20}]},
+         {"title": "Message content", "fields": [
+             {"path": "security.antiinvite.enabled", "label": "Block Discord invites", "type": "bool"},
+             {"path": "security.antilink.enabled", "label": "Block links (except allowed list)", "type": "bool"},
+             {"path": "security.antilink.allowed_domains", "label": "Allowed domains", "type": "lines", "help": "One per line."},
+             {"path": "security.badwords.enabled", "label": "Filter banned words", "type": "bool"},
+             {"path": "security.badwords.words", "label": "Banned words", "type": "lines", "help": "One per line."},
+             {"path": "security.mentions.enabled", "label": "Limit mass mentions", "type": "bool"},
+             {"path": "security.mentions.max", "label": "Max mentions per message", "type": "int", "min": 2, "max": 50}]},
          {"title": "Anti-raid", "fields": [
-             {"path": "security.antiraid.enabled", "label": "Activer", "type": "bool"},
-             {"path": "security.antiraid.joins", "label": "Arrivées déclenchant l'alerte", "type": "int", "min": 3, "max": 100},
-             {"path": "security.antiraid.seconds", "label": "…en combien de secondes", "type": "int", "min": 2, "max": 120},
-             {"path": "security.antiraid.lockdown_minutes", "label": "Durée du mode raid (minutes)", "type": "int", "min": 1, "max": 720},
-             {"path": "security.antiraid.alert_role", "label": "Rôle à prévenir", "type": "role"},
-             {"path": "security.account_age.enabled", "label": "Refuser les comptes trop récents", "type": "bool"},
-             {"path": "security.account_age.min_days", "label": "Âge minimum du compte (jours)", "type": "int", "min": 1, "max": 365}]},
+             {"path": "security.antiraid.enabled", "label": "Enable", "type": "bool"},
+             {"path": "security.antiraid.joins", "label": "Joins that trigger the alert", "type": "int", "min": 3, "max": 100},
+             {"path": "security.antiraid.seconds", "label": "…within how many seconds", "type": "int", "min": 2, "max": 120},
+             {"path": "security.antiraid.lockdown_minutes", "label": "Raid mode duration (minutes)", "type": "int", "min": 1, "max": 720},
+             {"path": "security.antiraid.alert_role", "label": "Role to notify", "type": "role"},
+             {"path": "security.account_age.enabled", "label": "Reject accounts that are too new", "type": "bool"},
+             {"path": "security.account_age.min_days", "label": "Minimum account age (days)", "type": "int", "min": 1, "max": 365}]},
          {"title": "Anti-nuke", "fields": [
-             {"path": "security.antinuke.enabled", "label": "Activer", "type": "bool",
-              "help": "Retire les rôles dangereux de quiconque supprime/bannit en masse."},
-             {"path": "security.antinuke.threshold", "label": "Actions déclenchant la protection", "type": "int", "min": 2, "max": 20},
-             {"path": "security.antinuke.seconds", "label": "…en combien de secondes", "type": "int", "min": 5, "max": 300}]},
-         {"title": "Anti-arnaque", "fields": [
-             {"path": "security.antiscam.enabled", "label": "Activer", "type": "bool",
-              "help": "Détecte les faux cadeaux (MrBeast, Nitro, Robux…), les faux sites et les images d'arnaque apprises."},
-             {"path": "security.antiscam.action", "label": "Sanction du membre", "type": "select",
-              "choices": [("none", "Seulement supprimer le message"), ("timeout", "Timeout"), ("kick", "Expulsion"), ("ban", "Bannissement")]},
-             {"path": "security.antiscam.minutes", "label": "Durée du timeout (minutes)", "type": "int", "min": 1, "max": 40320},
-             {"path": "security.antiscam.purge", "label": "Effacer aussi ses autres messages récents", "type": "bool"},
-             {"path": "security.antiscam.keywords", "label": "Analyser le texte (cadeaux gratuits, faux Nitro…)", "type": "bool"},
-             {"path": "security.antiscam.lookalikes", "label": "Repérer les faux sites (discorcl.com, roblox.com.ro…)", "type": "bool"},
-             {"path": "security.antiscam.images", "label": "Reconnaître les images d'arnaque apprises", "type": "bool",
-              "help": "Apprends une image avec clic droit sur le message → Applications → « Ajouter aux images arnaques »."},
-             {"path": "security.antiscam.distance", "label": "Tolérance de ressemblance des images (0 à 40)", "type": "int", "min": 0, "max": 40,
-              "help": "16 par défaut. Plus c'est haut, plus il détecte de copies modifiées (mais plus de faux positifs)."},
-             {"path": "security.antiscam.extra_domains", "label": "Domaines à toujours bloquer", "type": "lines", "help": "Un par ligne (ex : free-robux.xyz)."},
-             {"path": "security.antiscam.extra_words", "label": "Mots / phrases à toujours bloquer", "type": "lines", "help": "Un par ligne."}]},
-         {"title": "Vérification", "fields": [
-             {"path": "security.verification.enabled", "label": "Activer", "type": "bool", "help": "Publie le panneau avec `/verification` sur Discord."},
-             {"path": "security.verification.role", "label": "Rôle donné après vérification", "type": "role"},
-             {"path": "security.verification.remove_role", "label": "Rôle retiré après vérification", "type": "role"},
-             {"path": "security.verification.captcha", "label": "Demander un code anti-robot", "type": "bool"}]}]},
+             {"path": "security.antinuke.enabled", "label": "Enable", "type": "bool",
+              "help": "Removes dangerous roles from anyone who mass-deletes / mass-bans."},
+             {"path": "security.antinuke.threshold", "label": "Actions that trigger the protection", "type": "int", "min": 2, "max": 20},
+             {"path": "security.antinuke.seconds", "label": "…within how many seconds", "type": "int", "min": 5, "max": 300}]},
+         {"title": "Anti-scam", "fields": [
+             {"path": "security.antiscam.enabled", "label": "Enable", "type": "bool",
+              "help": "Detects fake giveaways (MrBeast, Nitro, Robux…), fake websites and learned scam images."},
+             {"path": "security.antiscam.action", "label": "Sanction for the member", "type": "select",
+              "choices": [("none", "Only delete the message"), ("timeout", "Timeout"), ("kick", "Kick"), ("ban", "Ban")]},
+             {"path": "security.antiscam.minutes", "label": "Timeout duration (minutes)", "type": "int", "min": 1, "max": 40320},
+             {"path": "security.antiscam.purge", "label": "Also delete their other recent messages", "type": "bool"},
+             {"path": "security.antiscam.keywords", "label": "Analyze text (free gifts, fake Nitro…)", "type": "bool"},
+             {"path": "security.antiscam.lookalikes", "label": "Spot fake websites (discorcl.com, roblox.com.ro…)", "type": "bool"},
+             {"path": "security.antiscam.images", "label": "Recognize learned scam images", "type": "bool",
+              "help": "Teach an image with right click on the message → Apps → \"Add to scam images\"."},
+             {"path": "security.antiscam.distance", "label": "Image similarity tolerance (0 to 40)", "type": "int", "min": 0, "max": 40,
+              "help": "16 by default. The higher it is, the more edited copies are caught (but also more false positives)."},
+             {"path": "security.antiscam.extra_domains", "label": "Domains to always block", "type": "lines", "help": "One per line (e.g. free-robux.xyz)."},
+             {"path": "security.antiscam.extra_words", "label": "Words / phrases to always block", "type": "lines", "help": "One per line."}]},
+         {"title": "Verification", "fields": [
+             {"path": "security.verification.enabled", "label": "Enable", "type": "bool", "help": "Post the panel with `/verification` on Discord."},
+             {"path": "security.verification.role", "label": "Role given after verification", "type": "role"},
+             {"path": "security.verification.remove_role", "label": "Role removed after verification", "type": "role"},
+             {"path": "security.verification.captcha", "label": "Ask for an anti-robot code", "type": "bool"}]}]},
 
-    {"group": "server", "id": "tickets", "title": "Tickets", "icon": "ticket", "desc": "Tickets en deux phases avec questions et transcriptions.",
-     "actions": [{"id": "ticket_panel", "label": "Publier le panneau dans le salon choisi"}],
+    {"group": "server", "id": "tickets", "title": "Tickets", "icon": "ticket", "desc": "Two-phase tickets with questions and transcripts.",
+     "actions": [{"id": "ticket_panel", "label": "Post the panel in the chosen channel"}],
      "groups": [
-         {"title": "Fonctionnement", "fields": [
-             {"path": "tickets.enabled", "label": "Activer les tickets", "type": "bool"},
-             {"path": "tickets.panel_channel", "label": "Salon du panneau", "type": "channel"},
-             {"path": "tickets.pre_category", "label": "Catégorie des pré-tickets", "type": "category"},
-             {"path": "tickets.category", "label": "Catégorie des tickets", "type": "category"},
-             {"path": "tickets.staff_roles", "label": "Rôles de l'équipe", "type": "roles"},
-             {"path": "tickets.transcript_channel", "label": "Salon des transcriptions", "type": "channel"},
-             {"path": "tickets.max_open", "label": "Tickets ouverts max par membre", "type": "int", "min": 1, "max": 10},
-             {"path": "tickets.pre_timeout", "label": "Expiration d'un pré-ticket (minutes)", "type": "int", "min": 2, "max": 240},
-             {"path": "tickets.dm_transcript", "label": "Envoyer la transcription au membre en MP", "type": "bool"}]},
-         {"title": "Panneau", "fields": [
-             {"path": "tickets.panel_title", "label": "Titre", "type": "text"},
-             {"path": "tickets.panel_text", "label": "Texte", "type": "textarea"}]},
-         {"title": "Types de tickets et questions", "fields": [
+         {"title": "How it works", "fields": [
+             {"path": "tickets.enabled", "label": "Enable tickets", "type": "bool"},
+             {"path": "tickets.panel_channel", "label": "Panel channel", "type": "channel"},
+             {"path": "tickets.pre_category", "label": "Pre-ticket category", "type": "category"},
+             {"path": "tickets.category", "label": "Ticket category", "type": "category"},
+             {"path": "tickets.staff_roles", "label": "Team roles", "type": "roles"},
+             {"path": "tickets.transcript_channel", "label": "Transcripts channel", "type": "channel"},
+             {"path": "tickets.max_open", "label": "Max open tickets per member", "type": "int", "min": 1, "max": 10},
+             {"path": "tickets.pre_timeout", "label": "Pre-ticket expiry (minutes)", "type": "int", "min": 2, "max": 240},
+             {"path": "tickets.dm_transcript", "label": "Send the transcript to the member by DM", "type": "bool"}]},
+         {"title": "Panel", "fields": [
+             {"path": "tickets.panel_title", "label": "Title", "type": "text"},
+             {"path": "tickets.panel_text", "label": "Text", "type": "textarea"}]},
+         {"title": "Ticket types and questions", "fields": [
              {"path": "tickets.types", "label": "Types", "type": "tickettypes",
-              "help": "Un bloc par type, séparés par une ligne `---`. 1re ligne : `emoji | Nom`. Puis une question par ligne (posées une par une)."}]}]},
+              "help": "One block per type, separated by a `---` line. 1st line: `emoji | Name`. Then one question per line (asked one by one)."}]}]},
 
-    {"group": "server", "id": "voice", "title": "Vocaux temporaires", "icon": "volume", "desc": "« Join to create » : un salon vocal par membre.",
-     "groups": [{"title": "Réglages", "fields": [
-         {"path": "voice.enabled", "label": "Activer", "type": "bool"},
-         {"path": "voice.creators", "label": "Salons « Join to create »", "type": "voices"},
-         {"path": "voice.category", "label": "Catégorie des vocaux créés", "type": "category"},
-         {"path": "voice.name_template", "label": "Nom des salons", "type": "text", "help": "Variables : {username} {server}"},
-         {"path": "voice.user_limit", "label": "Limite de places par défaut (0 = illimité)", "type": "int", "min": 0, "max": 99}]}]},
+    {"group": "server", "id": "voice", "title": "Temporary voice", "icon": "volume", "desc": "\"Join to create\": one voice channel per member.",
+     "groups": [{"title": "Settings", "fields": [
+         {"path": "voice.enabled", "label": "Enable", "type": "bool"},
+         {"path": "voice.creators", "label": "\"Join to create\" channels", "type": "voices"},
+         {"path": "voice.category", "label": "Category of created channels", "type": "category"},
+         {"path": "voice.name_template", "label": "Channel names", "type": "text", "help": "Variables: {username} {server}"},
+         {"path": "voice.user_limit", "label": "Default user limit (0 = unlimited)", "type": "int", "min": 0, "max": 99}]}]},
 
-    {"group": "server", "id": "stats", "title": "Statistiques", "icon": "chart", "desc": "Compteurs affichés dans le nom de salons vocaux.",
-     "actions": [{"id": "stats_build", "label": "Créer / mettre à jour les salons"}],
-     "groups": [{"title": "Compteurs", "fields": [
-         {"path": "stats.enabled", "label": "Activer", "type": "bool"}] + [
-         f for k, lbl in (("members", "Membres"), ("humans", "Humains"), ("bots", "Bots"), ("boosts", "Boosts"),
-                          ("channels", "Salons"), ("tickets", "Tickets ouverts"), ("players", "Joueurs en jeu (Roblox)"))
-         for f in ({"path": f"stats.items.{k}.enabled", "label": f"{lbl} — afficher", "type": "bool"},
-                   {"path": f"stats.items.{k}.name", "label": f"{lbl} — texte", "type": "text", "help": "{n} = la valeur"})]}]},
+    {"group": "server", "id": "stats", "title": "Statistics", "icon": "chart", "desc": "Counters shown in voice channel names.",
+     "actions": [{"id": "stats_build", "label": "Create / update the channels"}],
+     "groups": [{"title": "Counters", "fields": [
+         {"path": "stats.enabled", "label": "Enable", "type": "bool"}] + [
+         f for k, lbl in (("members", "Members"), ("humans", "Humans"), ("bots", "Bots"), ("boosts", "Boosts"),
+                          ("channels", "Channels"), ("tickets", "Open tickets"), ("players", "Players in game (Roblox)"))
+         for f in ({"path": f"stats.items.{k}.enabled", "label": f"{lbl} — show", "type": "bool"},
+                   {"path": f"stats.items.{k}.name", "label": f"{lbl} — text", "type": "text", "help": "{n} = the value"})]}]},
 
-    {"group": "community", "id": "roblox", "title": "Jeux Roblox", "icon": "gamepad",
-     "desc": "Stats de tes jeux en direct : joueurs, likes, visites, détection des mises à jour.",
-     "actions": [{"id": "roblox_refresh", "label": "Publier / actualiser la carte maintenant"}],
+    {"group": "community", "id": "roblox", "title": "Roblox games", "icon": "gamepad",
+     "desc": "Live stats of your games: players, likes, visits, update detection.",
+     "actions": [{"id": "roblox_refresh", "label": "Post / refresh the board now"}],
      "groups": [
-         {"title": "Jeux suivis", "fields": [
-             {"path": "roblox.games", "label": "Jeux (5 maximum)", "type": "lines", "rows": 5,
-              "help": "Un lien par ligne, ex : https://www.roblox.com/games/1234567890/Mon-Jeu — l'ID du lieu ou de l'univers marche aussi."}]},
-         {"title": "Carte en direct", "fields": [
-             {"path": "roblox.enabled", "label": "Afficher la carte des jeux", "type": "bool"},
-             {"path": "roblox.channel", "label": "Salon de la carte", "type": "channel"},
-             {"path": "roblox.interval", "label": "Fréquence de mise à jour (minutes)", "type": "int", "min": 2, "max": 120},
-             {"path": "roblox.color", "label": "Couleur", "type": "color"},
-             {"path": "roblox.button_label", "label": "Texte du bouton", "type": "text"}]},
-         {"title": "Mises à jour du jeu", "fields": [
-             {"path": "roblox.alert_updates", "label": "Prévenir quand un jeu est mis à jour", "type": "bool"},
-             {"path": "roblox.alert_channel", "label": "Salon des alertes", "type": "channel"},
-             {"path": "roblox.alert_role", "label": "Rôle à mentionner", "type": "role"},
-             {"path": "roblox.auto_draft", "label": "Créer un brouillon de devlog automatiquement", "type": "bool",
-              "help": "Tu n'as plus qu'à compléter les notes de mise à jour dans « Devlogs »."}]}]},
+         {"title": "Followed games", "fields": [
+             {"path": "roblox.games", "label": "Games (5 maximum)", "type": "lines", "rows": 5,
+              "help": "One link per line, e.g. https://www.roblox.com/games/1234567890/My-Game — the place or universe ID works too."}]},
+         {"title": "Live board", "fields": [
+             {"path": "roblox.enabled", "label": "Show the games board", "type": "bool"},
+             {"path": "roblox.channel", "label": "Board channel", "type": "channel"},
+             {"path": "roblox.interval", "label": "Update frequency (minutes)", "type": "int", "min": 2, "max": 120},
+             {"path": "roblox.color", "label": "Color", "type": "color"},
+             {"path": "roblox.button_label", "label": "Button text", "type": "text"}]},
+         {"title": "Game updates", "fields": [
+             {"path": "roblox.alert_updates", "label": "Notify when a game is updated", "type": "bool"},
+             {"path": "roblox.alert_channel", "label": "Alerts channel", "type": "channel"},
+             {"path": "roblox.alert_role", "label": "Role to mention", "type": "role"},
+             {"path": "roblox.auto_draft", "label": "Create a devlog draft automatically", "type": "bool",
+              "help": "You only have to fill in the update notes in \"Devlogs\"."}]}]},
 
-    {"group": "community", "id": "devlog", "title": "Réglages devlog", "icon": "pen",
-     "desc": "Valeurs par défaut des devlogs. L'éditeur est dans le menu « Devlogs ».",
-     "groups": [{"title": "Publication", "fields": [
-         {"path": "devlog.channel", "label": "Salon des devlogs", "type": "channel"},
-         {"path": "devlog.ping_role", "label": "Rôle mentionné par défaut", "type": "role"},
-         {"path": "devlog.default_game", "label": "Jeu par défaut", "type": "text"},
-         {"path": "devlog.color", "label": "Couleur de la carte", "type": "color"},
-         {"path": "devlog.footer", "label": "Petit texte du bas", "type": "text"},
-         {"path": "devlog.show_author", "label": "Afficher l'auteur", "type": "bool"},
-         {"path": "devlog.thread", "label": "Créer un fil de discussion sous chaque devlog", "type": "bool"}]}]},
+    {"group": "community", "id": "devlog", "title": "Devlog settings", "icon": "pen",
+     "desc": "Default values for devlogs. The editor is in the \"Devlogs\" menu.",
+     "groups": [{"title": "Publishing", "fields": [
+         {"path": "devlog.channel", "label": "Devlog channel", "type": "channel"},
+         {"path": "devlog.ping_role", "label": "Role mentioned by default", "type": "role"},
+         {"path": "devlog.default_game", "label": "Default game", "type": "text"},
+         {"path": "devlog.color", "label": "Card color", "type": "color"},
+         {"path": "devlog.footer", "label": "Small footer text", "type": "text"},
+         {"path": "devlog.show_author", "label": "Show the author", "type": "bool"},
+         {"path": "devlog.thread", "label": "Create a thread under each devlog", "type": "bool"}]}]},
 
-    {"group": "community", "id": "levels", "title": "Niveaux & XP", "icon": "trophy",
-     "desc": "XP gagnée en discutant et en vocal, récompenses de rôles, classement.",
+    {"group": "community", "id": "levels", "title": "Levels & XP", "icon": "trophy",
+     "desc": "XP earned by chatting and in voice, role rewards, leaderboard.",
      "groups": [
-         {"title": "Gain d'XP", "fields": [
-             {"path": "levels.enabled", "label": "Activer les niveaux", "type": "bool"},
-             {"path": "levels.min_xp", "label": "XP minimum par message", "type": "int", "min": 0, "max": 500},
-             {"path": "levels.max_xp", "label": "XP maximum par message", "type": "int", "min": 1, "max": 500},
-             {"path": "levels.cooldown", "label": "Délai entre deux gains (secondes)", "type": "int", "min": 0, "max": 600},
-             {"path": "levels.voice_enabled", "label": "Donner de l'XP en vocal", "type": "bool",
-              "help": "Seulement si au moins 2 personnes sont dans le salon et ne sont pas en sourdine."},
-             {"path": "levels.voice_xp", "label": "XP par minute en vocal", "type": "int", "min": 0, "max": 200},
-             {"path": "levels.ignored_channels", "label": "Salons sans XP", "type": "channels"},
-             {"path": "levels.ignored_roles", "label": "Rôles sans XP", "type": "roles"},
-             {"path": "levels.boost_roles", "label": "Rôles avec bonus d'XP (boosters, VIP…)", "type": "roles"},
-             {"path": "levels.boost_percent", "label": "Bonus d'XP (%)", "type": "int", "min": 0, "max": 500}]},
-         {"title": "Annonce de niveau", "fields": [
-             {"path": "levels.announce", "label": "Où annoncer", "type": "select",
-              "choices": [("same", "Dans le salon du message"), ("channel", "Dans un salon dédié"), ("dm", "En message privé"), ("off", "Nulle part")]},
-             {"path": "levels.channel", "label": "Salon dédié", "type": "channel"},
-             {"path": "levels.message", "label": "Message", "type": "text", "help": "Variables : {user} {username} {level} {xp}"}]},
-         {"title": "Récompenses de rôles", "fields": [
-             {"path": "levels.rewards", "label": "Rôle offert à chaque palier", "type": "rewards",
-              "help": "Le bot doit avoir un rôle plus haut que ces rôles dans la liste."},
-             {"path": "levels.stack_rewards", "label": "Garder aussi les anciens rôles de palier", "type": "bool"}]}]},
+         {"title": "XP gain", "fields": [
+             {"path": "levels.enabled", "label": "Enable levels", "type": "bool"},
+             {"path": "levels.min_xp", "label": "Minimum XP per message", "type": "int", "min": 0, "max": 500},
+             {"path": "levels.max_xp", "label": "Maximum XP per message", "type": "int", "min": 1, "max": 500},
+             {"path": "levels.cooldown", "label": "Delay between two gains (seconds)", "type": "int", "min": 0, "max": 600},
+             {"path": "levels.voice_enabled", "label": "Give XP in voice", "type": "bool",
+              "help": "Only if at least 2 people are in the channel and not muted."},
+             {"path": "levels.voice_xp", "label": "XP per minute in voice", "type": "int", "min": 0, "max": 200},
+             {"path": "levels.ignored_channels", "label": "Channels without XP", "type": "channels"},
+             {"path": "levels.ignored_roles", "label": "Roles without XP", "type": "roles"},
+             {"path": "levels.boost_roles", "label": "Roles with XP bonus (boosters, VIP…)", "type": "roles"},
+             {"path": "levels.boost_percent", "label": "XP bonus (%)", "type": "int", "min": 0, "max": 500}]},
+         {"title": "Level-up announcement", "fields": [
+             {"path": "levels.announce", "label": "Where to announce", "type": "select",
+              "choices": [("same", "In the message's channel"), ("channel", "In a dedicated channel"), ("dm", "By direct message"), ("off", "Nowhere")]},
+             {"path": "levels.channel", "label": "Dedicated channel", "type": "channel"},
+             {"path": "levels.message", "label": "Message", "type": "text", "help": "Variables: {user} {username} {level} {xp}"}]},
+         {"title": "Role rewards", "fields": [
+             {"path": "levels.rewards", "label": "Role given at each milestone", "type": "rewards",
+              "help": "The bot must have a role higher than these roles in the list."},
+             {"path": "levels.stack_rewards", "label": "Also keep previous milestone roles", "type": "bool"}]}]},
 
     {"group": "community", "id": "starboard", "title": "Starboard", "icon": "star",
-     "desc": "Les meilleurs messages sont mis en avant dans un salon dédié.",
-     "groups": [{"title": "Réglages", "fields": [
-         {"path": "starboard.enabled", "label": "Activer", "type": "bool"},
-         {"path": "starboard.channel", "label": "Salon du starboard", "type": "channel"},
-         {"path": "starboard.emoji", "label": "Émoji", "type": "text", "help": "⭐ par défaut. Un émoji Unicode (pas un émoji personnalisé)."},
-         {"path": "starboard.threshold", "label": "Réactions nécessaires", "type": "int", "min": 1, "max": 50},
-         {"path": "starboard.self_star", "label": "Compter la réaction de l'auteur", "type": "bool"},
-         {"path": "starboard.ignore_nsfw", "label": "Ignorer les salons NSFW", "type": "bool"},
-         {"path": "starboard.ignored_channels", "label": "Salons ignorés", "type": "channels"},
-         {"path": "starboard.color", "label": "Couleur", "type": "color"}]}]},
+     "desc": "The best messages are highlighted in a dedicated channel.",
+     "groups": [{"title": "Settings", "fields": [
+         {"path": "starboard.enabled", "label": "Enable", "type": "bool"},
+         {"path": "starboard.channel", "label": "Starboard channel", "type": "channel"},
+         {"path": "starboard.emoji", "label": "Emoji", "type": "text", "help": "⭐ by default. A Unicode emoji (not a custom emoji)."},
+         {"path": "starboard.threshold", "label": "Reactions needed", "type": "int", "min": 1, "max": 50},
+         {"path": "starboard.self_star", "label": "Count the author's reaction", "type": "bool"},
+         {"path": "starboard.ignore_nsfw", "label": "Ignore NSFW channels", "type": "bool"},
+         {"path": "starboard.ignored_channels", "label": "Ignored channels", "type": "channels"},
+         {"path": "starboard.color", "label": "Color", "type": "color"}]}]},
 
-    {"group": "community", "id": "socials", "title": "Réseaux sociaux", "icon": "bell",
-     "desc": "Annonces YouTube, Twitch et TikTok. Les chaînes se gèrent dans le menu « Réseaux ».",
-     "groups": [{"title": "Réglages", "fields": [
-         {"path": "socials.enabled", "label": "Activer les notifications", "type": "bool"},
-         {"path": "socials.interval", "label": "Fréquence de vérification (minutes)", "type": "int", "min": 3, "max": 120}]}]},
+    {"group": "community", "id": "socials", "title": "Social networks", "icon": "bell",
+     "desc": "YouTube, Twitch and TikTok announcements. Channels are managed in the \"Followed channels\" menu.",
+     "groups": [{"title": "Settings", "fields": [
+         {"path": "socials.enabled", "label": "Enable notifications", "type": "bool"},
+         {"path": "socials.interval", "label": "Check frequency (minutes)", "type": "int", "min": 3, "max": 120}]}]},
 
-    {"group": "team", "id": "applications", "title": "Candidatures", "icon": "clipboard",
-     "desc": "Staff, testeurs, content creators : questions en privé puis validation par l'équipe.",
-     "actions": [{"id": "applications_panel", "label": "Publier le panneau dans le salon choisi"}],
+    {"group": "team", "id": "applications", "title": "Applications", "icon": "clipboard",
+     "desc": "Staff, testers, content creators: private questions, then review by the team.",
+     "actions": [{"id": "applications_panel", "label": "Post the panel in the chosen channel"}],
      "groups": [
-         {"title": "Fonctionnement", "fields": [
-             {"path": "applications.enabled", "label": "Activer", "type": "bool"},
-             {"path": "applications.panel_channel", "label": "Salon du panneau", "type": "channel"},
-             {"path": "applications.review_channel", "label": "Salon où l'équipe lit les candidatures", "type": "channel"},
-             {"path": "applications.category", "label": "Catégorie des salons de candidature", "type": "category"},
-             {"path": "applications.reviewer_roles", "label": "Rôles qui peuvent accepter / refuser", "type": "roles"},
-             {"path": "applications.cooldown_days", "label": "Délai avant de repostuler après un refus (jours)", "type": "int", "min": 0, "max": 365},
-             {"path": "applications.timeout", "label": "Expiration d'une candidature non terminée (minutes)", "type": "int", "min": 5, "max": 720},
-             {"path": "applications.dm_result", "label": "Prévenir le candidat en message privé", "type": "bool"}]},
-         {"title": "Panneau", "fields": [
-             {"path": "applications.panel_title", "label": "Titre", "type": "text"},
-             {"path": "applications.panel_text", "label": "Texte", "type": "textarea"}]},
-         {"title": "Postes et questions", "fields": [
-             {"path": "applications.types", "label": "Postes", "type": "apptypes",
-              "help": "Un bloc par poste, séparés par une ligne `---`. 1re ligne : `emoji | Nom | Rôle donné si accepté | ouvert ou fermé` "
-                      "(rôle et statut facultatifs). Puis une question par ligne."}]}]},
+         {"title": "How it works", "fields": [
+             {"path": "applications.enabled", "label": "Enable", "type": "bool"},
+             {"path": "applications.panel_channel", "label": "Panel channel", "type": "channel"},
+             {"path": "applications.review_channel", "label": "Channel where the team reads applications", "type": "channel"},
+             {"path": "applications.category", "label": "Category of application channels", "type": "category"},
+             {"path": "applications.reviewer_roles", "label": "Roles that can accept / refuse", "type": "roles"},
+             {"path": "applications.cooldown_days", "label": "Delay before re-applying after a refusal (days)", "type": "int", "min": 0, "max": 365},
+             {"path": "applications.timeout", "label": "Expiry of an unfinished application (minutes)", "type": "int", "min": 5, "max": 720},
+             {"path": "applications.dm_result", "label": "Notify the applicant by direct message", "type": "bool"}]},
+         {"title": "Panel", "fields": [
+             {"path": "applications.panel_title", "label": "Title", "type": "text"},
+             {"path": "applications.panel_text", "label": "Text", "type": "textarea"}]},
+         {"title": "Positions and questions", "fields": [
+             {"path": "applications.types", "label": "Positions", "type": "apptypes",
+              "help": "One block per position, separated by a `---` line. 1st line: `emoji | Name | Role given if accepted | open or closed` "
+                      "(role and status optional). Then one question per line."}]}]},
 
-    {"group": "team", "id": "invites", "title": "Invitations", "icon": "userplus",
-     "desc": "Qui a invité qui, classement des recruteurs, détection des faux comptes. Nécessite la permission « Gérer le serveur ».",
-     "groups": [{"title": "Réglages", "fields": [
-         {"path": "invites.enabled", "label": "Activer le suivi", "type": "bool"},
-         {"path": "invites.log", "label": "Écrire dans les journaux à chaque arrivée", "type": "bool"},
-         {"path": "invites.fake_days", "label": "Compte « récent » (jours)", "type": "int", "min": 1, "max": 90,
-          "help": "Les invités dont le compte est plus jeune ne comptent pas dans le classement."},
-         {"path": "invites.leaderboard_size", "label": "Taille du classement Discord", "type": "int", "min": 3, "max": 25}]}]},
+    {"group": "team", "id": "invites", "title": "Invites", "icon": "userplus",
+     "desc": "Who invited whom, recruiter leaderboard, fake account detection. Requires the \"Manage Server\" permission.",
+     "groups": [{"title": "Settings", "fields": [
+         {"path": "invites.enabled", "label": "Enable tracking", "type": "bool"},
+         {"path": "invites.log", "label": "Write to the logs on every join", "type": "bool"},
+         {"path": "invites.fake_days", "label": "\"New\" account (days)", "type": "int", "min": 1, "max": 90,
+          "help": "Invitees whose account is younger do not count in the leaderboard."},
+         {"path": "invites.leaderboard_size", "label": "Discord leaderboard size", "type": "int", "min": 3, "max": 25}]}]},
 ]
 BY_ID = {s["id"]: s for s in SECTIONS}
-GROUPS = [("server", "Serveur"), ("community", "Communauté & jeux"), ("team", "Équipe")]
+GROUPS = [("server", "Server"), ("community", "Community & games"), ("team", "Team")]
 
 
-# ---------------------------------------------------------------- formats personnalisés
+# ---------------------------------------------------------------- custom formats
 def warns_to_text(rules: list[dict]) -> str:
     out = []
     for r in rules:
@@ -312,12 +312,12 @@ def text_to_types(text: str) -> list[dict]:
     return out[:25]
 
 
-# ---------------------------------------------------------------- candidatures
+# ---------------------------------------------------------------- applications
 def apptypes_to_text(types: list[dict], guild=None) -> str:
     out = []
     for t in types:
         role = guild.get_role(t["role_id"]) if guild and t.get("role_id") else None
-        head = f"{t.get('emoji') or ''} | {t['label']} | {role.name if role else ''} | {'ouvert' if t.get('open', True) else 'fermé'}"
+        head = f"{t.get('emoji') or ''} | {t['label']} | {role.name if role else ''} | {'open' if t.get('open', True) else 'closed'}"
         out.append(head + "\n" + "\n".join(t["questions"]))
     return "\n---\n".join(out)
 
@@ -332,7 +332,7 @@ def text_to_apptypes(text: str, guild=None) -> list[dict]:
         parts = [p.strip() for p in lines[0].split("|")]
         emoji, label = parts[0], parts[1] if len(parts) > 1 else ""
         role_txt = parts[2] if len(parts) > 2 else ""
-        status = parts[3].lower() if len(parts) > 3 else "ouvert"
+        status = parts[3].lower() if len(parts) > 3 else "open"
         key = slug(label)[:40]
         if not label or key in seen or len(lines) < 2:
             continue
@@ -341,9 +341,9 @@ def text_to_apptypes(text: str, guild=None) -> list[dict]:
         if role_txt:
             role_id = int(role_txt) if role_txt.isdigit() else by_name.get(role_txt.lower().lstrip("@"))
         out.append({"key": key, "label": label[:100], "emoji": emoji or None, "role_id": role_id,
-                    "open": not status.startswith(("ferm", "close", "non")), "questions": [q[:400] for q in lines[1:11]]})
+                    "open": not status.startswith(("ferm", "close", "no")), "questions": [q[:400] for q in lines[1:11]]})
     return out[:25]
 
 
-# ---------------------------------------------------------------- récompenses de niveau
+# ---------------------------------------------------------------- level rewards
 REWARD_ROWS = 10

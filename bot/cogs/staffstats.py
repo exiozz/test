@@ -1,4 +1,4 @@
-"""Statistiques du staff : sanctions, tickets traités, candidatures et appels examinés."""
+"""Staff statistics: sanctions, handled tickets, reviewed applications and appeals."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -11,11 +11,11 @@ from sqlalchemy import select
 from .. import ui
 from ..db import Appeal, Application, ModCase, Ticket, utcnow
 
-PERIODS = {"7": ("7 derniers jours", 7), "30": ("30 derniers jours", 30), "all": ("depuis toujours", None)}
+PERIODS = {"7": ("last 7 days", 7), "30": ("last 30 days", 30), "all": ("all time", None)}
 
 
 async def collect(db, guild_id: int, days: int | None, exclude: set[int] | None = None) -> list[dict]:
-    """Retourne une ligne par membre du staff actif, triée par activité."""
+    """Return one row per active staff member, sorted by activity."""
     since = utcnow() - timedelta(days=days) if days else None
     rows: dict[int, dict] = {}
 
@@ -63,22 +63,22 @@ class StaffStats(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @app_commands.command(name="staff-stats", description="Activité de l'équipe (sanctions, tickets, candidatures)")
+    @app_commands.command(name="staff-stats", description="Team activity (punishments, tickets, applications)")
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_guild=True)
-    @app_commands.choices(periode=[app_commands.Choice(name=v[0], value=k) for k, v in PERIODS.items()])
-    async def staff_stats(self, interaction: discord.Interaction, periode: str = "30"):
-        label, days = PERIODS[periode]
+    @app_commands.choices(period=[app_commands.Choice(name=v[0], value=k) for k, v in PERIODS.items()])
+    async def staff_stats(self, interaction: discord.Interaction, period: str = "30"):
+        label, days = PERIODS[period]
         await interaction.response.defer(ephemeral=True)
         rows = await collect(self.bot.db, interaction.guild_id, days, {self.bot.user.id})
         if not rows:
-            return await ui.reply(interaction, ui.warn("Aucune activité enregistrée sur cette période."))
+            return await ui.reply(interaction, ui.warn("No activity recorded for this period."))
         lines = []
         for i, r in enumerate(rows[:15], 1):
             lines.append(f"`#{i}` <@{r['user_id']}> — **{r['total']}** actions\n"
-                         f"-# ⚠️ {r['warn']} • 🔇 {r['timeout']} • 👢 {r['kick']} • 🔨 {r['ban']} • 🎫 {r['claims']} pris / {r['closed']} fermés • "
+                         f"-# ⚠️ {r['warn']} • 🔇 {r['timeout']} • 👢 {r['kick']} • 🔨 {r['ban']} • 🎫 {r['claims']} claimed / {r['closed']} closed • "
                          f"📋 {r['apps']} • ⚖️ {r['appeals']}")
-        await ui.reply(interaction, ui.card(f"📊 Activité du staff — {label}", *lines, color=ui.BRAND))
+        await ui.reply(interaction, ui.card(f"📊 Staff activity — {label}", *lines, color=ui.BRAND))
 
 
 async def setup(bot):

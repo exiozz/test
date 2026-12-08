@@ -1,4 +1,4 @@
-"""Anti-arnaque : faux cadeaux (MrBeast, Nitro, Robux...), domaines imités et images d'arnaque connues."""
+"""Anti-scam: fake giveaways (MrBeast, Nitro, Robux...), lookalike domains and known scam images."""
 from __future__ import annotations
 
 import difflib
@@ -23,7 +23,7 @@ log = logging.getLogger("osbot.antiscam")
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.I)
 MAX_IMG = 8 * 1024 * 1024
 
-# Marque -> domaines officiels (tout le reste qui contient le nom de la marque est suspect)
+# Brand -> official domains (anything else containing the brand name is suspicious)
 BRANDS = {
     "discord": {"discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.gift", "discord.media",
                 "discord.new", "discord.design", "discord.dev", "discordstatus.com", "discord.co"},
@@ -34,24 +34,24 @@ BRANDS = {
     "epicgames": {"epicgames.com", "fortnite.com", "unrealengine.com"},
     "twitch": {"twitch.tv", "twitchcdn.net", "twitch.com"},
 }
-# Noms de domaines (sans extension) à surveiller pour les fautes de frappe volontaires (discorcl, rob1ox...)
+# Domain names (without TLD) to watch for deliberate typos (discorcl, rob1ox...)
 TYPO_LABELS = ["discord", "discordapp", "roblox", "steampowered", "steamcommunity", "mrbeast", "feastables", "epicgames"]
 OFFICIAL_ALL = set().union(*BRANDS.values())
 
-# Motifs qui suffisent à eux seuls (un seul coup = alerte)
+# Patterns that are enough on their own (one hit = alert)
 STRONG = [
-    (r"\b(free|gratuit\w*|gratis)\s+(discord\s+)?nitro\b|\bnitro\s+(free|gratuit\w*|gift\s+from)\b", "Faux Nitro gratuit"),
-    (r"\b(free|gratuit\w*)\s+robux\b|\brobux\s+(free|gratuit\w*)\b|\bget\s+(free\s+)?robux\b", "Faux Robux gratuits"),
+    (r"\b(free|gratuit\w*|gratis)\s+(discord\s+)?nitro\b|\bnitro\s+(free|gratuit\w*|gift\s+from)\b", "Fake free Nitro"),
+    (r"\b(free|gratuit\w*)\s+robux\b|\brobux\s+(free|gratuit\w*)\b|\bget\s+(free\s+)?robux\b", "Fake free Robux"),
     (r"\bmr\.?\s?beast\b.{0,80}\b(give\s?away|gift|cadeau|offre|offering|gratuit|free|claim|r[eé]clam|winner|gagn)",
-     "Faux cadeau MrBeast"),
-    (r"\b(give\s?away|gift|cadeau|gratuit|free|claim|r[eé]clam|winner|gagn)\w*.{0,80}\bmr\.?\s?beast\b", "Faux cadeau MrBeast"),
-    (r"\b(double|triple|multiply)\s+your\s+(btc|bitcoin|eth|crypto|money)\b", "Arnaque crypto"),
-    (r"\b(crypto\s+)?air\s?drop\b.{0,60}\b(claim|connect\s+wallet|wallet)\b", "Faux airdrop crypto"),
-    (r"\bsteam\s+(gift|cadeau)\b.{0,60}\b(free|gratuit|claim|r[eé]clam)", "Fausse carte Steam"),
-    (r"\bi\s+(just\s+)?(got|received)\s+(a\s+)?(free\s+)?(gift|nitro)\b.{0,40}\b(here|link|check)\b", "Faux cadeau Discord"),
-    (r"\b(hacked|piraté|compromised)\b.{0,60}\bdm\s+me\b", "Compte piraté"),
+     "Fake MrBeast giveaway"),
+    (r"\b(give\s?away|gift|cadeau|gratuit|free|claim|r[eé]clam|winner|gagn)\w*.{0,80}\bmr\.?\s?beast\b", "Fake MrBeast giveaway"),
+    (r"\b(double|triple|multiply)\s+your\s+(btc|bitcoin|eth|crypto|money)\b", "Crypto scam"),
+    (r"\b(crypto\s+)?air\s?drop\b.{0,60}\b(claim|connect\s+wallet|wallet)\b", "Fake crypto airdrop"),
+    (r"\bsteam\s+(gift|cadeau)\b.{0,60}\b(free|gratuit|claim|r[eé]clam)", "Fake Steam gift card"),
+    (r"\bi\s+(just\s+)?(got|received)\s+(a\s+)?(free\s+)?(gift|nitro)\b.{0,40}\b(here|link|check)\b", "Fake Discord gift"),
+    (r"\b(hacked|piraté|compromised)\b.{0,60}\bdm\s+me\b", "Hacked account"),
 ]
-# Mots « appâts » : plusieurs d'entre eux + un lien = arnaque probable
+# "Bait" words: several of them + a link = likely scam (French terms kept: the community is French)
 BAIT = ["giveaway", "give away", "cadeau", "gratuit", "free", "claim", "reclame", "winner", "gagnant", "gagne", "robux",
         "nitro", "iphone", "$1000", "$10000", "1000$", "10000$", "limited time", "temps limite", "first 100", "100 premiers",
         "mrbeast", "mr beast", "100% real", "verified", "verifie", "click here", "clique ici", "airdrop", "wallet"]
@@ -61,7 +61,7 @@ def norm(text: str) -> str:
     t = unicodedata.normalize("NFKD", text or "")
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = re.sub(r"[​-‏⁠﻿]", "", t).lower()
-    t = t.translate(str.maketrans("0134$@", "oleasa"))  # l33t basique (0->o, 1->l, 3->e, 4->a, $->s, @->a)
+    t = t.translate(str.maketrans("0134$@", "oleasa"))  # basic l33t (0->o, 1->l, 3->e, 4->a, $->s, @->a)
     return re.sub(r"\s+", " ", t)
 
 
@@ -83,7 +83,7 @@ def domains_in(text: str) -> list[str]:
 
 
 def check_text(text: str, cfg: dict) -> tuple[str | None, int]:
-    """Retourne (raison, score). Raison None = rien de suspect."""
+    """Returns (reason, score). Reason None = nothing suspicious."""
     n = norm(text)
     hosts = domains_in(text)
     if cfg.get("lookalikes", True):
@@ -91,35 +91,35 @@ def check_text(text: str, cfg: dict) -> tuple[str | None, int]:
         for h in hosts:
             reg = registrable(h)
             if h.startswith("xn--") or ".xn--" in h:
-                return f"Domaine déguisé ({reg})", 3
+                return f"Disguised domain ({reg})", 3
             if reg in extra:
-                return f"Domaine interdit ({reg})", 3
+                return f"Banned domain ({reg})", 3
             raw = reg.split(".")[0]
             main = norm(raw) if reg not in OFFICIAL_ALL and raw not in TYPO_LABELS else ""
             if main and (main in TYPO_LABELS or any(0.8 <= difflib.SequenceMatcher(None, main, t).ratio() < 1 for t in TYPO_LABELS)):
-                return f"Faute de frappe volontaire dans le domaine ({reg})", 3
+                return f"Deliberate typo in the domain ({reg})", 3
             flat = re.sub(r"[^a-z0-9]", "", h)
             for brand, official in BRANDS.items():
                 if brand in flat and reg not in official and not any(reg.endswith("." + o) for o in official):
-                    return f"Faux site « {brand} » ({reg})", 3
+                    return f"Fake \"{brand}\" site ({reg})", 3
     if cfg.get("keywords", True):
         for pat, label in STRONG:
             if re.search(pat, n, re.S):
                 return label, 3
         for w in cfg.get("extra_words", []):
             if w and w.lower() in n:
-                return f"Mot interdit « {w} »", 3
+                return f"Banned word \"{w}\"", 3
         score = sum(1 for w in BAIT if w in n)
         if hosts and score >= 3:
-            return "Message d'arnaque probable (cadeau gratuit + lien)", score
+            return "Likely scam message (free gift + link)", score
         if "@everyone" in text and score >= 2:
-            return "Arnaque avec mention de masse", score
+            return "Scam with mass mention", score
     return None, 0
 
 
-# ---------------------------------------------------------------- empreintes d'images
+# ---------------------------------------------------------------- image fingerprints
 def dhash_bytes(data: bytes) -> str | None:
-    """Empreinte perceptuelle 128 bits (dHash) : résiste aux recompressions, redimensionnements et petits changements."""
+    """128-bit perceptual hash (dHash): survives recompression, resizing and small changes."""
     try:
         from PIL import Image
         with Image.open(io.BytesIO(data)) as im:
@@ -143,7 +143,7 @@ class AntiScam(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.hashes: dict[int, list[tuple[int, str, str]]] = {}  # guild -> [(id, hash, label)]
-        self.menu = app_commands.ContextMenu(name="Ajouter aux images arnaques", callback=self.add_from_message)
+        self.menu = app_commands.ContextMenu(name="Add to scam images", callback=self.add_from_message)
         self.menu.default_permissions = discord.Permissions(manage_messages=True)
         self.menu.guild_only = True
 
@@ -168,7 +168,7 @@ class AntiScam(commands.Cog):
                 best = (rid, d, label)
         return best
 
-    # ------------------------------------------------------------ détection
+    # ------------------------------------------------------------ detection
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot or not message.guild or not isinstance(message.author, discord.Member):
@@ -200,7 +200,7 @@ class AntiScam(commands.Cog):
                 continue
             m = await self.match_image(message.guild.id, h, cfg["distance"])
             if m:
-                return f"Image d'arnaque connue ({m[2] or '#' + str(m[0])})", a.url
+                return f"Known scam image ({m[2] or '#' + str(m[0])})", a.url
         return None, None
 
     async def act(self, message: discord.Message, cfg: dict, reason: str, proof: str | None) -> None:
@@ -224,27 +224,27 @@ class AntiScam(commands.Cog):
         mod = self.bot.get_cog("Moderation")
         action = cfg["action"]
         if mod and action in ("timeout", "kick", "ban"):
-            await mod.punish(member, action, f"Anti-arnaque : {reason}", int(cfg["minutes"]) * 60 if action == "timeout" else 0)
+            await mod.punish(member, action, f"Anti-scam: {reason}", int(cfg["minutes"]) * 60 if action == "timeout" else 0)
         try:
             await member.send(view=ui.card(
-                "⚠️ Ton message a été supprimé",
-                f"Il ressemblait à une **arnaque** ({reason}) sur **{guild.name}**.",
-                "Si tu n'as pas écrit ce message, **ton compte est peut-être piraté** : change ton mot de passe, "
-                "active la double authentification et déconnecte les appareils inconnus.", color=ui.WARN))
+                "⚠️ Your message was deleted",
+                f"It looked like a **scam** ({reason}) on **{guild.name}**.",
+                "If you did not write this message, **your account may be hacked**: change your password, "
+                "enable two-factor authentication and log out unknown devices.", color=ui.WARN))
         except discord.HTTPException:
             pass
         try:
-            await message.channel.send(view=ui.card(None, f"🛡️ Message d'arnaque de {member.mention} supprimé.", color=ui.WARN),
+            await message.channel.send(view=ui.card(None, f"🛡️ Scam message from {member.mention} deleted.", color=ui.WARN),
                                        delete_after=8, allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException:
             pass
-        await self.bot.send_log(guild, "🎣 Anti-arnaque", f"**Membre :** {member.mention} (`{member.id}`)",
-                                f"**Salon :** {message.channel.mention}", f"**Raison :** {reason}",
-                                f"**Action :** {action}{f' • {purged} autre(s) message(s) effacé(s)' if purged else ''}",
-                                f"**Message :** {trunc(discord.utils.escape_markdown(message.content or '(image)'), 300)}",
+        await self.bot.send_log(guild, "🎣 Anti-scam", f"**Member:** {member.mention} (`{member.id}`)",
+                                f"**Channel:** {message.channel.mention}", f"**Reason:** {reason}",
+                                f"**Action:** {action}{f' • {purged} other message(s) deleted' if purged else ''}",
+                                f"**Message:** {trunc(discord.utils.escape_markdown(message.content or '(image)'), 300)}",
                                 color=ui.BAD, mod=True)
 
-    # ------------------------------------------------------------ gestion des images connues
+    # ------------------------------------------------------------ known image management
     async def add_images(self, guild_id: int, atts: list[discord.Attachment], label: str, user_id: int) -> tuple[int, int]:
         added = dup = 0
         async with self.bot.db.session() as s:
@@ -261,54 +261,54 @@ class AntiScam(commands.Cog):
                 added += 1
                 self.hashes.setdefault(guild_id, []).append((0, h, label[:100]))
             await s.commit()
-        self.hashes.pop(guild_id, None)  # recharge avec les vrais ids
+        self.hashes.pop(guild_id, None)  # reload with the real ids
         return added, dup
 
     async def add_from_message(self, interaction: discord.Interaction, message: discord.Message):
         await interaction.response.defer(ephemeral=True)
         atts = [a for a in message.attachments if (a.content_type or "").startswith("image/")]
         if not atts:
-            return await ui.reply(interaction, ui.err("Ce message ne contient pas d'image jointe."))
-        added, dup = await self.add_images(interaction.guild_id, atts, f"Message de {message.author.name}", interaction.user.id)
-        await ui.reply(interaction, ui.ok(f"**{added}** image(s) ajoutée(s) à la liste d'arnaques"
-                                          + (f" ({dup} déjà connue(s))" if dup else "") + ". Les copies seront supprimées automatiquement."))
+            return await ui.reply(interaction, ui.err("This message has no attached image."))
+        added, dup = await self.add_images(interaction.guild_id, atts, f"Message from {message.author.name}", interaction.user.id)
+        await ui.reply(interaction, ui.ok(f"**{added}** image(s) added to the scam list"
+                                          + (f" ({dup} already known)" if dup else "") + ". Copies will be deleted automatically."))
 
-    scam = app_commands.Group(name="antiscam", description="Anti-arnaque", guild_only=True,
+    scam = app_commands.Group(name="antiscam", description="Anti-scam", guild_only=True,
                               default_permissions=discord.Permissions(manage_messages=True))
 
-    @scam.command(name="ajouter-image", description="Apprend une image d'arnaque (ex : faux cadeau MrBeast)")
-    @app_commands.describe(image="L'image d'arnaque", nom="Un nom pour la retrouver (ex : MrBeast cadeau)")
-    async def add_image(self, interaction: discord.Interaction, image: discord.Attachment, nom: str = ""):
+    @scam.command(name="add-image", description="Learn a scam image (e.g. fake MrBeast giveaway)")
+    @app_commands.describe(image="The scam image", name="A name to find it again (e.g. MrBeast giveaway)")
+    async def add_image(self, interaction: discord.Interaction, image: discord.Attachment, name: str = ""):
         await interaction.response.defer(ephemeral=True)
-        added, dup = await self.add_images(interaction.guild_id, [image], nom or image.filename, interaction.user.id)
+        added, dup = await self.add_images(interaction.guild_id, [image], name or image.filename, interaction.user.id)
         if added:
-            await ui.reply(interaction, ui.ok("Image apprise : ses copies seront supprimées (même recompressées ou redimensionnées)."))
+            await ui.reply(interaction, ui.ok("Image learned: its copies will be deleted (even recompressed or resized)."))
         elif dup:
-            await ui.reply(interaction, ui.warn("Cette image est déjà dans la liste."))
+            await ui.reply(interaction, ui.warn("This image is already in the list."))
         else:
-            await ui.reply(interaction, ui.err("Fichier non reconnu comme image."))
+            await ui.reply(interaction, ui.err("File not recognized as an image."))
 
-    @scam.command(name="liste", description="Liste les images d'arnaque connues")
+    @scam.command(name="list", description="List known scam images")
     async def list_images(self, interaction: discord.Interaction):
         rows = await self.load(interaction.guild_id)
         if not rows:
-            return await ui.reply(interaction, ui.warn("Aucune image apprise. Fais un clic droit sur un message d'arnaque → Applications → "
-                                                       "**Ajouter aux images arnaques**, ou utilise `/antiscam ajouter-image`."))
-        await ui.reply(interaction, ui.card("Images d'arnaque connues", *[f"`#{i}` {trunc(l or 'sans nom', 60)}" for i, _, l in rows[:30]]))
+            return await ui.reply(interaction, ui.warn("No image learned yet. Right-click a scam message → Apps → "
+                                                       "**Add to scam images**, or use `/antiscam add-image`."))
+        await ui.reply(interaction, ui.card("Known scam images", *[f"`#{i}` {trunc(l or 'unnamed', 60)}" for i, _, l in rows[:30]]))
 
-    @scam.command(name="retirer", description="Oublie une image (numéro donné par /antiscam liste)")
-    async def remove_image(self, interaction: discord.Interaction, numero: int):
+    @scam.command(name="remove", description="Forget an image (number shown by /antiscam list)")
+    async def remove_image(self, interaction: discord.Interaction, number: int):
         async with self.bot.db.session() as s:
-            res = await s.execute(delete(ScamImage).where(ScamImage.id == numero, ScamImage.guild_id == interaction.guild_id))
+            res = await s.execute(delete(ScamImage).where(ScamImage.id == number, ScamImage.guild_id == interaction.guild_id))
             await s.commit()
         self.hashes.pop(interaction.guild_id, None)
-        await ui.reply(interaction, ui.ok("Image retirée.") if res.rowcount else ui.err("Numéro introuvable."))
+        await ui.reply(interaction, ui.ok("Image removed.") if res.rowcount else ui.err("Number not found."))
 
-    @scam.command(name="tester", description="Teste un texte pour voir s'il serait considéré comme une arnaque")
-    async def test(self, interaction: discord.Interaction, texte: str):
+    @scam.command(name="test", description="Test a text to see whether it would be flagged as a scam")
+    async def test(self, interaction: discord.Interaction, text: str):
         cfg = (await self.bot.settings.get(interaction.guild_id))["security"]["antiscam"]
-        reason, score = check_text(texte, cfg)
-        await ui.reply(interaction, ui.warn(f"Détecté : **{reason}** (score {score})") if reason else ui.ok("Rien de suspect."))
+        reason, score = check_text(text, cfg)
+        await ui.reply(interaction, ui.warn(f"Detected: **{reason}** (score {score})") if reason else ui.ok("Nothing suspicious."))
 
 
 async def setup(bot):

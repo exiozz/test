@@ -25,8 +25,8 @@ def card(title: str | None = None, *lines: str, color: int = BRAND, thumbnail: s
          rows: list | None = None, items: list | None = None) -> discord.ui.LayoutView:
     """Construit un message V2 propre : titre, texte, miniature, image, boutons.
 
-    `buttons` : une seule rangée de boutons. `rows` : plusieurs rangées (listes de boutons / select).
-    `items` : composants V2 supplémentaires ajoutés avant les boutons.
+    `buttons`: a single row of buttons. `rows`: several rows (lists of buttons / selects).
+    `items`: extra V2 components added before the buttons.
     """
     view = discord.ui.LayoutView(timeout=None)
     c = discord.ui.Container(accent_colour=color)
@@ -70,7 +70,7 @@ def warn(text: str, title: str | None = None) -> discord.ui.LayoutView:
 
 
 async def reply(interaction: discord.Interaction, view: discord.ui.LayoutView, ephemeral: bool = True, **kw) -> None:
-    """Répond (ou fait un followup) à une interaction avec un message V2."""
+    """Reply (or follow up) to an interaction with a V2 message."""
     if interaction.response.is_done():
         await interaction.followup.send(view=view, ephemeral=ephemeral, **kw)
     else:
@@ -78,7 +78,7 @@ async def reply(interaction: discord.Interaction, view: discord.ui.LayoutView, e
 
 
 def extract_text(components) -> str:
-    """Récupère le texte d'un message V2 (pour les transcriptions)."""
+    """Extract the text of a V2 message (for transcripts)."""
     out: list[str] = []
 
     def walk(c):

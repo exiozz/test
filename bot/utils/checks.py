@@ -15,13 +15,13 @@ def is_staff(member: discord.Member, settings: dict | None = None) -> bool:
 def hierarchy_error(actor: discord.Member, target: discord.Member) -> str | None:
     guild = actor.guild
     if target.id == guild.owner_id:
-        return "Impossible de sanctionner le propriétaire du serveur."
+        return "You can't punish the server owner."
     if target.id == actor.id:
-        return "Tu ne peux pas faire ça sur toi-même."
+        return "You can't do that to yourself."
     if target.id == guild.me.id:
-        return "Je ne peux pas me sanctionner moi-même."
+        return "I can't punish myself."
     if actor.id != guild.owner_id and target.top_role >= actor.top_role:
-        return "Ce membre a un rôle égal ou supérieur au tien."
+        return "This member has a role equal to or higher than yours."
     if target.top_role >= guild.me.top_role:
-        return "Mon rôle est inférieur ou égal à celui de ce membre : monte mon rôle dans la liste."
+        return "My role is not above this member's role: move my role higher in the role list."
     return None

@@ -1,4 +1,4 @@
-"""Panel web Os'Bot : connexion Discord (OAuth2), réglages par serveur, sanctions, tickets, rôles, concours."""
+"""Os'Bot web panel: Discord login (OAuth2), per-server settings, sanctions, tickets, roles, giveaways."""
 from __future__ import annotations
 
 import json
@@ -85,7 +85,7 @@ async def need_guild(request) -> tuple[dict, discord.Guild]:
         raise web.HTTPNotFound()
     guild = bot_of(request).get_guild(gid)
     if not can_manage(bot_of(request), guild, int(user["id"])):
-        raise web.HTTPForbidden(text="Tu n'as pas accès à ce serveur.")
+        raise web.HTTPForbidden(text="You do not have access to this server.")
     return user, guild
 
 
@@ -93,7 +93,7 @@ async def read_form(request) -> aiohttp.MultiDictProxy:
     form = await request.post()
     s = await session_of(request)
     if not secrets.compare_digest(str(form.get("csrf", "")), str(s.get("csrf", "x"))):
-        raise web.HTTPForbidden(text="Jeton de sécurité invalide, recharge la page.")
+        raise web.HTTPForbidden(text="Invalid security token, reload the page.")
     return form
 
 
@@ -141,7 +141,7 @@ async def index(request):
 @routes.get("/login")
 async def login(request):
     if not config.CLIENT_ID or not config.CLIENT_SECRET:
-        raise web.HTTPServiceUnavailable(text="DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET manquants dans le .env")
+        raise web.HTTPServiceUnavailable(text="DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET missing from the .env file")
     s = await session_of(request)
     s["oauth_state"] = state = secrets.token_urlsafe(16)
     q = urlencode({"client_id": config.CLIENT_ID, "redirect_uri": f"{config.PANEL_URL}/callback", "response_type": "code",
@@ -154,14 +154,14 @@ async def callback(request):
     s = await session_of(request)
     code, state = request.query.get("code"), request.query.get("state")
     if not code or not state or state != s.pop("oauth_state", None):
-        raise web.HTTPBadRequest(text="Connexion invalide, réessaie.")
+        raise web.HTTPBadRequest(text="Invalid login, try again.")
     async with aiohttp.ClientSession() as http:
         async with http.post(f"{API}/oauth2/token", data={
                 "client_id": config.CLIENT_ID, "client_secret": config.CLIENT_SECRET, "grant_type": "authorization_code",
                 "code": code, "redirect_uri": f"{config.PANEL_URL}/callback"}) as r:
             tok = await r.json()
         if "access_token" not in tok:
-            raise web.HTTPBadRequest(text="Discord a refusé la connexion (vérifie l'URL de redirection dans le portail développeur).")
+            raise web.HTTPBadRequest(text="Discord refused the login (check the redirect URL in the developer portal).")
         headers = {"Authorization": f"Bearer {tok['access_token']}"}
         async with http.get(f"{API}/users/@me", headers=headers) as r:
             u = await r.json()
@@ -202,13 +202,13 @@ async def guild_home(request):
         apls = await s.scalar(select(func.count()).select_from(Appeal).where(Appeal.guild_id == guild.id, Appeal.status == "pending")) or 0
         drafts = await s.scalar(select(func.count()).select_from(DevlogPost).where(DevlogPost.guild_id == guild.id, DevlogPost.status.in_(("draft", "scheduled")))) or 0
     roblox = bot_of(request).get_cog("Roblox")
-    stats = {"Membres": guild.member_count, "Sanctions": cases, "Warns actifs": warns, "Tickets ouverts": open_t,
-             "Tickets total": all_t, "Concours en cours": gws, "Joueurs en jeu": roblox.total_playing(guild.id) if roblox else 0,
-             "Candidatures en attente": apps, "Appels en attente": apls, "Devlogs en brouillon": drafts}
+    stats = {"Members": guild.member_count, "Sanctions": cases, "Active warns": warns, "Open tickets": open_t,
+             "Total tickets": all_t, "Running giveaways": gws, "Players in game": roblox.total_playing(guild.id) if roblox else 0,
+             "Pending applications": apps, "Pending appeals": apls, "Draft devlogs": drafts}
     return await render(request, "guild_home.html", guild=guild, stats=stats, active="home")
 
 
-# ================================================================== réglages
+# ================================================================== settings
 @routes.get("/guild/{gid}/settings/{section}")
 async def settings_page(request):
     user, guild = await need_guild(request)
@@ -294,7 +294,7 @@ async def settings_save(request):
         for f in g["fields"]:
             set_path(data, f["path"], parse_value(f, form, valid, get_path(data, f["path"]), guild))
     await bot.settings.save(guild.id, data)
-    await flash(request, "ok", "Réglages enregistrés.")
+    await flash(request, "ok", "Settings saved.")
     raise web.HTTPFound(f"/guild/{guild.id}/settings/{sec['id']}")
 
 
@@ -311,37 +311,37 @@ async def run_action(request):
         if action == "ticket_panel":
             cid = data["tickets"]["panel_channel"]
             ok = bool(cid) and await bot.get_cog("Tickets").post_panel(guild, cid)
-            await flash(request, "ok" if ok else "err", "Panneau publié." if ok else "Choisis (et enregistre) un salon de panneau valide.")
+            await flash(request, "ok" if ok else "err", "Panel posted." if ok else "Pick (and save) a valid panel channel.")
         elif action == "welcome_test":
             from bot.cogs.welcome import build_welcome
             ch = guild.get_channel(data["welcome"]["channel"] or 0)
             member = guild.get_member(int(user["id"]))
             if not ch or not member:
-                await flash(request, "err", "Choisis (et enregistre) un salon d'accueil.")
+                await flash(request, "err", "Pick (and save) a welcome channel.")
             else:
                 view, files = build_welcome(member, data["welcome"])
                 await ch.send(view=view, files=files)
-                await flash(request, "ok", f"Aperçu envoyé dans #{ch.name}.")
+                await flash(request, "ok", f"Preview sent in #{ch.name}.")
         elif action == "rules_publish":
             err = await bot.get_cog("Rules").publish(guild)
-            await flash(request, "err" if err else "ok", err or "Règlement publié.")
+            await flash(request, "err" if err else "ok", err or "Rules posted.")
         elif action == "roblox_refresh":
             cfg = data["roblox"]
             if cfg["channel"] and not cfg["enabled"]:
                 cfg["enabled"] = True
                 await bot.settings.save(guild.id, data)
             err = await bot.get_cog("Roblox").refresh_guild(guild, force=True)
-            await flash(request, "err" if err else "ok", err or "Carte des jeux mise à jour.")
+            await flash(request, "err" if err else "ok", err or "Games board updated.")
         elif action == "applications_panel":
             err = await bot.get_cog("Applications").post_panel(guild)
-            await flash(request, "err" if err else "ok", err or "Panneau de candidatures publié.")
+            await flash(request, "err" if err else "ok", err or "Applications panel posted.")
         elif action == "stats_build":
             n = await bot.get_cog("Stats").build(guild)
-            await flash(request, "ok", f"{n} salon(s) de statistiques en place.")
+            await flash(request, "ok", f"{n} statistics channel(s) in place.")
         else:
             raise web.HTTPNotFound()
     except discord.HTTPException as e:
-        await flash(request, "err", f"Discord a refusé : {e.text}")
+        await flash(request, "err", f"Discord refused: {e.text}")
     raise web.HTTPFound(back)
 
 
@@ -373,7 +373,7 @@ async def case_revoke(request):
         if c and c.guild_id == guild.id and c.active:
             c.active = False
             await s.commit()
-    await flash(request, "ok", "Avertissement retiré.")
+    await flash(request, "ok", "Warning removed.")
     raise web.HTTPFound(f"/guild/{guild.id}/cases")
 
 
@@ -395,13 +395,13 @@ async def transcript(request):
     async with bot_of(request).db.session() as s:
         t = await s.get(Ticket, int(request.match_info["tid"]))
     if not t or t.guild_id != guild.id or not t.transcript:
-        raise web.HTTPNotFound(text="Aucune transcription pour ce ticket (encore ouvert ?).")
+        raise web.HTTPNotFound(text="No transcript for this ticket (still open?).")
     return web.Response(text=t.transcript, content_type="text/html", headers={
         "Content-Security-Policy": "sandbox; default-src 'none'; img-src https: data:; style-src 'unsafe-inline'",
         "X-Content-Type-Options": "nosniff"})
 
 
-# ================================================================== panneaux de rôles
+# ================================================================== role panels
 @routes.get("/guild/{gid}/roles")
 async def roles_page(request):
     user, guild = await need_guild(request)
@@ -417,33 +417,33 @@ async def roles_op(request):
     bot, op = bot_of(request), request.match_info["op"]
     cog = bot.get_cog("Roles")
     from bot.cogs.roles import role_problem
-    msg, kind = "Fait.", "ok"
+    msg, kind = "Done.", "ok"
     async with bot.db.session() as s:
         if op == "create":
             mode = form.get("mode") if form.get("mode") in ("buttons", "select", "reactions") else "buttons"
-            s.add(RolePanel(guild_id=guild.id, mode=mode, title=str(form.get("title", "Choisis tes rôles"))[:100] or "Choisis tes rôles",
+            s.add(RolePanel(guild_id=guild.id, mode=mode, title=str(form.get("title", "Choose your roles"))[:100] or "Choose your roles",
                             description=str(form.get("description", ""))[:1500], exclusive="exclusive" in form, entries="[]"))
             await s.commit()
-            msg = "Panneau créé. Ajoute des rôles, puis publie-le."
+            msg = "Panel created. Add roles, then post it."
         else:
             p = await s.get(RolePanel, int(form.get("panel", 0) or 0))
             if not p or p.guild_id != guild.id:
                 raise web.HTTPNotFound()
             if op == "add":
                 role = guild.get_role(int(form.get("role", 0) or 0))
-                prob = role_problem(guild, role) if role else "Rôle introuvable."
+                prob = role_problem(guild, role) if role else "Role not found."
                 items = p.items
                 if prob:
                     msg, kind = prob, "err"
                 elif len(items) >= 25:
-                    msg, kind = "Maximum 25 rôles.", "err"
+                    msg, kind = "Maximum 25 roles.", "err"
                 else:
                     items = [i for i in items if i["role_id"] != role.id]
                     items.append({"role_id": role.id, "label": str(form.get("label", "") or role.name)[:80],
                                   "emoji": str(form.get("emoji", "")).strip() or None})
                     p.entries = json.dumps(items, ensure_ascii=False)
                     await s.commit()
-                    msg = "Rôle ajouté."
+                    msg = "Role added."
             elif op == "remove":
                 rid = int(form.get("role", 0) or 0)
                 p.entries = json.dumps([i for i in p.items if i["role_id"] != rid], ensure_ascii=False)
@@ -451,11 +451,11 @@ async def roles_op(request):
             elif op == "publish":
                 ch = guild.get_channel(int(form.get("channel", 0) or 0))
                 if not isinstance(ch, discord.TextChannel):
-                    msg, kind = "Choisis un salon.", "err"
+                    msg, kind = "Pick a channel.", "err"
                 else:
                     await s.commit()
                     err = await cog.publish(p.id, ch)
-                    msg, kind = (err, "err") if err else ("Panneau publié.", "ok")
+                    msg, kind = (err, "err") if err else ("Panel posted.", "ok")
             elif op == "delete":
                 ch = guild.get_channel(p.channel_id or 0)
                 if ch and p.message_id:
@@ -465,14 +465,14 @@ async def roles_op(request):
                         pass
                 await s.delete(p)
                 await s.commit()
-                msg = "Panneau supprimé."
+                msg = "Panel deleted."
     if op in ("add", "remove") and kind == "ok":
         await cog.refresh(int(form.get("panel", 0)), guild)
     await flash(request, kind, msg)
     raise web.HTTPFound(f"/guild/{guild.id}/roles")
 
 
-# ================================================================== concours
+# ================================================================== giveaways
 @routes.get("/guild/{gid}/giveaways")
 async def giveaways_page(request):
     user, guild = await need_guild(request)
@@ -487,18 +487,18 @@ async def giveaways_op(request):
     form = await read_form(request)
     bot, op = bot_of(request), request.match_info["op"]
     cog = bot.get_cog("Giveaways")
-    msg, kind = "Fait.", "ok"
+    msg, kind = "Done.", "ok"
     try:
         if op == "create":
             ch = guild.get_channel(int(form.get("channel", 0) or 0))
             secs = parse_duration(str(form.get("duration", "")))
             prize = str(form.get("prize", "")).strip()
             if not isinstance(ch, discord.TextChannel) or not secs or secs < 10 or not prize:
-                msg, kind = "Salon, lot et durée valide (ex : 2h, 3d) obligatoires.", "err"
+                msg, kind = "Channel, prize and a valid duration (e.g. 2h, 3d) are required.", "err"
             else:
                 role = int(form.get("role") or 0) or None
                 await cog.create(ch, prize, secs, max(1, min(20, int(form.get("winners") or 1))), role, int(user["id"]))
-                msg = "Concours lancé."
+                msg = "Giveaway started."
         else:
             async with bot.db.session() as s:
                 g = await s.get(Giveaway, int(form.get("id", 0) or 0))
@@ -509,14 +509,14 @@ async def giveaways_op(request):
             elif op == "reroll" and g.ended:
                 await cog.finish(g, reroll=True)
             else:
-                msg, kind = "Action impossible dans cet état.", "err"
+                msg, kind = "Action not possible in this state.", "err"
     except discord.HTTPException as e:
-        msg, kind = f"Discord a refusé : {e.text}", "err"
+        msg, kind = f"Discord refused: {e.text}", "err"
     await flash(request, kind, msg)
     raise web.HTTPFound(f"/guild/{guild.id}/giveaways")
 
 
-# ================================================================== démarrage
+# ================================================================== startup
 async def start_panel(bot) -> web.AppRunner:
     app = web.Application(client_max_size=1024 * 1024)
     app["bot"] = bot
@@ -524,7 +524,7 @@ async def start_panel(bot) -> web.AppRunner:
                                                       httponly=True, samesite="Lax", secure=config.PANEL_URL.startswith("https")))
     app.middlewares.append(security_headers)
     aiohttp_jinja2.setup(app, loader=jinja2.FileSystemLoader(HERE / "templates"), autoescape=True)
-    from . import extra  # noqa: F401  (enregistre les routes supplémentaires)
+    from . import extra  # noqa: F401  (registers the extra routes)
     app.add_routes(routes)
     app.router.add_static("/static/", HERE / "static", append_version=True)
     runner = web.AppRunner(app, access_log=None)

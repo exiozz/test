@@ -18,7 +18,7 @@ log = logging.getLogger("osbot.giveaways")
 
 
 class Giveaways(commands.Cog):
-    gw = app_commands.Group(name="giveaway", description="Concours", guild_only=True,
+    gw = app_commands.Group(name="giveaway", description="Giveaways", guild_only=True,
                             default_permissions=discord.Permissions(manage_guild=True))
 
     def __init__(self, bot):
@@ -29,7 +29,7 @@ class Giveaways(commands.Cog):
     def cog_unload(self):
         self.loop.cancel()
 
-    # ------------------------------------------------------------ rendu
+    # ------------------------------------------------------------ rendering
     async def entries_count(self, gid: int) -> int:
         async with self.bot.db.session() as s:
             return await s.scalar(select(func.count()).select_from(GiveawayEntry).where(GiveawayEntry.giveaway_id == gid)) or 0
@@ -38,15 +38,15 @@ class Giveaways(commands.Cog):
         n = await self.entries_count(g.id)
         if g.ended:
             winners = json.loads(g.winner_ids or "[]")
-            wtxt = ", ".join(f"<@{w}>" for w in winners) if winners else "Aucun participant valide"
-            return ui.card(f"🎉 {g.prize}", f"**Terminé** {ts(g.ends_at)}", f"**Gagnant(s) :** {wtxt}",
-                           f"**Organisateur :** <@{g.host_id}>", footer=f"{n} participant(s)", color=ui.MOON,
-                           buttons=[ui.button("Concours terminé", f"gw:{g.id}", discord.ButtonStyle.secondary, "🏁", disabled=True)])
-        req = f"\n**Rôle requis :** <@&{g.required_role}>" if g.required_role else ""
-        return ui.card(f"🎉 {g.prize}", f"**Fin :** {ts(g.ends_at)} ({ts(g.ends_at, 'F')})",
-                       f"**Gagnants :** {g.winners}\n**Organisateur :** <@{g.host_id}>{req}",
-                       footer=f"{n} participant(s) • clique à nouveau pour te retirer", color=ui.BRAND,
-                       buttons=[ui.button("Participer", f"gw:{g.id}", discord.ButtonStyle.success, "🎉")])
+            wtxt = ", ".join(f"<@{w}>" for w in winners) if winners else "No valid participant"
+            return ui.card(f"🎉 {g.prize}", f"**Ended** {ts(g.ends_at)}", f"**Winner(s):** {wtxt}",
+                           f"**Host:** <@{g.host_id}>", footer=f"{n} participant(s)", color=ui.MOON,
+                           buttons=[ui.button("Giveaway ended", f"gw:{g.id}", discord.ButtonStyle.secondary, "🏁", disabled=True)])
+        req = f"\n**Required role:** <@&{g.required_role}>" if g.required_role else ""
+        return ui.card(f"🎉 {g.prize}", f"**Ends:** {ts(g.ends_at)} ({ts(g.ends_at, 'F')})",
+                       f"**Winners:** {g.winners}\n**Host:** <@{g.host_id}>{req}",
+                       footer=f"{n} participant(s) • click again to leave", color=ui.BRAND,
+                       buttons=[ui.button("Enter", f"gw:{g.id}", discord.ButtonStyle.success, "🎉")])
 
     async def refresh(self, g: Giveaway):
         ch = self.bot.get_channel(g.channel_id)
@@ -58,17 +58,17 @@ class Giveaways(commands.Cog):
         except discord.HTTPException:
             pass
 
-    # ------------------------------------------------------------ commandes
-    @gw.command(name="start", description="Lance un concours dans ce salon")
-    @app_commands.describe(lot="Ce qu'on gagne", duree="Ex : 1h, 2d, 1w", gagnants="Nombre de gagnants", role_requis="Rôle obligatoire pour participer")
-    async def start(self, interaction: discord.Interaction, lot: str, duree: str,
-                    gagnants: app_commands.Range[int, 1, 20] = 1, role_requis: discord.Role | None = None):
-        secs = parse_duration(duree)
+    # ------------------------------------------------------------ commands
+    @gw.command(name="start", description="Start a giveaway in this channel")
+    @app_commands.describe(prize="What is being won", duration="E.g. 1h, 2d, 1w", winners="Number of winners", required_role="Role required to enter")
+    async def start(self, interaction: discord.Interaction, prize: str, duration: str,
+                    winners: app_commands.Range[int, 1, 20] = 1, required_role: discord.Role | None = None):
+        secs = parse_duration(duration)
         if not secs or secs < 10:
-            return await ui.reply(interaction, ui.err("Durée invalide. Exemples : `30m`, `2h`, `3d`."))
+            return await ui.reply(interaction, ui.err("Invalid duration. Examples: `30m`, `2h`, `3d`."))
         await interaction.response.defer(ephemeral=True)
-        g = await self.create(interaction.channel, lot, secs, gagnants, role_requis.id if role_requis else None, interaction.user.id)
-        await ui.reply(interaction, ui.ok(f"Concours **#{g.id}** lancé pour {fmt_duration(secs)}."))
+        g = await self.create(interaction.channel, prize, secs, winners, required_role.id if required_role else None, interaction.user.id)
+        await ui.reply(interaction, ui.ok(f"Giveaway **#{g.id}** started for {fmt_duration(secs)}."))
 
     async def create(self, channel, prize: str, secs: int, winners: int, required_role: int | None, host_id: int) -> Giveaway:
         async with self.bot.db.session() as s:
@@ -82,54 +82,54 @@ class Giveaways(commands.Cog):
             await s.commit()
         return g
 
-    @gw.command(name="end", description="Termine un concours maintenant")
-    async def end_cmd(self, interaction: discord.Interaction, numero: int):
+    @gw.command(name="end", description="End a giveaway now")
+    async def end_cmd(self, interaction: discord.Interaction, number: int):
         await interaction.response.defer(ephemeral=True)
         async with self.bot.db.session() as s:
-            g = await s.get(Giveaway, numero)
+            g = await s.get(Giveaway, number)
         if not g or g.guild_id != interaction.guild_id or g.ended:
-            return await ui.reply(interaction, ui.err("Concours introuvable ou déjà terminé."))
+            return await ui.reply(interaction, ui.err("Giveaway not found or already ended."))
         await self.finish(g)
-        await ui.reply(interaction, ui.ok("Concours terminé."))
+        await ui.reply(interaction, ui.ok("Giveaway ended."))
 
-    @gw.command(name="reroll", description="Tire de nouveaux gagnants")
-    async def reroll(self, interaction: discord.Interaction, numero: int):
+    @gw.command(name="reroll", description="Draw new winners")
+    async def reroll(self, interaction: discord.Interaction, number: int):
         await interaction.response.defer(ephemeral=True)
         async with self.bot.db.session() as s:
-            g = await s.get(Giveaway, numero)
+            g = await s.get(Giveaway, number)
         if not g or g.guild_id != interaction.guild_id or not g.ended:
-            return await ui.reply(interaction, ui.err("Ce concours n'est pas terminé (ou introuvable)."))
+            return await ui.reply(interaction, ui.err("This giveaway has not ended (or was not found)."))
         await self.finish(g, reroll=True)
-        await ui.reply(interaction, ui.ok("Nouveau tirage effectué."))
+        await ui.reply(interaction, ui.ok("New draw done."))
 
-    @gw.command(name="list", description="Concours en cours")
+    @gw.command(name="list", description="Running giveaways")
     async def list_cmd(self, interaction: discord.Interaction):
         async with self.bot.db.session() as s:
             rows = (await s.scalars(select(Giveaway).where(Giveaway.guild_id == interaction.guild_id, Giveaway.ended.is_(False)))).all()
-        lines = [f"`#{g.id}` **{trunc(g.prize, 60)}** • fin {ts(g.ends_at)} • <#{g.channel_id}>" for g in rows]
-        await ui.reply(interaction, ui.card("Concours en cours", *(lines or ["Aucun concours en cours."])))
+        lines = [f"`#{g.id}` **{trunc(g.prize, 60)}** • ends {ts(g.ends_at)} • <#{g.channel_id}>" for g in rows]
+        await ui.reply(interaction, ui.card("Running giveaways", *(lines or ["No running giveaways."])))
 
-    # ------------------------------------------------------------ participation
+    # ------------------------------------------------------------ entries
     async def on_component(self, interaction: discord.Interaction, args: list[str]):
         gid = int(args[0])
         async with self.bot.db.session() as s:
             g = await s.get(Giveaway, gid)
             if not g or g.ended:
-                return await ui.reply(interaction, ui.err("Ce concours est terminé."))
+                return await ui.reply(interaction, ui.err("This giveaway has ended."))
             if g.required_role and g.required_role not in [r.id for r in interaction.user.roles]:
-                return await ui.reply(interaction, ui.err(f"Il te faut le rôle <@&{g.required_role}> pour participer."))
+                return await ui.reply(interaction, ui.err(f"You need the <@&{g.required_role}> role to enter."))
             entry = await s.get(GiveawayEntry, (gid, interaction.user.id))
             if entry:
                 await s.delete(entry)
-                msg = "Tu ne participes plus à ce concours."
+                msg = "You left this giveaway."
             else:
                 s.add(GiveawayEntry(giveaway_id=gid, user_id=interaction.user.id))
-                msg = "C'est noté, bonne chance ! 🍀"
+                msg = "You're in, good luck! 🍀"
             await s.commit()
         await ui.reply(interaction, ui.ok(msg))
         await self.refresh(g)
 
-    # ------------------------------------------------------------ fin
+    # ------------------------------------------------------------ ending
     async def finish(self, g: Giveaway, reroll: bool = False):
         guild = self.bot.get_guild(g.guild_id)
         async with self.bot.db.session() as s:
@@ -150,8 +150,8 @@ class Giveaways(commands.Cog):
         await self.refresh(g)
         ch = self.bot.get_channel(g.channel_id)
         if ch:
-            text = (f"🎉 Félicitations {', '.join(f'<@{w}>' for w in winners)} ! Vous avez gagné **{g.prize}**."
-                    if winners else f"😕 Aucun participant valide pour **{g.prize}**.")
+            text = (f"🎉 Congratulations {', '.join(f'<@{w}>' for w in winners)}! You won **{g.prize}**."
+                    if winners else f"😕 No valid participant for **{g.prize}**.")
             try:
                 await ch.send(view=ui.card(None, text, color=ui.OK if winners else ui.WARN),
                               allowed_mentions=discord.AllowedMentions(users=True),
@@ -167,7 +167,7 @@ class Giveaways(commands.Cog):
             try:
                 await self.finish(g)
             except Exception:
-                log.exception("Fin du concours %s impossible", g.id)
+                log.exception("Could not end giveaway %s", g.id)
 
     @loop.before_loop
     async def _wait(self):

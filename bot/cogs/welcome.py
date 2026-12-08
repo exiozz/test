@@ -31,7 +31,7 @@ def fill(text: str, member: discord.Member) -> str:
 
 
 def build_welcome(member: discord.Member, cfg: dict) -> tuple[discord.ui.LayoutView, list[discord.File]]:
-    """Message d'accueil en composants V2 : titre + avatar, texte, bannière, pied de page."""
+    """Welcome message using V2 components: title + avatar, text, banner, footer."""
     files: list[discord.File] = []
     image = None
     banner = cfg.get("banner", "default")
@@ -60,7 +60,7 @@ class Welcome(commands.Cog):
             roles = [r for r in (member.guild.get_role(i) for i in cfg["autoroles"]) if r and r < member.guild.me.top_role]
             if roles:
                 try:
-                    await member.add_roles(*roles, reason="Rôles automatiques")
+                    await member.add_roles(*roles, reason="Automatic roles")
                 except discord.HTTPException:
                     pass
         if not cfg["enabled"]:
@@ -74,7 +74,7 @@ class Welcome(commands.Cog):
                 log.warning("Message de bienvenue impossible : %s", e)
         if cfg["dm_enabled"] and not member.bot:
             try:
-                await member.send(view=ui.card(f"Bienvenue sur {member.guild.name}", fill(cfg["dm_text"], member), color=parse_color(cfg.get("color"))))
+                await member.send(view=ui.card(f"Welcome to {member.guild.name}", fill(cfg["dm_text"], member), color=parse_color(cfg.get("color"))))
             except discord.HTTPException:
                 pass
 
@@ -91,7 +91,7 @@ class Welcome(commands.Cog):
             except discord.HTTPException:
                 pass
 
-    @app_commands.command(name="bienvenue-test", description="Prévisualise le message de bienvenue avec ton profil")
+    @app_commands.command(name="welcome-test", description="Preview the welcome message with your profile")
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_guild=True)
     async def test(self, interaction: discord.Interaction):

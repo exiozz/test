@@ -1,4 +1,4 @@
-"""Conversion entre l'heure de Paris (saisie dans le panel) et l'UTC (stockée en base)."""
+"""Conversion between Paris time (entered in the panel) and UTC (stored in the database)."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -11,7 +11,7 @@ except Exception:  # pragma: no cover - tzdata manquant
 
 
 def paris_input_to_utc(text: str) -> datetime | None:
-    """'2026-12-24T18:30' (heure de Paris) -> datetime UTC naïf."""
+    """'2026-12-24T18:30' (Paris time) -> naive UTC datetime."""
     text = (text or "").strip().replace(" ", "T")
     if not text:
         return None

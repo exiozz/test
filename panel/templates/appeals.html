@@ -1,10 +1,10 @@
-{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Appels{% endblock %}
-{% block body %}<div class="head"><div class="chip">{{ icon('scale', 24) }}</div><div><h1>Appels de sanction</h1><p class="sub">Accepter un appel lève automatiquement la sanction (déban, fin du timeout, retrait du warn) et prévient le membre. Réglages dans <a href="/guild/{{ guild.id }}/settings/moderation">Modération</a>.</p></div></div>
-<div class="actions" style="margin:0 0 16px">{% for k, l in (('pending', 'En attente'), ('accepted', 'Acceptés'), ('refused', 'Refusés'), ('all', 'Tous')) %}<a class="btn {{ '' if st == k else 'ghost' }} sm" href="?status={{ k }}">{{ l }}</a>{% endfor %}</div>
-{% for a in rows %}{% set c = cases.get(a.case_id) %}<div class="card"><h3>Appel #{{ a.id }} • <span class="tag {{ 'ok' if a.status == 'accepted' }} {{ 'bad' if a.status == 'refused' }}">{{ {'pending': 'en attente', 'accepted': 'accepté', 'refused': 'refusé'}[a.status] }}</span></h3>
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Appeals{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('scale', 24) }}</div><div><h1>Sanction appeals</h1><p class="sub">Accepting an appeal automatically lifts the sanction (unban, end of timeout, warn removal) and notifies the member. Settings in <a href="/guild/{{ guild.id }}/settings/moderation">Moderation</a>.</p></div></div>
+<div class="actions" style="margin:0 0 16px">{% for k, l in (('pending', 'Pending'), ('accepted', 'Accepted'), ('refused', 'Refused'), ('all', 'All')) %}<a class="btn {{ '' if st == k else 'ghost' }} sm" href="?status={{ k }}">{{ l }}</a>{% endfor %}</div>
+{% for a in rows %}{% set c = cases.get(a.case_id) %}<div class="card"><h3>Appeal #{{ a.id }} • <span class="tag {{ 'ok' if a.status == 'accepted' }} {{ 'bad' if a.status == 'refused' }}">{{ {'pending': 'pending', 'accepted': 'accepted', 'refused': 'refused'}[a.status] }}</span></h3>
 <p style="margin:6px 0"><b>{{ name(a.user_id) }}</b> <span class="help" style="display:inline">({{ a.user_id }}) • {{ when(a.created_at) }}</span></p>
-{% if c %}<p class="help">Sanction : cas #{{ c.id }} — <b>{{ c.action }}</b> par {{ name(c.mod_id) }} • raison : {{ c.reason or '—' }}</p>{% endif %}
+{% if c %}<p class="help">Sanction: case #{{ c.id }} — <b>{{ c.action }}</b> by {{ name(c.mod_id) }} • reason: {{ c.reason or '—' }}</p>{% endif %}
 <p style="white-space:pre-wrap;background:#09092a;border:1px solid var(--line);border-radius:11px;padding:12px 14px">{{ a.text }}</p>
-{% if a.status == 'pending' %}<form method="post" action="/guild/{{ guild.id }}/appeals/{{ a.id }}/decide" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" name="decision" value="accept">{{ icon('check', 16) }} Accepter et lever la sanction</button><button class="btn red" name="decision" value="refuse">Refuser</button></form>
-{% elif a.reviewer_id %}<p class="help">Traité par {{ name(a.reviewer_id) }} le {{ when(a.decided_at) }}</p>{% endif %}</div>
-{% else %}<div class="card"><div class="empty">Aucun appel ici.</div></div>{% endfor %}{% endblock %}
+{% if a.status == 'pending' %}<form method="post" action="/guild/{{ guild.id }}/appeals/{{ a.id }}/decide" class="actions"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" name="decision" value="accept">{{ icon('check', 16) }} Accept and lift the sanction</button><button class="btn red" name="decision" value="refuse">Refuse</button></form>
+{% elif a.reviewer_id %}<p class="help">Handled by {{ name(a.reviewer_id) }} on {{ when(a.decided_at) }}</p>{% endif %}</div>
+{% else %}<div class="card"><div class="empty">No appeals here.</div></div>{% endfor %}{% endblock %}

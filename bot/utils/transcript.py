@@ -1,4 +1,4 @@
-"""Génère une transcription HTML autonome d'un salon (ticket)."""
+"""Generate a standalone HTML transcript of a channel (ticket)."""
 from __future__ import annotations
 
 import html
@@ -59,7 +59,7 @@ async def build_transcript(channel: discord.TextChannel, title: str, meta: str) 
             f'<div class="msg"><img class="av" src="{html.escape(m.author.display_avatar.url, quote=True)}">'
             f'<div><span class="who">{html.escape(m.author.display_name)}</span>{bot}'
             f'<span class="time">{m.created_at.strftime("%d/%m/%Y %H:%M")} UTC</span>{"".join(parts)}</div></div>')
-    doc = (f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            f'<title>{html.escape(title)}</title><style>{CSS}</style></head><body>'
            f'<header><h1>{html.escape(title)}</h1><p>{html.escape(meta)} • {count} message(s)</p></header>'
            f'<main>{"".join(rows)}</main></body></html>')
