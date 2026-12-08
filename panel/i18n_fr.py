@@ -1,5 +1,10 @@
 """French translations of the web panel (English -> French). Generated once, edit freely."""
 FR = {
+    'Edit': 'Modifier',
+    'Save changes': 'Enregistrer les modifications',
+    'Send on': 'Envoi le',
+    'Announcement updated.': 'Annonce modifiée.',
+    'Cancel': 'Annuler',
     'Appeal a sanction': "Faire appel d'une sanction",
     'Banned, muted or warned and you think it is a mistake? Explain your side here: the moderation team will read it and you will get the answer by DM when possible.': "Banni, mute ou averti et tu penses que c'est une erreur ? Explique ta version ici : l'équipe de modération la lira et tu auras la réponse en MP si possible.",
     'Sanction given on': 'Sanction donnée le',

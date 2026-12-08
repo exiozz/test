@@ -156,8 +156,11 @@ async def announcements_page(request):
     user, guild = await need_guild(request)
     async with bot_of(request).db.session() as s:
         rows = (await s.scalars(select(Announcement).where(Announcement.guild_id == guild.id).order_by(Announcement.id.desc()).limit(60))).all()
+    edit = None
+    if str(request.query.get("edit", "")).isdigit():
+        edit = next((r for r in rows if r.id == int(request.query["edit"])), None)
     return await render(request, "announcements.html", guild=guild, rows=rows, opts=options(guild), when=utc_to_paris_text,
-                        active="announcements")
+                        edit=edit, edit_when=utc_to_paris_input(edit.next_at) if edit else "", active="announcements")
 
 
 @routes.post("/guild/{gid}/announcements/{op}")
@@ -187,7 +190,26 @@ async def announcements_op(request):
             a = await s.get(Announcement, int(form.get("id", 0) or 0))
             if not a or a.guild_id != guild.id:
                 raise web.HTTPNotFound()
-            if op == "send":
+            if op == "update":
+                ch = valid_id(guild, "channel", form.get("channel"))
+                body = str(form.get("body", "")).strip()
+                if not ch or not body:
+                    await flash(request, "err", "Pick a channel and write a message.")
+                    raise web.HTTPFound(f"/guild/{guild.id}/announcements?edit={a.id}")
+                a.channel_id, a.body = ch, body[:3500]
+                a.title = str(form.get("title", ""))[:150]
+                img = str(form.get("image_url", "")).strip()
+                a.image_url = img[:500] if img.startswith("https://") else ""
+                a.color = f"#{parse_color(str(form.get('color', '#8F7CFF'))):06X}"
+                a.ping_role_id = valid_id(guild, "role", form.get("role"))
+                a.repeat = form.get("repeat") if form.get("repeat") in ("none", "daily", "weekly") else "none"
+                when = paris_input_to_utc(str(form.get("when", "")))
+                if when:
+                    a.next_at = when
+                    if when > utcnow():
+                        a.active = True
+                msg = "Announcement updated."
+            elif op == "send":
                 err = await cog.send(a)
                 msg, kind = (err, "err") if err else ("Sent now.", "ok")
                 if not err:
