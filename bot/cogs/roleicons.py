@@ -22,7 +22,20 @@ def role_key(name: str) -> str:
     return re.sub(r"^[^a-z0-9']+|[^a-z0-9']+$", "", n)
 
 
+# other names a role can have -> icon to use
+ALIASES = {
+    "cm": "community manager", "community mod": "community manager", "tester": "beta tester", "testers": "beta tester", "qa": "beta tester",
+    "beta": "beta tester", "developer": "os'developer", "dev": "os'developer", "scripters": "scripter", "artist": "designer",
+    "graphic designer": "designer", "ui designer": "designer", "3d artist": "modeler", "modeller": "modeler", "builders": "builder",
+    "animators": "animator", "youtuber": "content creator", "streamer": "content creator", "creator": "content creator",
+    "events": "event manager", "event host": "event manager", "partners": "partner", "giveaway winner": "winner", "champion": "winner",
+    "supporter": "early supporter", "helpers": "helper", "composer": "sound designer", "musician": "sound designer",
+    "co-founder": "founder", "co founder": "founder", "owner": "founder", "mod": "moderator", "admin": "administrator",
+}
+
+
 def icon_file(key: str) -> Path:
+    key = ALIASES.get(key, key)
     return ICONS / (key.replace("'", "").replace(" ", "_") + ".png")
 
 
