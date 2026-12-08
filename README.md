@@ -27,6 +27,7 @@ All-in-one Discord bot for Os'Studio — Python (`discord.py` 2.x), MySQL/MariaD
 | 🎣 **Anti-scam** | fake giveaways (MrBeast, Nitro, Robux…), fake websites (`discorcl.com`…) and **learned scam images** (image fingerprint) |
 | 🎭 **Bot profile** | status (online / idle / do not disturb / invisible) and activity (Playing, Watching, Listening, Competing, Streaming, Custom) with **rotating texts** and variables `{servers}` `{members}` `{players}`; turn the activity on/off — bot owners only, in the panel (*Bot profile*) or with `/presence` |
 | 🆘 **Support & reports** | when someone writes to the bot **in private**, it answers with a help card (explanations of your server, *Report a member*, *Open a ticket* and *Rules* buttons, your own links). Reports (button, `/report` or right click → Apps → *Report member*) arrive in a **staff channel**, by **DM** (owner + people you choose) and in the panel (*Reports*), with *handled / dismissed* buttons and an optional notice to the reporter |
+| 🖼️ **Role icons** | 14 ready-made round icons (`bot/assets/role_icons`, editable with `tools/make_role_icons.py`); `/role-icons check` then `/role-icons apply` puts them on the matching roles (Founder, Administrator, Moderator, VIP, Verified…). Needs server Boost level 2; other roles are left untouched |
 | 🌐 **Web panel** | FR / EN switch, Discord login, settings of every module, devlogs, announcements, sanctions, tickets + transcripts, applications, appeals, leaderboards, role panels, giveaways |
 
 Type `/help` on Discord for the full command list.
