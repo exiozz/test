@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Bulk roles{% endblock %}
+{% block body %}<div class="head"><div class="chip">{{ icon('users', 24) }}</div><div><h1>Bulk roles</h1><p class="sub">Give (or remove) a role to many members at once, for example the Member role to everyone.</p></div></div>
+<form class="card" method="post" action="/guild/{{ guild.id }}/bulkroles/start" onsubmit="return confirm('Start now? This changes the roles of many members.')"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>New operation</h3>
+<div class="inline" style="margin-top:12px"><div><label>Action</label><select name="action"><option value="give">Give the role</option><option value="remove">Remove the role</option></select></div>
+<div><label>Role</label><select name="role" required><option value="">Choose a role…</option>{% for id, n in opts.role %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div></div>
+<div class="inline" style="margin-top:12px"><div><label>Who</label><select name="target"><option value="everyone">Everyone</option><option value="with_role">Members who have this role…</option><option value="without_role">Members who do NOT have this role…</option></select></div>
+<div><label>…this role (only for the two last choices)</label><select name="source"><option value="">—</option>{% for id, n in opts.role %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div></div>
+<div style="margin-top:12px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="bots" value="1" style="width:auto"> Also process bots</label></div>
+<p class="sub" style="margin-top:10px">The bot role must be higher than the role in the list, and roles with sensitive permissions are refused. It runs in the background (about 2 members per second): the result is written in the logs.</p>
+<div class="actions" style="margin-top:14px"><button class="btn" type="submit">{{ icon('users', 16) }} Start</button></div></form>
+{% if job %}<div class="card"><h3>Last operation</h3><p style="margin-top:10px">{{ 'Give' if job.action == 'give' else 'Remove' }} <b>@{{ role_of(job.role_id).name if role_of(job.role_id) else job.role_id }}</b> —
+<span class="tag {{ 'ok' if job.state == 'done' }}">{{ {'running': 'running', 'done': 'finished', 'error': 'error'}[job.state] }}</span></p>
+<p class="sub" style="margin-top:6px">{{ job.done }} / {{ job.total }} processed{% if job.failed %} • {{ job.failed }} failed{% endif %}. {% if job.state == 'running' %}<a href="/guild/{{ guild.id }}/bulkroles">Refresh</a>{% endif %}</p></div>{% endif %}{% endblock %}

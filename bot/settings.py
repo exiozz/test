@@ -13,7 +13,7 @@ DEFAULTS: dict = {
         "messages": True, "members": True, "voice": True, "roles": True, "channels": True,
     },
     "welcome": {
-        "enabled": False, "channel": None, "color": "#8F7CFF",
+        "enabled": False, "channel": None, "color": "#8F7CFF", "silent": False,
         "title": "Welcome {username}!",
         "intro": "Welcome {user}!\nWe are now **{count} members**.",
         "body": "Remember to read the rules right here: #rules\nChat with the community: #general\nAnd share your creations!",
@@ -98,14 +98,14 @@ DEFAULTS: dict = {
     },
     "levels": {
         "enabled": False, "min_xp": 15, "max_xp": 25, "cooldown": 60,
-        "voice_enabled": True, "voice_xp": 10, "announce": "channel", "channel": None,
+        "voice_enabled": True, "voice_xp": 10, "announce": "channel", "channel": None, "silent": False,
         "message": "🎉 {user} reached **level {level}**!",
         "rewards": [], "stack_rewards": False, "ignored_channels": [], "ignored_roles": [],
         "boost_roles": [], "boost_percent": 25,
     },
     "starboard": {
         "enabled": False, "channel": None, "emoji": "⭐", "threshold": 3, "self_star": False,
-        "ignore_nsfw": True, "color": "#FFC53D", "ignored_channels": [],
+        "ignore_nsfw": True, "color": "#FFC53D", "ignored_channels": [], "silent": False,
     },
     "appeals": {
         "enabled": False, "channel": None, "ping_role": None, "cooldown_days": 7,
@@ -133,20 +133,21 @@ DEFAULTS: dict = {
         "limit_message": "You reached your limit of **{limit}** questions for today. Come back tomorrow! 🌙",
     },
     "counting": {
-        "enabled": False, "channel": None, "allow_same_user": False, "react": True, "strict": False, "pin_record": True,
+        "enabled": False, "channel": None, "allow_same_user": False, "react": True, "strict": False, "pin_record": True, "silent": False,
         "fail_message": "💥 **{user}** broke the chain! {reason}\nThe count goes back to **0**. Next number: **1**. Best score: **{record}**.",
     },
     "streak": {
         "enabled": False, "channel": None, "min_chars": 3, "xp_base": 20, "xp_per_day": 5, "xp_max_bonus": 100,
-        "react": True, "emoji": "🔥", "milestone_every": 7,
+        "react": True, "emoji": "🔥", "milestone_every": 7, "silent": False,
     },
     "invites": {
         "enabled": False, "fake_days": 7, "log": True, "leaderboard_size": 10,
     },
+    "giveaways": {"ping_role": None, "ping_on_start": True, "silent": False},
     "socials": {"enabled": False, "interval": 10},
     "applications": {
         "enabled": False, "panel_channel": None, "review_channel": None, "category": None,
-        "reviewer_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,
+        "reviewer_roles": [], "apply_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,
         "panel_title": "Join the team!",
         "panel_text": "Want to be part of the Os'Studio adventure? Pick a position below: the bot will ask you a few questions in private, then the team will review your application.",
         "types": [

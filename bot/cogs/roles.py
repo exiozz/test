@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 
@@ -36,6 +37,7 @@ class Roles(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
+        self.jobs: dict[int, dict] = {}     # guild id -> state of the last bulk role job
         bot.routes["rl"] = self.on_component
 
     # ------------------------------------------------------------ build
@@ -254,6 +256,93 @@ class Roles(commands.Cog):
     @commands.Cog.listener()
     async def on_raw_reaction_remove(self, payload):
         await self._react(payload, False)
+
+
+    # ------------------------------------------------------------ bulk role (give / remove a role to many members)
+    def bulk_targets(self, guild: discord.Guild, role: discord.Role, target: str, source: discord.Role | None,
+                     action: str, include_bots: bool) -> list[discord.Member]:
+        out = []
+        for m in guild.members:
+            if m.bot and not include_bots:
+                continue
+            if target == "with_role" and (not source or source not in m.roles):
+                continue
+            if target == "without_role" and (not source or source in m.roles):
+                continue
+            if (role in m.roles) == (action == "give"):
+                continue          # already has it (give) / does not have it (remove)
+            out.append(m)
+        return out
+
+    async def start_bulk(self, guild: discord.Guild, role: discord.Role, target: str, source: discord.Role | None,
+                         action: str, include_bots: bool, by: int) -> tuple[str | None, int]:
+        """Start the job in the background. Returns (error, number of members to process)."""
+        job = self.jobs.get(guild.id)
+        if job and job["state"] == "running":
+            return "A bulk role job is already running on this server. Wait for it to finish.", 0
+        if target in ("with_role", "without_role") and not source:
+            return "Choose the role that members must (or must not) have.", 0
+        err = role_problem(guild, role)
+        if err:
+            return err, 0
+        if not guild.chunked:
+            try:
+                await guild.chunk()
+            except Exception:
+                pass
+        members = self.bulk_targets(guild, role, target, source, action, include_bots)
+        if not members:
+            return "Nobody to process: everyone concerned is already in the wanted state.", 0
+        job = {"state": "running", "total": len(members), "done": 0, "failed": 0, "role_id": role.id, "action": action,
+               "target": target, "source_id": source.id if source else None, "by": by, "started": discord.utils.utcnow()}
+        self.jobs[guild.id] = job
+        asyncio.create_task(self._bulk_run(guild, role, members, job))
+        return None, len(members)
+
+    async def _bulk_run(self, guild: discord.Guild, role: discord.Role, members: list[discord.Member], job: dict):
+        try:
+            for m in members:
+                try:
+                    if job["action"] == "give":
+                        await m.add_roles(role, reason=f"Bulk role by {job['by']}")
+                    else:
+                        await m.remove_roles(role, reason=f"Bulk role by {job['by']}")
+                    job["done"] += 1
+                except discord.HTTPException:
+                    job["failed"] += 1
+                await asyncio.sleep(0.4)      # stay far from Discord rate limits
+            job["state"] = "done"
+        except Exception:
+            log.exception("Bulk role job failed")
+            job["state"] = "error"
+        verb = "given to" if job["action"] == "give" else "removed from"
+        try:
+            await self.bot.send_log(guild, "👥 Bulk role finished", f"**Role:** {role.mention} {verb} **{job['done']}** member(s)",
+                                    f"**Failed:** {job['failed']}" if job["failed"] else "", f"**By:** <@{job['by']}>",
+                                    color=ui.OK, mod=True)
+        except Exception:
+            log.exception("Could not write the bulk role log")
+
+    @app_commands.command(name="role-bulk", description="Give or remove a role to many members at once")
+    @app_commands.describe(role="Role to give or remove", target="Who gets it", source_role="The role members must have (or not have)",
+                           action="Give or remove", include_bots="Also process bots")
+    @app_commands.choices(target=[app_commands.Choice(name="Everyone", value="everyone"),
+                                  app_commands.Choice(name="Members who have the source role", value="with_role"),
+                                  app_commands.Choice(name="Members who do NOT have the source role", value="without_role")],
+                          action=[app_commands.Choice(name="Give the role", value="give"),
+                                  app_commands.Choice(name="Remove the role", value="remove")])
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_roles=True)
+    async def role_bulk(self, interaction: discord.Interaction, role: discord.Role, target: app_commands.Choice[str],
+                        action: app_commands.Choice[str] | None = None, source_role: discord.Role | None = None,
+                        include_bots: bool = False):
+        if not interaction.user.guild_permissions.manage_roles:
+            return await ui.reply(interaction, ui.err("You need the Manage Roles permission."))
+        await interaction.response.defer(ephemeral=True)
+        err, n = await self.start_bulk(interaction.guild, role, target.value, source_role, action.value if action else "give",
+                                       include_bots, interaction.user.id)
+        await ui.reply(interaction, ui.err(err) if err else ui.ok(f"Started: **{n}** member(s) will be processed in the background "
+                                                                   f"(about {max(1, n * 4 // 600)} min). You will see the result in the logs."))
 
 
 async def setup(bot):

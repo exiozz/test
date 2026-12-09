@@ -69,7 +69,7 @@ class Welcome(commands.Cog):
         if isinstance(ch, discord.abc.Messageable):
             try:
                 view, files = build_welcome(member, cfg)
-                await ch.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True))
+                await ch.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True), silent=bool(cfg.get("silent")))
             except discord.HTTPException as e:
                 log.warning("Message de bienvenue impossible : %s", e)
         if cfg["dm_enabled"] and not member.bot:
@@ -87,7 +87,7 @@ class Welcome(commands.Cog):
         if isinstance(ch, discord.abc.Messageable):
             try:
                 await ch.send(view=ui.card(None, "👋 " + fill(cfg["leave_text"], member), color=ui.WARN),
-                              allowed_mentions=discord.AllowedMentions.none())
+                              allowed_mentions=discord.AllowedMentions.none(), silent=bool(cfg.get("silent")))
             except discord.HTTPException:
                 pass
 

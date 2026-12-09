@@ -136,7 +136,7 @@ class Levels(commands.Cog):
         if target is None:
             return
         try:
-            await target.send(view=view, allowed_mentions=discord.AllowedMentions(users=[member]))
+            await target.send(view=view, allowed_mentions=discord.AllowedMentions(users=[member]), silent=bool(cfg.get("silent")))
         except discord.HTTPException:
             pass
 

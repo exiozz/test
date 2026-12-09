@@ -5,7 +5,10 @@
 <div style="max-width:120px"><label>Winners</label><input type="number" name="winners" value="1" min="1" max="20"></div>
 <div><label>Channel</label><select name="channel">{% for id, n in opts.channel %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
 <div><label>Required role</label><select name="role"><option value="">None</option>{% for id, n in opts.role %}<option value="{{ id }}">{{ n }}</option>{% endfor %}</select></div>
+<div style="max-width:170px"><label>Invites required (since the start)</label><input type="number" name="invites" value="0" min="0" max="100"></div>
 <button class="btn" type="submit" style="margin-bottom:1px">{{ icon('gift', 16) }} Start</button></div>
+<div style="margin-top:12px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="ping" value="1" checked style="width:auto"> {% if ping_role %}Mention <b>@{{ ping_role.name }}</b> when the giveaway starts{% else %}Mention the giveaway role (choose it in Settings → Giveaways){% endif %}</label>
+<p class="sub" style="margin-top:6px">Invites required: only invites made after the giveaway starts are counted (temporary counter). Needs Team → Invites to be on.</p></div>
 <div style="margin-top:12px"><label>Description (optional)</label><textarea name="description" rows="3" maxlength="1500" placeholder="Explain the giveaway: how to win, rules, delivery of the prize…" style="min-height:80px"></textarea></div></form>
 <div class="card tbl"><table><thead><tr><th>#</th><th>Prize</th><th>Ends</th><th>Status</th><th>Winners</th><th></th></tr></thead><tbody>
 {% for g in giveaways %}<tr><td>{{ g.id }}</td><td>{{ g.prize }}</td><td>{{ g.ends_at.strftime('%Y-%m-%d %H:%M') }} UTC</td><td><span class="tag {{ 'ok' if not g.ended }}">{{ 'ended' if g.ended else 'running' }}</span></td>

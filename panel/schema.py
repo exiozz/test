@@ -25,6 +25,8 @@ SECTIONS = [
          {"title": "Welcome message", "fields": [
              {"path": "welcome.enabled", "label": "Enable", "type": "bool"},
              {"path": "welcome.channel", "label": "Channel", "type": "channel"},
+             {"path": "welcome.silent", "label": "Send in silent mode (@silent)", "type": "bool",
+              "help": "No notification or ping sound for members when the message arrives."},
              {"path": "welcome.color", "label": "Card color", "type": "color"},
              {"path": "welcome.title", "label": "Title", "type": "text", "help": "Variables: {user} {username} {server} {count}"},
              {"path": "welcome.intro", "label": "Text next to the avatar", "type": "textarea"},
@@ -270,6 +272,7 @@ SECTIONS = [
          {"path": "counting.strict", "label": "Delete messages that are not numbers", "type": "bool",
           "help": "Keeps the channel clean. The team (Manage Messages) is never deleted."},
          {"path": "counting.pin_record", "label": "Pin the message of the best score", "type": "bool"},
+         {"path": "counting.silent", "label": "Send the bot's messages in silent mode (@silent)", "type": "bool"},
          {"path": "counting.fail_message", "label": "Message when someone makes a mistake", "type": "textarea",
           "help": "{user} = the member, {reason}, {count} = number reached, {number} = the wrong number, {record} = best score."}]}]},
 
@@ -277,6 +280,7 @@ SECTIONS = [
      "desc": "Members send a message every day to keep a streak and earn XP. Shown in /leaderboard and /streak.",
      "groups": [{"title": "Streak", "fields": [
          {"path": "streak.enabled", "label": "Turn streaks on", "type": "bool"},
+         {"path": "streak.silent", "label": "Send milestone messages in silent mode (@silent)", "type": "bool"},
          {"path": "streak.channel", "label": "Channel where messages count", "type": "channel",
           "help": "E.g. #general. Leave empty to count messages in every channel."},
          {"path": "streak.min_chars", "label": "Minimum message length (characters)", "type": "int", "min": 1, "max": 100},
@@ -308,6 +312,8 @@ SECTIONS = [
              {"path": "levels.announce", "label": "Where to announce", "type": "select",
               "choices": [("same", "In the message's channel"), ("channel", "In a dedicated channel"), ("dm", "By direct message"), ("off", "Nowhere")]},
              {"path": "levels.channel", "label": "Dedicated channel", "type": "channel"},
+             {"path": "levels.silent", "label": "Send in silent mode (@silent)", "type": "bool",
+              "help": "The announcement does not notify anyone."},
              {"path": "levels.message", "label": "Message", "type": "text", "help": "Variables: {user} {username} {level} {xp}"}]},
          {"title": "Role rewards", "fields": [
              {"path": "levels.rewards", "label": "Role given at each milestone", "type": "rewards",
@@ -324,7 +330,17 @@ SECTIONS = [
          {"path": "starboard.self_star", "label": "Count the author's reaction", "type": "bool"},
          {"path": "starboard.ignore_nsfw", "label": "Ignore NSFW channels", "type": "bool"},
          {"path": "starboard.ignored_channels", "label": "Ignored channels", "type": "channels"},
+         {"path": "starboard.silent", "label": "Send in silent mode (@silent)", "type": "bool"},
          {"path": "starboard.color", "label": "Color", "type": "color"}]}]},
+
+    {"group": "community", "id": "giveaways", "title": "Giveaways", "icon": "gift",
+     "desc": "Settings for giveaways. Start them from the \"Giveaways\" menu or with /giveaway start.",
+     "groups": [{"title": "Announcement", "fields": [
+         {"path": "giveaways.ping_role", "label": "Role mentioned for each giveaway (@giveaway)", "type": "role",
+          "help": "Members who want to be warned take this role (for example with a role panel)."},
+         {"path": "giveaways.ping_on_start", "label": "Mention this role when a giveaway starts", "type": "bool"},
+         {"path": "giveaways.silent", "label": "Send the giveaway messages in silent mode (@silent)", "type": "bool",
+          "help": "Does not apply to the role mention, which is the whole point of the role."}]}]},
 
     {"group": "community", "id": "socials", "title": "Social networks", "icon": "bell",
      "desc": "YouTube, Twitch and TikTok announcements. Channels are managed in the \"Followed channels\" menu.",
@@ -342,6 +358,8 @@ SECTIONS = [
              {"path": "applications.review_channel", "label": "Channel where the team reads applications", "type": "channel"},
              {"path": "applications.category", "label": "Category of application channels", "type": "category"},
              {"path": "applications.reviewer_roles", "label": "Roles that can accept / refuse", "type": "roles"},
+             {"path": "applications.apply_roles", "label": "Roles allowed to apply", "type": "roles",
+              "help": "Only members with at least one of these roles can start an application. Empty = everyone can apply."},
              {"path": "applications.cooldown_days", "label": "Delay before re-applying after a refusal (days)", "type": "int", "min": 0, "max": 365},
              {"path": "applications.timeout", "label": "Expiry of an unfinished application (minutes)", "type": "int", "min": 5, "max": 720},
              {"path": "applications.dm_result", "label": "Notify the applicant by direct message", "type": "bool"}]},

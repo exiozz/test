@@ -66,7 +66,7 @@ class Streaks(commands.Cog):
             every = cfg["milestone_every"]
             if every and current % every == 0:
                 await message.channel.send(f"{cfg['emoji'] or '🔥'} {message.author.mention} is on a **{current}-day streak**! (+{gain} XP today)",
-                                           allowed_mentions=discord.AllowedMentions(users=[message.author]))
+                                           allowed_mentions=discord.AllowedMentions(users=[message.author]), silent=bool(cfg.get("silent")))
             elif lost >= 3:
                 await message.reply(f"💔 Your **{lost}-day** streak was broken, but a new one starts today! (+{gain} XP)",
                                     mention_author=False, delete_after=15)

@@ -139,6 +139,9 @@ class Applications(commands.Cog):
             return await ui.reply(interaction, ui.err("This position is not available right now."))
         if not isinstance(guild.get_channel(cfg["review_channel"] or 0), discord.TextChannel):
             return await ui.reply(interaction, ui.err("Applications are not configured yet (review channel missing)."))
+        allowed = [r for r in (guild.get_role(i) for i in cfg.get("apply_roles") or []) if r]
+        if allowed and not (set(r.id for r in allowed) & {r.id for r in user.roles}):
+            return await ui.reply(interaction, ui.err("Applications are reserved for members with: " + ", ".join(r.mention for r in allowed) + "."))
         await interaction.response.defer(ephemeral=True)
         async with self.bot.db.session() as s:
             draft = await s.scalar(select(AppDraft).where(AppDraft.guild_id == guild.id, AppDraft.user_id == user.id))

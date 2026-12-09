@@ -132,6 +132,8 @@ class Giveaway(Base):
     host_id: Mapped[int] = mapped_column(BigInteger)
     winners: Mapped[int] = mapped_column(Integer, default=1)
     required_role: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    required_invites: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)   # invites made since the giveaway started
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=utcnow)
     ends_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     ended: Mapped[bool] = mapped_column(Boolean, default=False)
     winner_ids: Mapped[str] = mapped_column(Text, default="[]")
@@ -406,7 +408,8 @@ class Database:
             await conn.run_sync(self._add_missing_columns)
 
     # (table, column, SQL type): columns added after the first release. create_all never alters an existing table.
-    NEW_COLUMNS = [("giveaways", "description", "TEXT")]
+    NEW_COLUMNS = [("giveaways", "description", "TEXT"), ("giveaways", "required_invites", "INTEGER"),
+                   ("giveaways", "created_at", "DATETIME")]
 
     @classmethod
     def _add_missing_columns(cls, conn) -> None:

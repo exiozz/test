@@ -7,7 +7,7 @@ from datetime import timezone
 import discord
 from discord import app_commands
 from discord.ext import commands
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from .. import ui
 from ..db import InviteJoin, utcnow
@@ -94,6 +94,14 @@ class Invites(commands.Cog):
             await s.execute(update(InviteJoin).where(InviteJoin.guild_id == member.guild.id, InviteJoin.user_id == member.id)
                             .values(left=True))
             await s.commit()
+
+    async def count_since(self, guild_id: int, user_id: int, since, fake_days: int) -> int:
+        """Temporary counter: members invited by `user_id` since `since` who are still here (and not brand-new accounts)."""
+        async with self.bot.db.session() as s:
+            n = await s.scalar(select(func.count()).select_from(InviteJoin).where(
+                InviteJoin.guild_id == guild_id, InviteJoin.inviter_id == user_id, InviteJoin.joined_at >= since,
+                InviteJoin.left.is_(False), InviteJoin.account_days >= fake_days))
+        return int(n or 0)
 
     # ------------------------------------------------------------ statistics
     async def leaderboard(self, guild_id: int, fake_days: int, limit: int = 50) -> list[dict]:

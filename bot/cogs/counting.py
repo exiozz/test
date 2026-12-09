@@ -108,16 +108,17 @@ class Counting(commands.Cog):
             pass
         text = (cfg["fail_message"].replace("{user}", message.author.display_name).replace("{reason}", reason)
                 .replace("{number}", str(number)).replace("{count}", str(broken_at)).replace("{record}", str(record)))
-        await message.channel.send(text + extra, allowed_mentions=discord.AllowedMentions.none())
+        await message.channel.send(text + extra, allowed_mentions=discord.AllowedMentions.none(), silent=bool(cfg.get("silent")))
 
     # ------------------------------------------------------------ cheating: deleted / edited number
     async def warn_cheat(self, guild_id: int, channel: discord.abc.Messageable, user_id: int | None, what: str) -> None:
+        silent = bool((await self.bot.settings.get(guild_id))["counting"].get("silent"))
         async with self.bot.db.session() as s:
             st = await s.get(CountingState, guild_id)
         if st:
             try:
                 await channel.send(f"👀 <@{user_id}> {what} The last number was **{st.current}**, next is **{st.current + 1}**.",
-                                   allowed_mentions=discord.AllowedMentions.none())
+                                   allowed_mentions=discord.AllowedMentions.none(), silent=silent)
             except discord.HTTPException:
                 pass
 
@@ -192,7 +193,8 @@ class Counting(commands.Cog):
             extra = await self.finish_run(ch, st, cfg)
             await s.commit()
         try:
-            await ch.send(f"🔄 The count was reset by the team. Next number: **1**.{extra}", allowed_mentions=discord.AllowedMentions.none())
+            await ch.send(f"🔄 The count was reset by the team. Next number: **1**.{extra}", allowed_mentions=discord.AllowedMentions.none(),
+                          silent=bool(cfg.get("silent")))
         except discord.HTTPException as e:
             return f"Discord refused: {e.text}"
         return None

@@ -457,6 +457,31 @@ async def roles_page(request):
     return await render(request, "roles.html", guild=guild, panels=panels, opts=options(guild), active="roles")
 
 
+@routes.get("/guild/{gid}/bulkroles")
+async def bulkroles_page(request):
+    user, guild = await need_guild(request)
+    job = bot_of(request).get_cog("Roles").jobs.get(guild.id)
+    return await render(request, "bulkroles.html", guild=guild, opts=options(guild), job=job, active="bulkroles",
+                        role_of=lambda i: guild.get_role(i or 0))
+
+
+@routes.post("/guild/{gid}/bulkroles/start")
+async def bulkroles_start(request):
+    user, guild = await need_guild(request)
+    form = await read_form(request)
+    cog = bot_of(request).get_cog("Roles")
+    role = guild.get_role(int(form.get("role") or 0))
+    source = guild.get_role(int(form.get("source") or 0))
+    target = form.get("target") if form.get("target") in ("everyone", "with_role", "without_role") else "everyone"
+    action = "remove" if form.get("action") == "remove" else "give"
+    if not role:
+        await flash(request, "err", "Choose the role to give or remove.")
+    else:
+        err, n = await cog.start_bulk(guild, role, target, source, action, bool(form.get("bots")), int(user["id"]))
+        await flash(request, "err" if err else "ok", err or f"Started: {n} member(s) will be processed in the background.")
+    raise web.HTTPFound(f"/guild/{guild.id}/bulkroles")
+
+
 @routes.post("/guild/{gid}/roles/{op}")
 async def roles_op(request):
     user, guild = await need_guild(request)
@@ -525,7 +550,9 @@ async def giveaways_page(request):
     user, guild = await need_guild(request)
     async with bot_of(request).db.session() as s:
         rows = (await s.scalars(select(Giveaway).where(Giveaway.guild_id == guild.id).order_by(Giveaway.id.desc()).limit(50))).all()
-    return await render(request, "giveaways.html", guild=guild, giveaways=rows, opts=options(guild), active="giveaways")
+    gcfg = (await bot_of(request).settings.get(guild.id))["giveaways"]
+    return await render(request, "giveaways.html", guild=guild, giveaways=rows, opts=options(guild), active="giveaways",
+                        ping_role=guild.get_role(gcfg.get("ping_role") or 0))
 
 
 @routes.post("/guild/{gid}/giveaways/{op}")
@@ -544,8 +571,11 @@ async def giveaways_op(request):
                 msg, kind = "Channel, prize and a valid duration (e.g. 2h, 3d) are required.", "err"
             else:
                 role = int(form.get("role") or 0) or None
+                need = max(0, min(100, int(form.get("invites") or 0)))
+                if need and not await cog.invites_enabled(guild.id):
+                    raise ValueError("Turn on Invites first (Team → Invites): the bot cannot count invites otherwise.")
                 await cog.create(ch, prize, secs, max(1, min(20, int(form.get("winners") or 1))), role, int(user["id"]),
-                                 str(form.get("description", ""))[:1500])
+                                 str(form.get("description", ""))[:1500], need, bool(form.get("ping")))
                 msg = "Giveaway started."
         else:
             async with bot.db.session() as s:
@@ -560,6 +590,8 @@ async def giveaways_op(request):
                 msg, kind = "Action not possible in this state.", "err"
     except discord.HTTPException as e:
         msg, kind = f"Discord refused: {e.text}", "err"
+    except ValueError as e:
+        msg, kind = str(e), "err"
     await flash(request, kind, msg)
     raise web.HTTPFound(f"/guild/{guild.id}/giveaways")
 

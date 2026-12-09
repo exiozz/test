@@ -78,7 +78,7 @@ class Starboard(commands.Cog):
                 post = StarPost(guild_id=guild.id, message_id=msg.id, channel_id=ch.id, author_id=msg.author.id, stars=stars)
                 s.add(post)
                 try:
-                    sent = await board.send(view=self.board_view(msg, stars, cfg), allowed_mentions=discord.AllowedMentions.none())
+                    sent = await board.send(view=self.board_view(msg, stars, cfg), allowed_mentions=discord.AllowedMentions.none(), silent=bool(cfg.get("silent")))
                 except discord.HTTPException:
                     return
                 post.board_message_id = sent.id
@@ -96,7 +96,7 @@ class Starboard(commands.Cog):
                 try:
                     await board.get_partial_message(post.board_message_id).edit(view=self.board_view(msg, stars, cfg))
                 except discord.NotFound:
-                    sent = await board.send(view=self.board_view(msg, stars, cfg), allowed_mentions=discord.AllowedMentions.none())
+                    sent = await board.send(view=self.board_view(msg, stars, cfg), allowed_mentions=discord.AllowedMentions.none(), silent=bool(cfg.get("silent")))
                     post.board_message_id = sent.id
                 except discord.HTTPException:
                     pass
