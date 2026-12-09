@@ -302,7 +302,7 @@ async def application_decide(request):
         raise web.HTTPNotFound()
     accept = form.get("decision") == "accept"
     res = await bot.get_cog("Applications").apply_decision(guild, app, accept, int(user["id"]), str(form.get("note", ""))[:500])
-    await flash(request, "err" if res and ("already" in res or res.startswith("Only members")) else "ok", res or ("Application accepted." if accept else "Application refused."))
+    await flash(request, "err" if res and "already" in res else "ok", res or ("Application accepted." if accept else "Application refused."))
     raise web.HTTPFound(f"/guild/{guild.id}/applications/{app.id}")
 
 

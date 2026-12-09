@@ -10,7 +10,6 @@ from sqlalchemy import delete, select
 
 from .. import ui
 from ..db import Appeal, ModCase, Punishment, utcnow
-from ..utils.checks import accept_error
 from ..utils.helpers import fmt_duration, trunc
 
 log = logging.getLogger("osbot.appeals")
@@ -158,10 +157,6 @@ class Appeals(commands.Cog):
         return "Kick cancelled: the member can come back."
 
     async def decide(self, guild: discord.Guild, appeal_id: int, accept: bool, reviewer_id: int) -> str | None:
-        if accept:
-            err = accept_error(guild, reviewer_id, (await self.bot.settings.get(guild.id))["appeals"].get("accept_role"), "an appeal")
-            if err:
-                return err
         async with self.bot.db.session() as s:
             a = await s.get(Appeal, appeal_id)
             if not a or a.guild_id != guild.id:

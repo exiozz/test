@@ -71,8 +71,6 @@ SECTIONS = [
               "help": "The sanctioned member receives an \"Appeal\" button in their direct message."},
              {"path": "appeals.channel", "label": "Channel where the team sees appeals", "type": "channel"},
              {"path": "appeals.ping_role", "label": "Role to notify", "type": "role"},
-             {"path": "appeals.accept_role", "label": "Only this role can ACCEPT an appeal", "type": "role",
-              "help": "Optional. When set, only members with this role (and the server owner) can accept an appeal and lift a sanction. Others can still refuse. Empty = every moderator."},
              {"path": "appeals.cooldown_days", "label": "Delay before a new appeal after a refusal (days)", "type": "int", "min": 0, "max": 365}]}]},
 
     {"group": "server", "id": "security", "title": "Security", "icon": "shield", "desc": "AutoMod, anti-raid, anti-nuke and verification.",
@@ -344,8 +342,6 @@ SECTIONS = [
              {"path": "applications.review_channel", "label": "Channel where the team reads applications", "type": "channel"},
              {"path": "applications.category", "label": "Category of application channels", "type": "category"},
              {"path": "applications.reviewer_roles", "label": "Roles that can accept / refuse", "type": "roles"},
-             {"path": "applications.accept_role", "label": "Only this role can ACCEPT an application", "type": "role",
-              "help": "Optional. When set, only members with this role (and the server owner) can press Accept, the roles above can still refuse. Empty = every role above can accept."},
              {"path": "applications.cooldown_days", "label": "Delay before re-applying after a refusal (days)", "type": "int", "min": 0, "max": 365},
              {"path": "applications.timeout", "label": "Expiry of an unfinished application (minutes)", "type": "int", "min": 5, "max": 720},
              {"path": "applications.dm_result", "label": "Notify the applicant by direct message", "type": "bool"}]},

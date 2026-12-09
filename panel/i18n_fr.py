@@ -1,10 +1,5 @@
 """French translations of the web panel (English -> French). Generated once, edit freely."""
 FR = {
-    'Only this role can ACCEPT an appeal': "Seul ce rôle peut ACCEPTER une contestation",
-    'Optional. When set, only members with this role (and the server owner) can accept an appeal and lift a sanction. Others can still refuse. Empty = every moderator.': "Facultatif. Si défini, seuls les membres ayant ce rôle (et le propriétaire du serveur) peuvent accepter une contestation et lever une sanction. Les autres peuvent toujours refuser. Vide = tous les modérateurs.",
-    'Only this role can ACCEPT an application': "Seul ce rôle peut ACCEPTER une candidature",
-    'Optional. When set, only members with this role (and the server owner) can press Accept, the roles above can still refuse. Empty = every role above can accept.': "Facultatif. Si défini, seuls les membres ayant ce rôle (et le propriétaire du serveur) peuvent cliquer sur Accepter ; les rôles ci-dessus peuvent toujours refuser. Vide = tous les rôles ci-dessus peuvent accepter.",
-    'Only members with the': "Seuls les membres ayant le rôle",
     'Welcome back,': 'Bon retour,',
     'Skip': 'Passer',
     'Search a page or an action…': 'Rechercher une page ou une action…',

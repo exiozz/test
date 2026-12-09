@@ -108,7 +108,7 @@ DEFAULTS: dict = {
         "ignore_nsfw": True, "color": "#FFC53D", "ignored_channels": [],
     },
     "appeals": {
-        "enabled": False, "channel": None, "ping_role": None, "accept_role": None, "cooldown_days": 7,
+        "enabled": False, "channel": None, "ping_role": None, "cooldown_days": 7,
         "actions": ["ban", "timeout", "kick", "warn"], "dm_button": True,
     },
     "support": {
@@ -146,7 +146,7 @@ DEFAULTS: dict = {
     "socials": {"enabled": False, "interval": 10},
     "applications": {
         "enabled": False, "panel_channel": None, "review_channel": None, "category": None,
-        "reviewer_roles": [], "accept_role": None, "cooldown_days": 14, "timeout": 30, "dm_result": True,
+        "reviewer_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,
         "panel_title": "Join the team!",
         "panel_text": "Want to be part of the Os'Studio adventure? Pick a position below: the bot will ask you a few questions in private, then the team will review your application.",
         "types": [
