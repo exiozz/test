@@ -142,7 +142,11 @@ SECTIONS = [
              {"path": "tickets.transcript_channel", "label": "Transcripts channel", "type": "channel"},
              {"path": "tickets.max_open", "label": "Max open tickets per member", "type": "int", "min": 1, "max": 10},
              {"path": "tickets.pre_timeout", "label": "Pre-ticket expiry (minutes)", "type": "int", "min": 2, "max": 240},
-             {"path": "tickets.dm_transcript", "label": "Send the transcript to the member by DM", "type": "bool"}]},
+             {"path": "tickets.dm_transcript", "label": "Send the transcript to the member by DM", "type": "bool"},
+             {"path": "tickets.rename_on_claim", "label": "Rename the channel when a staff member takes the ticket", "type": "bool",
+              "help": "Discord allows only 2 renames per 10 minutes per channel."},
+             {"path": "tickets.claim_name", "label": "Channel name once taken", "type": "text",
+              "help": "Variables: {number} (e.g. 0007), {type} (e.g. bug-in-game), {claimer} (username of the staff member). Default: {number}-{type}-{claimer}"}]},
          {"title": "Automatic help", "fields": [
              {"path": "tickets.auto_help", "label": "Let the bot help before the ticket", "type": "bool",
               "help": "Before the questions, the member can describe the problem and the bot answers from your FAQ. If it is not enough, the member types /humain (or presses the button) and the team takes over. Never used for the types marked `human`."},

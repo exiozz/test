@@ -945,4 +945,8 @@ FR = {
     'Translations per member per day': 'Traductions par membre et par jour',
     'No limits for the team (Manage Messages permission)': "Pas de limite pour l'équipe (permission Gérer les messages)",
     '0 = unlimited.': '0 = illimité.',
+    'Rename the channel when a staff member takes the ticket': 'Renommer le salon quand un membre du staff prend le ticket',
+    'Discord allows only 2 renames per 10 minutes per channel.': "Discord n'autorise que 2 renommages par 10 minutes et par salon.",
+    'Channel name once taken': 'Nom du salon une fois pris en charge',
+    'Variables: {number} (e.g. 0007), {type} (e.g. bug-in-game), {claimer} (username of the staff member). Default: {number}-{type}-{claimer}': 'Variables : {number} (ex. 0007), {type} (ex. bug-in-game), {claimer} (pseudo du membre du staff). Par défaut : {number}-{type}-{claimer}',
 }

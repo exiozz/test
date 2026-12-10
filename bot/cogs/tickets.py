@@ -458,6 +458,27 @@ class Tickets(commands.Cog):
             t.claimed_by = interaction.user.id
             await s.commit()
         await interaction.response.send_message(view=ui.card(None, f"🙋 {interaction.user.mention} is handling this ticket.", color=ui.OK))
+        if cfg.get("rename_on_claim"):
+            await self.rename_claimed(interaction.channel, t, interaction.user, cfg.get("claim_name") or "{number}-{type}-{claimer}")
+
+    @staticmethod
+    def claim_channel_name(template: str, t: Ticket, claimer: discord.abc.User) -> str:
+        """{number} = 0007, {type} = ticket type, {claimer} = username of the member who took the ticket."""
+        raw = (template.replace("{number}", f"{t.number:04d}").replace("{type}", channel_name(t.type_key, "ticket"))
+               .replace("{claimer}", channel_name(claimer.name, "staff")))
+        return channel_name(raw, f"ticket-{t.number:04d}")[:100]
+
+    async def rename_claimed(self, channel: discord.TextChannel, t: Ticket, claimer: discord.abc.User, template: str) -> None:
+        name = self.claim_channel_name(template, t, claimer)
+        if channel.name == name:
+            return
+        try:   # Discord only allows 2 renames per 10 minutes per channel: do not wait for a long rate limit
+            await asyncio.wait_for(channel.edit(name=name, reason=f"Ticket claimed by {claimer}"), timeout=8)
+        except (asyncio.TimeoutError, discord.HTTPException):
+            try:
+                await channel.send(view=ui.card(None, "The channel could not be renamed right now (Discord limits renames). It does not change anything else.", color=ui.WARN))
+            except discord.HTTPException:
+                pass
 
     async def ask_close(self, interaction: discord.Interaction):
         t = await self.get_ticket(interaction.channel_id)

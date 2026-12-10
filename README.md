@@ -153,3 +153,9 @@ Recruitment/application types never use automatic help (add `| human` to a type'
 - **Monitoring** (dashboard, founders only): CPU, memory, Discord latency, database time and bot delay, measured every minute
   and kept for 3 days (table `monitor_samples`). No extra package needed.
 
+## Ticket channel name when taken
+
+In **Tickets → How it works**: "Rename the channel when a staff member takes the ticket" (on by default) and "Channel name once taken"
+(default `{number}-{type}-{claimer}`, e.g. `0007-bug-in-game-moddy`). Variables: `{number}` `{type}` `{claimer}` (the staff member's username).
+Discord allows only 2 renames per 10 minutes per channel; if it is blocked, the bot says so and nothing else changes.
+
