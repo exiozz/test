@@ -319,7 +319,7 @@ class Roles(commands.Cog):
         try:
             await self.bot.send_log(guild, "👥 Bulk role finished", f"**Role:** {role.mention} {verb} **{job['done']}** member(s)",
                                     f"**Failed:** {job['failed']}" if job["failed"] else "", f"**By:** <@{job['by']}>",
-                                    color=ui.OK, mod=True)
+                                    color=ui.OK, category="roles")
         except Exception:
             log.exception("Could not write the bulk role log")
 
