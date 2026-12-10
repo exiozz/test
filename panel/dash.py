@@ -526,7 +526,7 @@ async def monitor_page(request):
 # ---------------------------------------------------------------- health check (public, no secret) + maintenance page
 @routes.get("/health")
 async def health(request):
-    """Used by the watchdog bot (and any uptime monitor): says if the bot is alive and if a maintenance is running."""
+    """Used by Os'Guardian (and any uptime monitor): says if the bot is alive and if a maintenance is running."""
     bot = bot_of(request)
     maint = bot.get_cog("Maintenance")
     ready = bot.is_ready()

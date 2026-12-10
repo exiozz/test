@@ -160,7 +160,7 @@ In **Tickets → How it works**: "Rename the channel when a staff member takes t
 Discord allows only 2 renames per 10 minutes per channel; if it is blocked, the bot says so and nothing else changes.
 
 
-## Maintenance mode, downtime recovery and watchdog
+## Maintenance mode, downtime recovery and Os'Guardian
 
 - **`/maintenance start|end|status`** (Manage Server) and the dashboard page **Maintenance** (founders/admins): locks the channels chosen in
   *Settings → Maintenance* for `@everyone`, posts a notice in them, announces the start/end, and shows the bot as "Do not disturb –
@@ -171,6 +171,6 @@ Discord allows only 2 renames per 10 minutes per channel; if it is blocked, the 
   punishment), welcomes / gives auto-roles to members who joined meanwhile, and posts a "Back online" report in the log channel.
 - **`/health`** (public, no login): `{"status": "ok" | "maintenance" | "starting", "ready": …, "guilds": …, "latency_ms": …}`.
   Example: `http://osstudio.aclclouds.online:30027/health`.
-- **Watchdog bot** (separate project in `watchdog/`, to host on a *different* provider such as Botzone): polls `/health`, and when
+- **Os'Guardian** (separate bot, to host on a *different* provider than the main bot, e.g. bot-hosting.net): polls `/health`, and when
   the main bot stops answering it warns the staff, locks channels like `os-ia` and `comptage` and pauses the server invites (anti-raid); it reopens them when the bot is back.
-  See `watchdog/README.md`.
+  See the README of Os'Guardian.

@@ -105,7 +105,7 @@ class Maintenance(commands.Cog):
                     continue
                 ow = ch.overwrites_for(guild.default_role)
                 if getattr(ow, keys_for(ch)[0]) is False:
-                    continue        # already locked (by hand or by the watchdog bot): leave it exactly as it is
+                    continue        # already locked (by hand or by Os'Guardian): leave it exactly as it is
                 saved = {k: getattr(ow, k) for k in keys_for(ch)}
                 try:
                     ow.update(**{k: False for k in keys_for(ch)})
