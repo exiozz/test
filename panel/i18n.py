@@ -21,7 +21,8 @@ EXACT: dict[str, str] = {}
 LONG: dict[str, str] = {}           # sentences that can be replaced inside a longer text
 PATTERNS: list[tuple[re.Pattern, str]] = []   # sentences with {variables}
 RULES = [(re.compile(r"(\d[\d,]*) members\b"), r"\1 membres"), (re.compile(r"^Error (\d+)"), r"Erreur \1"),
-         (re.compile(r"^Application #(\d+)"), r"Candidature #\1")]
+         (re.compile(r"^Application #(\d+)"), r"Candidature #\1"),
+         (re.compile(r"^(\d[\d,]*) in total$"), r"\1 au total")]
 
 
 def _build() -> None:

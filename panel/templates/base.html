@@ -11,7 +11,8 @@
 <p class="i-hello"><span>Welcome back,</span> <b>{{ user.name }}</b></p>
 <div class="i-bar"><i></i></div><button type="button" class="i-skip" id="i-skip">Skip</button></div>{% endif %}
 <div id="i18n" hidden><span data-k="ph">Search a page or an action…</span><span data-k="none">No result</span><span data-k="go">to open</span><span data-k="esc">to close</span></div>
-<header class="top">{% if guild %}<button class="burger" id="burger" type="button" aria-label="Menu">{{ icon('menu', 22) }}</button>{% endif %}<img class="logo" src="/static/logo.png" alt=""><a class="brand" href="/">{{ brand }}</a><span class="sp"></span>
+<div class="win" id="win">
+<header class="top">{% if guild %}<button class="burger" id="burger" type="button" aria-label="Menu">{{ icon('menu', 22) }}</button><button class="railbtn" id="railbtn" type="button" aria-label="Collapse the menu" title="Collapse the menu">{{ icon('menu', 20) }}</button>{% endif %}<img class="logo" src="/static/logo.png" alt=""><a class="brand" href="/">{{ brand }}</a><span class="sp"></span>
 {% if guild %}<button class="kbtn" id="kbtn" type="button">{{ icon('search', 16) }}<span>Search</span><kbd>Ctrl K</kbd></button>{% endif %}
 <span class="lang"><a href="/lang/fr" class="{{ 'on' if lang == 'fr' }}" title="Français">FR</a><a href="/lang/en" class="{{ 'on' if lang == 'en' }}" title="English">EN</a></span>
 {% if user %}<div class="user"><span>{{ user.name }}</span><img src="{{ avatar }}" alt=""><a class="btn ghost sm" href="/logout" title="Log out">{{ icon('logout', 16) }}</a></div>{% endif %}</header>
@@ -49,5 +50,7 @@
 {% if flash %}<div class="flash {{ flash[0] }}">{{ icon('check' if flash[0] == 'ok' else 'alert', 18) }} {{ flash[1] }}</div>{% endif %}
 {% block body %}{% endblock %}
 </div></main>{% if guild %}</div>{% endif %}
+</div>
+<script>(function(){try{var w=document.getElementById("win");if(localStorage.getItem("rail")==="1")w.classList.add("rail");var rb=document.getElementById("railbtn");if(rb)rb.addEventListener("click",function(){var on=w.classList.toggle("rail");localStorage.setItem("rail",on?"1":"0")});document.querySelectorAll(".side a").forEach(function(a){if(!a.title)a.title=a.textContent.trim()})}catch(e){}})()</script>
 <script src="/static/ui.js" defer></script>{% if assistant is defined and assistant %}<script src="/static/assistant.js" defer></script>{% endif %}
 </body></html>

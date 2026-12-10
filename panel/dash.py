@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections import Counter
+from datetime import timedelta
 import re
 import secrets
 import time
@@ -20,6 +22,7 @@ from bot.db import AiUsage, Appeal, Application, DevlogPost, Giveaway, ModCase, 
 from bot.utils.helpers import trunc
 from bot.utils.times import paris_today
 
+from . import charts
 from .app import ADMIN, MEMBER, STAFF, bot_of, need_guild, render, routes, session_of
 
 PENDING: dict[str, dict] = {}            # confirmation token -> proposed action (kept 10 minutes, in memory)
@@ -70,6 +73,31 @@ async def counts(bot, guild) -> dict:
         }
 
 
+async def build_charts(bot, guild, lang: str) -> dict:
+    fr = lang == "fr"
+    now = utcnow()
+    days = [(now - timedelta(days=13 - i)).date() for i in range(14)]
+    async with bot.db.session() as s:
+        tk = (await s.scalars(select(Ticket.created_at).where(Ticket.guild_id == guild.id, Ticket.created_at >= now - timedelta(days=14)))).all()
+        t_open = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id, Ticket.status == "open")) or 0
+        t_all = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id)) or 0
+        apps = dict((await s.execute(select(Application.status, func.count()).where(Application.guild_id == guild.id).group_by(Application.status))).all())
+        acts = (await s.execute(select(ModCase.action, func.count()).where(ModCase.guild_id == guild.id, ModCase.created_at >= now - timedelta(days=30))
+                                .group_by(ModCase.action).order_by(func.count().desc()).limit(6))).all()
+    per = Counter(t.date() for t in tk)
+    names = {"pending": "En attente" if fr else "Pending", "accepted": "Acceptées" if fr else "Accepted", "refused": "Refusées" if fr else "Refused"}
+    return {
+        "tickets_line": charts.line([f"{d:%d/%m}" for d in days], [per.get(d, 0) for d in days]),
+        "tickets_total14": sum(per.values()),
+        "tickets_donut": charts.donut([("Ouverts" if fr else "Open", t_open, charts.BLUE), ("Fermés" if fr else "Closed", max(t_all - t_open, 0), charts.GREEN)]),
+        "tickets_legend": [("Ouverts" if fr else "Open", t_open, charts.BLUE), ("Fermés" if fr else "Closed", max(t_all - t_open, 0), charts.GREEN)],
+        "apps_donut": charts.donut([(names[k], apps.get(k, 0), c) for k, c in (("pending", charts.ORANGE), ("accepted", charts.GREEN), ("refused", charts.BLUE))]),
+        "apps_legend": [(names[k], apps.get(k, 0), c) for k, c in (("pending", charts.ORANGE), ("accepted", charts.GREEN), ("refused", charts.BLUE))],
+        "sanctions_bars": charts.bars([a for a, _ in acts] or ["—"], [n for _, n in acts] or [0]),
+        "sanctions_total": sum(n for _, n in acts),
+    }
+
+
 async def rank_of(bot, guild_id: int, uid: int):
     async with bot.db.session() as s:
         row = await s.get(UserXP, (guild_id, uid))
@@ -92,6 +120,8 @@ async def guild_home(request):
         ctx["latency"] = round(bot.latency * 1000) if bot.latency == bot.latency else 0
         roblox = bot.get_cog("Roblox")
         ctx["playing"] = roblox.total_playing(guild.id) if roblox else 0
+        ctx["ch"] = await build_charts(bot, guild, "fr" if request.cookies.get("lang") == "fr" else "en")
+        ctx["todo_total"] = ctx["counts"]["tickets"] + ctx["counts"]["apps"] + ctx["counts"]["appeals"] + ctx["counts"]["reports"]
         return await render(request, "guild_home.html", **ctx)
     return await member_page(request, user, guild, ctx)
 

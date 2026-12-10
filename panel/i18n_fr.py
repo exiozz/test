@@ -877,4 +877,12 @@ FR = {
     '← Previous': '← Précédent',
     '⭐ by default. A Unicode emoji (not a custom emoji).': '⭐ par défaut. Un émoji Unicode (pas un émoji personnalisé).',
     '💬 Team note': "💬 Note de l'équipe",
+    'Dashboard': 'Tableau de bord',
+    'Everything you configure and handle on': 'Tout ce que tu configures et gères sur',
+    'Your moderation space on': 'Ton espace de modération sur',
+    'pending items right now': 'éléments en attente en ce moment',
+    'View all': 'Voir tout',
+    'Tickets opened, last 14 days': 'Tickets ouverts, 14 derniers jours',
+    'Sanctions by type, last 30 days': 'Sanctions par type, 30 derniers jours',
+    'Everything the bot can do, one click away.': 'Tout ce que le bot sait faire, en un clic.',
 }

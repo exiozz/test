@@ -1,10 +1,11 @@
 {% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}My profile{% endblock %}
 {% block body %}
+<div class="phead"><div><h1>My profile</h1><p class="sub">{{ guild.name }}</p></div></div>
 <div class="cc">
 <div class="cc-main">
   <div class="me-hero">
     <img class="me-av" src="{{ avatar }}" alt="">
-    <div class="me-id"><h1>{{ user.name }}</h1><p class="sub">{{ guild.name }}</p>
+    <div class="me-id"><h2>{{ user.name }}</h2>
       <div class="xpbar"><i style="width:{{ (cur * 100 / need)|round|int if need else 0 }}%"></i></div>
       <span class="help">Level {{ lvl }} · {{ cur }} / {{ need }} XP to the next level</span></div>
     <div class="me-lvl"><small>Level</small><b>{{ lvl }}</b></div>
