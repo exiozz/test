@@ -13,5 +13,5 @@ tzdata
 defusedxml>=0.7
 yt-dlp
 PyNaCl>=1.5,<1.6
-davey
+davey>=0.1.4,<0.2
 imageio-ffmpeg>=0.5

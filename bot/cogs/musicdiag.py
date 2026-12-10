@@ -30,8 +30,15 @@ class MusicDiag(commands.Cog):
         vc = interaction.guild.voice_client
         if vc and vc.is_connected():
             st = vc._connection
-            lines.append("voice: connected, DAVE protocol version = `%s`, mode = `%s`" % (
-                getattr(st, "dave_protocol_version", "?"), getattr(st, "mode", "?")))
+            ds = getattr(st, "dave_session", None)
+            lines.append("voice: connected, DAVE version `%s`, mode `%s`, can_encrypt `%s`, session ready `%s`, privacy code `%s`, pending `%s`, downgraded `%s`, latency `%.0f ms`" % (
+                getattr(st, "dave_protocol_version", "?"), getattr(st, "mode", "?"), getattr(st, "can_encrypt", "?"),
+                getattr(ds, "ready", "no session"), getattr(ds, "voice_privacy_code", "?") if ds else "-",
+                getattr(st, "dave_pending_transitions", "?"), getattr(st, "dave_downgraded", "?"), (vc.latency or 0) * 1000))
+            try:
+                lines.append("channel members: %s" % ", ".join("%s%s%s" % (m.display_name, " [muted]" if m.voice and (m.voice.mute or m.voice.self_mute) else "", " [deaf]" if m.voice and (m.voice.deaf or m.voice.self_deaf) else "") for m in vc.channel.members))
+            except Exception:
+                pass
         else:
             lines.append("voice: bot is not connected (join a voice channel and use /music join first)")
         # 1) decode a real stream with ffmpeg and measure the loudness
@@ -59,7 +66,11 @@ class MusicDiag(commands.Cog):
             try:
                 src = discord.FFmpegPCMAudio("sine=frequency=440:duration=4", executable=ff, before_options="-f lavfi", options="-vn")
                 vc.play(discord.PCMVolumeTransformer(src, volume=0.5))
+                player = vc._player
                 await interaction.followup.send("🔔 Playing a 4-second beep in the voice channel now. Do you hear it?", ephemeral=True)
+                await asyncio.sleep(5)
+                await interaction.followup.send("beep sent: `%s` audio packets (about 200 expected), encrypted with DAVE: `%s`" % (
+                    getattr(player, "loops", "?"), getattr(vc._connection, "can_encrypt", "?")), ephemeral=True)
             except Exception as e:
                 await interaction.followup.send("Could not play the beep: %s" % str(e)[:300], ephemeral=True)
 
