@@ -45,6 +45,25 @@ class OsBot(commands.Bot):
         self.tree.on_error = self.on_app_command_error
 
     # ------------------------------------------------------------------ cycle de vie
+    async def sync_global_commands(self) -> None:
+        """tree.sync(), but safe once the Discord Activity is enabled: Discord then adds an 'Entry Point' (Launch) command to the
+        app, and a bulk update that forgets it is refused with error 50240. In that case we resend our commands plus the Entry Point."""
+        try:
+            await self.tree.sync()
+            return
+        except discord.HTTPException as e:
+            if e.code != 50240:
+                raise
+        existing = await self.http.get_global_commands(self.application_id)
+        keep = []
+        for c in existing:
+            if c.get("type") == 4:                      # PRIMARY_ENTRY_POINT
+                keep.append({k: c[k] for k in ("id", "name", "description", "type", "handler", "integration_types", "contexts",
+                                                "default_member_permissions", "nsfw", "name_localizations", "description_localizations") if k in c})
+        payload = [cmd.to_dict(self.tree) for cmd in self.tree._get_all_commands(guild=None)] + keep
+        await self.http.bulk_upsert_global_commands(self.application_id, payload)
+        log.info("Slash commands synced (kept %s Activity entry point command).", len(keep))
+
     async def setup_hook(self) -> None:
         await self.db.init()
         for ext in EXTENSIONS:
@@ -58,7 +77,7 @@ class OsBot(commands.Bot):
                 guild = discord.Object(config.DEV_GUILD_ID)
                 self.tree.copy_global_to(guild=guild)
                 await self.tree.sync(guild=guild)
-            await self.tree.sync()
+            await self.sync_global_commands()
             log.info("Slash commands synced.")
         except Exception:
             log.error("Could not sync commands\n%s", traceback.format_exc())
