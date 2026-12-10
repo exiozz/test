@@ -13,6 +13,15 @@ def _gid(prefix: str, color: str) -> str:
     return prefix + "".join(ch for ch in color if ch.isalnum())
 
 
+def _num(v):
+    """Database drivers can return Decimal (SUM): turn anything numeric into int or float."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return 0
+    return int(f) if f == int(f) else f
+
+
 def _nice_max(v: int) -> int:
     """Top of the scale: a multiple of 4 so the 5 grid lines show whole numbers."""
     return max(4, ((int(v) + 3) // 4) * 4)
@@ -33,6 +42,7 @@ def _smooth(pts: list[tuple[float, float]]) -> str:
 
 def line(labels: list[str], values: list[float], w: int = 560, h: int = 230, floor: bool = False, color: str = BLUE, unit: str = "") -> Markup:
     """Area line chart. floor=True zooms on the range of the values (useful for a member count that never starts from 0)."""
+    values = [_num(v) for v in values]
     n = len(values)
     vmax, vmin = (max(values), min(values)) if values else (0, 0)
     if floor:
@@ -72,6 +82,7 @@ def line(labels: list[str], values: list[float], w: int = 560, h: int = 230, flo
 
 
 def bars(labels: list[str], values: list[int], w: int = 420, h: int = 230, color: str = GREEN) -> Markup:
+    values = [_num(v) for v in values]
     n = len(values)
     top = _nice_max(max(values) if values else 0)
     l, r, t, b = 30, 8, 16, 34
@@ -97,6 +108,7 @@ def bars(labels: list[str], values: list[int], w: int = 420, h: int = 230, color
 
 def donut(parts: list[tuple[str, int, str]], size: int = 150) -> Markup:
     """parts = [(label, value, color)]. Returns the ring with the total in the middle."""
+    parts = [(a, _num(v), c) for a, v, c in parts]
     total = sum(v for _, v, _ in parts)
     sw, gap = 16, 5
     r, c = 52, 2 * 3.14159265 * 52

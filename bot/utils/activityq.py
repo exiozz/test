@@ -18,7 +18,7 @@ async def report(db, guild_id: int, days: int = 30) -> dict:
     ds = day_list(days)
     start = ds[0]
     async with db.session() as s:
-        per_day = {d: (m or 0, v or 0, a or 0) for d, m, v, a in (await s.execute(
+        per_day = {d: (int(m or 0), int(v or 0), int(a or 0)) for d, m, v, a in (await s.execute(
             select(ActivityDay.day, func.sum(ActivityDay.messages), func.sum(ActivityDay.voice_minutes), func.count())
             .where(ActivityDay.guild_id == guild_id, ActivityDay.day >= start).group_by(ActivityDay.day))).all()}
         top_msg = (await s.execute(
