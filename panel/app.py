@@ -45,6 +45,9 @@ def avatar_url(u: dict) -> str:
     return "https://cdn.discordapp.com/embed/avatars/0.png"
 
 
+MEMBER, STAFF, ADMIN = 0, 1, 2      # dashboard access levels: member < staff < founder
+
+
 def can_manage(bot, guild: discord.Guild | None, uid: int) -> bool:
     if uid in config.OWNER_IDS:
         return True
@@ -52,6 +55,22 @@ def can_manage(bot, guild: discord.Guild | None, uid: int) -> bool:
         return False
     m = guild.get_member(uid)
     return bool(m and (guild.owner_id == uid or m.guild_permissions.administrator or m.guild_permissions.manage_guild))
+
+
+async def access_level(bot, guild: discord.Guild | None, uid: int) -> int | None:
+    """Founder (ADMIN): bot owners, server owner, administrators. Staff: members with a role chosen in the panel.
+    Member: anybody on the server (very limited pages). None: no access."""
+    if can_manage(bot, guild, uid):
+        return ADMIN
+    if not guild:
+        return None
+    m = guild.get_member(uid)
+    if m is None:
+        return None
+    cfg = (await bot.settings.get(guild.id)).get("dashboard", {})
+    if set(cfg.get("staff_roles") or []) & {r.id for r in m.roles}:
+        return STAFF
+    return MEMBER if cfg.get("member_access", True) else None
 
 
 def get_lang(request) -> str:
@@ -69,7 +88,7 @@ async def render(request, template: str, /, **ctx):
     flash = s.pop("flash", None)
     user = s.get("user")
     base = {"lang": get_lang(request), "user": user, "avatar": avatar_url(user) if user else None, "csrf": s["csrf"], "flash": flash,
-            "brand": config.BRAND_NAME, "is_owner": bool(user and int(user["id"]) in config.OWNER_IDS), "sections": schema.SECTIONS, "groups": schema.GROUPS, "request": request}
+            "brand": config.BRAND_NAME, "is_owner": bool(user and int(user["id"]) in config.OWNER_IDS), "level": request.get("level"), "ADMIN": ADMIN, "STAFF": STAFF, "sections": schema.SECTIONS, "groups": schema.GROUPS, "request": request}
     return aiohttp_jinja2.render_template(template, request, {**base, **ctx})
 
 
@@ -85,7 +104,8 @@ async def need_user(request) -> dict:
     return s["user"]
 
 
-async def need_guild(request) -> tuple[dict, discord.Guild]:
+async def need_guild(request, level: int = ADMIN) -> tuple[dict, discord.Guild]:
+    """Checks the login and the access level. Every page needs the founder level unless it asks for less."""
     user = await need_user(request)
     try:
         gid = int(request.match_info["gid"])
@@ -94,8 +114,10 @@ async def need_guild(request) -> tuple[dict, discord.Guild]:
     guild = bot_of(request).get_guild(gid)
     if guild is None:
         raise web.HTTPServiceUnavailable(text="The bot is starting or is not on this server. Reload in a few seconds.")
-    if not can_manage(bot_of(request), guild, int(user["id"])):
-        raise web.HTTPForbidden(text="You do not have access to this server.")
+    lvl = await access_level(bot_of(request), guild, int(user["id"]))
+    if lvl is None or lvl < level:
+        raise web.HTTPForbidden(text="You do not have access to this page.")
+    request["level"] = lvl
     return user, guild
 
 
@@ -208,30 +230,14 @@ async def logout(request):
 async def dashboard(request):
     user = await need_user(request)
     bot, uid = bot_of(request), int(user["id"])
-    guilds = [g for g in bot.guilds if can_manage(bot, g, uid)]
+    guilds = []
+    for g in bot.guilds:
+        lv = await access_level(bot, g, uid)
+        if lv is not None:
+            guilds.append((g, lv))
     invite = "https://discord.com/oauth2/authorize?" + urlencode({
         "client_id": config.CLIENT_ID, "scope": "bot applications.commands", "permissions": INVITE_PERMS})
     return await render(request, "dashboard.html", guilds=guilds, invite=invite)
-
-
-@routes.get("/guild/{gid}")
-async def guild_home(request):
-    user, guild = await need_guild(request)
-    db = bot_of(request).db
-    async with db.session() as s:
-        cases = await s.scalar(select(func.count()).select_from(ModCase).where(ModCase.guild_id == guild.id)) or 0
-        warns = await s.scalar(select(func.count()).select_from(ModCase).where(ModCase.guild_id == guild.id, ModCase.active.is_(True))) or 0
-        open_t = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id, Ticket.status == "open")) or 0
-        all_t = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id)) or 0
-        gws = await s.scalar(select(func.count()).select_from(Giveaway).where(Giveaway.guild_id == guild.id, Giveaway.ended.is_(False))) or 0
-        apps = await s.scalar(select(func.count()).select_from(Application).where(Application.guild_id == guild.id, Application.status == "pending")) or 0
-        apls = await s.scalar(select(func.count()).select_from(Appeal).where(Appeal.guild_id == guild.id, Appeal.status == "pending")) or 0
-        drafts = await s.scalar(select(func.count()).select_from(DevlogPost).where(DevlogPost.guild_id == guild.id, DevlogPost.status.in_(("draft", "scheduled")))) or 0
-    roblox = bot_of(request).get_cog("Roblox")
-    stats = {"Members": guild.member_count, "Sanctions": cases, "Active warns": warns, "Open tickets": open_t,
-             "Total tickets": all_t, "Running giveaways": gws, "Players in game": roblox.total_playing(guild.id) if roblox else 0,
-             "Pending applications": apps, "Pending appeals": apls, "Draft devlogs": drafts}
-    return await render(request, "guild_home.html", guild=guild, stats=stats, active="home")
 
 
 # ================================================================== settings
@@ -395,7 +401,7 @@ async def run_action(request):
 # ================================================================== sanctions
 @routes.get("/guild/{gid}/cases")
 async def cases_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     q = request.query.get("user", "").strip()
     page = int(request.query["page"]) if request.query.get("page", "").isdigit() and int(request.query["page"]) > 0 else 1
     stmt = select(ModCase).where(ModCase.guild_id == guild.id)
@@ -413,7 +419,7 @@ async def cases_page(request):
 
 @routes.post("/guild/{gid}/cases/{cid}/revoke")
 async def case_revoke(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     await read_form(request)
     async with bot_of(request).db.session() as s:
         c = await s.get(ModCase, int(request.match_info["cid"]))
@@ -427,7 +433,7 @@ async def case_revoke(request):
 # ================================================================== tickets
 @routes.get("/guild/{gid}/tickets")
 async def tickets_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     async with bot_of(request).db.session() as s:
         rows = (await s.scalars(select(Ticket).where(Ticket.guild_id == guild.id).order_by(Ticket.id.desc()).limit(100))).all()
     def name(uid):
@@ -438,7 +444,7 @@ async def tickets_page(request):
 
 @routes.get("/guild/{gid}/tickets/{tid}/transcript")
 async def transcript(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     async with bot_of(request).db.session() as s:
         t = await s.get(Ticket, int(request.match_info["tid"]))
     if not t or t.guild_id != guild.id or not t.transcript:
@@ -606,6 +612,7 @@ async def start_panel(bot) -> web.AppRunner:
     aiohttp_jinja2.setup(app, loader=jinja2.FileSystemLoader(HERE / "templates"), autoescape=True)
     from . import extra  # noqa: F401  (registers the extra routes)
     from . import site_api  # noqa: F401  (API used by the website)
+    from . import dash  # noqa: F401  (dashboard home, profile, AI assistant)
     app.add_routes(routes)
     app.router.add_static("/static/", HERE / "static", append_version=True)
     runner = web.AppRunner(app, access_log=None)

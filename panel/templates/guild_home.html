@@ -1,23 +1,47 @@
 {% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}{{ guild.name }}{% endblock %}
 {% block body %}
-<div class="hero-card">{% if guild.icon %}<img src="{{ guild.icon.url }}" alt="">{% else %}<i>🌙</i>{% endif %}
-<div><h1>{{ guild.name }}</h1><p class="sub">Server dashboard — everything is configured from here.</p></div></div>
-<div class="grid">{% set icons = {'Members':'users','Sanctions':'gavel','Active warns':'alert','Open tickets':'ticket','Total tickets':'file','Running giveaways':'gift','Players in game':'gamepad','Pending applications':'clipboard','Pending appeals':'scale','Draft devlogs':'pen'} %}
-{% for k, v in stats.items() %}<div class="stat"><div class="chip">{{ icon(icons[k], 22) }}</div><div><b data-count="{{ v }}">{{ v }}</b><span>{{ k }}</span></div></div>{% endfor %}</div>
-{% for gid, gtitle in groups %}<div class="section-t">{{ gtitle }}</div>
-<div class="tiles">{% for s in sections if s.group == gid %}<a class="tile" href="/guild/{{ guild.id }}/settings/{{ s.id }}"><div class="chip">{{ icon(s.icon, 22) }}</div><div><b>{{ s.title }}</b><span>{{ s.desc }}</span></div></a>{% endfor %}</div>{% endfor %}
-<div class="section-t">Content & management</div>
-<div class="tiles">
-<a class="tile" href="/guild/{{ guild.id }}/devlog"><div class="chip">{{ icon('pen', 22) }}</div><div><b>Devlogs</b><span>Write, schedule and publish your patch notes with a live preview.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/announcements"><div class="chip">{{ icon('megaphone', 22) }}</div><div><b>Scheduled announcements</b><span>Once, every day or every week.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/socials"><div class="chip">{{ icon('bell', 22) }}</div><div><b>Social networks</b><span>YouTube, Twitch, TikTok.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/applications"><div class="chip">{{ icon('clipboard', 22) }}</div><div><b>Applications</b><span>Read and process received applications.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/appeals"><div class="chip">{{ icon('scale', 22) }}</div><div><b>Sanction appeals</b><span>Review requests from sanctioned members.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/cases"><div class="chip">{{ icon('alert', 22) }}</div><div><b>Sanctions</b><span>History, active warns, removing a warning.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/tickets"><div class="chip">{{ icon('ticket', 22) }}</div><div><b>Tickets & transcripts</b><span>All tickets and their transcripts.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/levels"><div class="chip">{{ icon('trophy', 22) }}</div><div><b>XP leaderboard</b><span>The most active members.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/invites"><div class="chip">{{ icon('userplus', 22) }}</div><div><b>Invites</b><span>Leaderboard of the best recruiters.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/staff"><div class="chip">{{ icon('staff', 22) }}</div><div><b>Staff stats</b><span>Activity of the moderation team.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/roles"><div class="chip">{{ icon('tag', 22) }}</div><div><b>Role panels</b><span>Buttons, menus or reactions.</span></div></a>
-<a class="tile" href="/guild/{{ guild.id }}/giveaways"><div class="chip">{{ icon('gift', 22) }}</div><div><b>Giveaways</b><span>Start and manage giveaways.</span></div></a></div>
+<div class="cc">
+<div class="cc-main">
+  <div class="greet"><div class="sv">{% if guild.icon %}<img src="{{ guild.icon.url }}" alt="">{% else %}<i>🌙</i>{% endif %}</div>
+    <div><h1>{{ guild.name }}</h1><p class="sub">{{ 'Your command center: everything you configure and handle is here.' if level >= ADMIN else 'Your moderation space: handle tickets, sanctions and applications here.' }}</p></div></div>
+  {% include "_assistant.html" %}
+  <div class="kpis">
+    <div class="kpi"><div class="chip">{{ icon('users', 20) }}</div><div><b data-count="{{ guild.member_count }}">{{ guild.member_count }}</b><span>Members</span></div></div>
+    <div class="kpi"><div class="chip">{{ icon('volume', 20) }}</div><div><b data-count="{{ in_voice }}">{{ in_voice }}</b><span>In voice now</span></div></div>
+    <div class="kpi"><div class="chip">{{ icon('gamepad', 20) }}</div><div><b data-count="{{ playing }}">{{ playing }}</b><span>Players in game</span></div></div>
+    <div class="kpi"><div class="chip">{{ icon('gift', 20) }}</div><div><b data-count="{{ counts.giveaways }}">{{ counts.giveaways }}</b><span>Running giveaways</span></div></div>
+  </div>
+  {% if level >= ADMIN %}
+  {% for gid, gtitle in groups %}<div class="section-t">{{ gtitle }}</div>
+  <div class="tiles">{% for s in sections if s.group == gid %}<a class="tile" href="/guild/{{ guild.id }}/settings/{{ s.id }}"><div class="chip">{{ icon(s.icon, 22) }}</div><div><b>{{ s.title }}</b><span>{{ s.desc }}</span></div></a>{% endfor %}</div>{% endfor %}
+  <div class="section-t">Content & management</div>
+  <div class="tiles">
+  <a class="tile" href="/guild/{{ guild.id }}/devlog"><div class="chip">{{ icon('pen', 22) }}</div><div><b>Devlogs</b><span>Write, schedule and publish your patch notes with a live preview.</span></div></a>
+  <a class="tile" href="/guild/{{ guild.id }}/announcements"><div class="chip">{{ icon('megaphone', 22) }}</div><div><b>Scheduled announcements</b><span>Once, every day or every week.</span></div></a>
+  <a class="tile" href="/guild/{{ guild.id }}/socials"><div class="chip">{{ icon('bell', 22) }}</div><div><b>Social networks</b><span>YouTube, Twitch, TikTok.</span></div></a>
+  <a class="tile" href="/guild/{{ guild.id }}/roles"><div class="chip">{{ icon('tag', 22) }}</div><div><b>Role panels</b><span>Buttons, menus or reactions.</span></div></a>
+  <a class="tile" href="/guild/{{ guild.id }}/giveaways"><div class="chip">{{ icon('gift', 22) }}</div><div><b>Giveaways</b><span>Start and manage giveaways.</span></div></a>
+  <a class="tile" href="/guild/{{ guild.id }}/staff"><div class="chip">{{ icon('staff', 22) }}</div><div><b>Staff stats</b><span>Activity of the moderation team.</span></div></a></div>
+  {% endif %}
+</div>
+<aside class="cc-rail">
+  <div class="rcard"><div class="rh"><h3>To handle</h3></div>
+    <a class="todo" href="/guild/{{ guild.id }}/tickets"><span class="ti">{{ icon('ticket', 18) }}</span><span class="tl">Open tickets</span><b class="n {{ 'hot' if counts.tickets }}">{{ counts.tickets }}</b></a>
+    <a class="todo" href="/guild/{{ guild.id }}/applications"><span class="ti">{{ icon('clipboard', 18) }}</span><span class="tl">Pending applications</span><b class="n {{ 'hot' if counts.apps }}">{{ counts.apps }}</b></a>
+    <a class="todo" href="/guild/{{ guild.id }}/appeals"><span class="ti">{{ icon('scale', 18) }}</span><span class="tl">Pending appeals</span><b class="n {{ 'hot' if counts.appeals }}">{{ counts.appeals }}</b></a>
+    <a class="todo" href="/guild/{{ guild.id }}/reports"><span class="ti">{{ icon('alert', 18) }}</span><span class="tl">Open reports</span><b class="n {{ 'hot' if counts.reports }}">{{ counts.reports }}</b></a>
+    <a class="todo" href="/guild/{{ guild.id }}/cases"><span class="ti">{{ icon('gavel', 18) }}</span><span class="tl">Active warns</span><b class="n">{{ counts.warns }}</b></a>
+    {% if level >= ADMIN %}<a class="todo" href="/guild/{{ guild.id }}/devlog"><span class="ti">{{ icon('pen', 18) }}</span><span class="tl">Draft devlogs</span><b class="n">{{ counts.drafts }}</b></a>{% endif %}
+  </div>
+  {% if level >= ADMIN %}<div class="rcard"><div class="rh"><h3>Bot health</h3></div>
+    <div class="health"><div class="ring" style="--p:{{ [100 - latency // 6, 5]|max if latency else 100 }}"><b>{{ latency }}<small>ms</small></b></div>
+      <div><b><i class="dot"></i> Online</b><span>Latency of the bot with Discord</span></div></div></div>{% endif %}
+  <div class="rcard"><div class="rh"><h3>Shortcuts</h3></div>
+    <div class="short">
+      <a href="/guild/{{ guild.id }}/levels">{{ icon('trophy', 16) }} XP leaderboard</a>
+      <a href="/guild/{{ guild.id }}/invites">{{ icon('userplus', 16) }} Top invites</a>
+      {% if level >= ADMIN %}<a href="/guild/{{ guild.id }}/settings/dashboard">{{ icon('shield', 16) }} Dashboard access</a><a href="/guild/{{ guild.id }}/settings/site">{{ icon('bell', 16) }} Website</a>{% endif %}
+      <a href="/dashboard">{{ icon('back', 16) }} Switch server</a></div></div>
+</aside>
+</div>
 {% endblock %}

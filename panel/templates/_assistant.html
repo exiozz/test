@@ -1,0 +1,35 @@
+{% from "icons.html" import icon %}
+{% if ai_ok and personas %}
+<section class="asst" id="asst" data-gid="{{ guild.id }}" data-csrf="{{ csrf }}" data-level="{{ level }}"
+  data-personas="{{ personas|join(',') }}"
+  data-feats="{% for f in ['memory','summary','translate','content','embeds','moderation','faq'] if dash['f_' ~ f] %}{{ f }},{% endfor %}">
+  <header class="asst-h">
+    <img class="asst-av" src="/static/lune.png" alt="">
+    <div class="asst-t"><b>Lune</b><small><i class="dot"></i><span id="asst-sub">Assistant</span></small></div>
+    <div class="persona">
+      <button type="button" class="pill" id="pbtn" aria-haspopup="true" aria-expanded="false"><span id="plabel">Assistant</span>{{ icon('chevron', 14) }}</button>
+      <div class="pmenu" id="pmenu" hidden role="menu">
+        {% if 'assistant' in personas %}<button type="button" data-p="assistant" role="menuitem"><b>Assistant</b><span>General help</span></button>{% endif %}
+        {% if 'support' in personas %}<button type="button" data-p="support" role="menuitem"><b>Support</b><span>Frequent questions</span></button>{% endif %}
+        {% if 'moderator' in personas %}<button type="button" data-p="moderator" role="menuitem"><b>Moderator</b><span>Helps the moderation</span></button>{% endif %}
+      </div>
+    </div>
+  </header>
+  <div class="asst-body" id="chat">
+    <div class="welcome" id="welcome">
+      <h2>Hello, <span class="grad">{{ user.name }}</span> 👋<br>How can I help you today?</h2>
+      <div class="moonbox"><div class="halo"></div><img src="/static/lune.png" alt=""></div>
+      <div class="bubbles" id="bubbles"></div>
+    </div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+  </div>
+  <form class="asst-in" id="asst-form" autocomplete="off">
+    <input type="text" id="asst-input" maxlength="1500" placeholder="Type your message here…" aria-label="Message">
+    <button class="send" type="submit" aria-label="Send">{{ icon('arrow', 20) }}</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <div class="asst-foot" id="asst-foot"></div>
+</section>
+{% elif dash.assistant_enabled %}
+<section class="asst off"><img class="asst-av" src="/static/lune.png" alt=""><div><b>The assistant is not ready yet</b><p>{% if level >= ADMIN %}Add your Gemini key to the bot, then turn the assistant on in <a href="/guild/{{ guild.id }}/settings/dashboard">Dashboard access</a>.{% else %}Come back soon!{% endif %}</p></div></section>
+{% endif %}

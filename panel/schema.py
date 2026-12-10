@@ -359,6 +359,33 @@ SECTIONS = [
          {"path": "site.team_roles", "label": "Roles shown in the Team section", "type": "roles",
           "help": "Members with one of these roles appear on the site, grouped by role (highest role first). Applications use the Applications menu."}]}]},
 
+    {"group": "team", "id": "dashboard", "title": "Dashboard access", "icon": "shield",
+     "desc": "Who can open this dashboard and what they can see: founders, staff and members.",
+     "groups": [{"title": "Access levels", "fields": [
+         {"path": "dashboard.staff_roles", "label": "Staff roles", "type": "roles",
+          "help": "Members with one of these roles can open the dashboard and handle tickets, sanctions, applications, reports, appeals and invites. They never see the settings. Founders (server owner, administrators) can always see and change everything."},
+         {"path": "dashboard.member_access", "label": "Let members open the dashboard", "type": "bool",
+          "help": "Members only see their own profile (level, XP, rank), their tickets and applications, the leaderboard and the assistant."}]},
+         {"title": "AI assistant of the dashboard", "fields": [
+         {"path": "dashboard.assistant_enabled", "label": "Enable the assistant", "type": "bool",
+          "help": "Needs the Gemini key already used by the AI assistant of the bot. Actions (send a message or an embed, create a draft...) are only proposed to founders and staff and always need a click on Confirm."},
+         {"path": "dashboard.assistant_member_daily", "label": "Questions per day for members", "type": "int", "min": 0, "max": 200},
+         {"path": "dashboard.assistant_staff_daily", "label": "Questions per day for staff and founders", "type": "int", "min": 0, "max": 1000}]},
+         {"title": "Personalities", "fields": [
+         {"path": "dashboard.p_assistant", "label": "Assistant (general help)", "type": "bool", "help": "Everybody can pick it with the small button of the assistant."},
+         {"path": "dashboard.p_moderator", "label": "Moderator (helps the moderation)", "type": "bool", "help": "Only offered to staff and founders."},
+         {"path": "dashboard.p_support", "label": "Support (frequent questions)", "type": "bool", "help": "Answers from the frequent questions written below."},
+         {"path": "dashboard.faq", "label": "Frequent questions", "type": "textarea",
+          "help": "One per line, written as: question | answer. The Support personality answers from this list and says when it does not know."}]},
+         {"title": "Features of the assistant", "fields": [
+         {"path": "dashboard.f_memory", "label": "Conversation memory", "type": "bool", "help": "Keeps the context of the last messages of the conversation."},
+         {"path": "dashboard.f_summary", "label": "Summaries", "type": "bool", "help": "Summarize a text or a discussion pasted in the chat, and the open tickets (staff)."},
+         {"path": "dashboard.f_translate", "label": "Translation", "type": "bool", "help": "Translate a message into another language."},
+         {"path": "dashboard.f_content", "label": "Content generation", "type": "bool", "help": "Write announcements and create devlog drafts (founders)."},
+         {"path": "dashboard.f_embeds", "label": "Embed generation", "type": "bool", "help": "Create an announcement embed from a simple request and send it after a confirmation (founders)."},
+         {"path": "dashboard.f_moderation", "label": "Moderation helper", "type": "bool", "help": "Analyze suspicious messages and suggest what to do (staff). Can remove a warning after a confirmation."},
+         {"path": "dashboard.f_faq", "label": "Smart FAQ", "type": "bool", "help": "Answer frequent questions from the list above."}]}]},
+
     {"group": "team", "id": "applications", "title": "Applications", "icon": "clipboard",
      "desc": "Staff, testers, content creators: private questions, then review by the team.",
      "actions": [{"id": "applications_panel", "label": "Post the panel in the chosen channel"}],

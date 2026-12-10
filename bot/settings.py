@@ -146,6 +146,10 @@ DEFAULTS: dict = {
     "giveaways": {"ping_role": None, "ping_on_start": True, "silent": False},
     "socials": {"enabled": False, "interval": 10},
     "site": {"enabled": True, "news_channel": None, "news_limit": 6, "use_devlogs": True, "team_roles": []},
+    "dashboard": {"staff_roles": [], "member_access": True, "assistant_enabled": True, "assistant_member_daily": 10, "assistant_staff_daily": 100,
+                  "p_assistant": True, "p_moderator": True, "p_support": True,
+                  "f_memory": True, "f_summary": True, "f_translate": True, "f_content": True, "f_moderation": True, "f_faq": True, "f_embeds": True,
+                  "faq": ""},
     "applications": {
         "enabled": False, "panel_channel": None, "review_channel": None, "category": None,
         "reviewer_roles": [], "apply_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,

@@ -13,7 +13,7 @@ from bot.db import Announcement, Appeal, Application, DevlogPost, ModCase, Repor
 from bot.utils.helpers import parse_color
 from bot.utils.times import paris_input_to_utc, utc_to_paris_input, utc_to_paris_text
 
-from .app import bot_of, flash, need_guild, need_user, options, read_form, render, routes
+from .app import ADMIN, MEMBER, STAFF, bot_of, flash, need_guild, need_user, options, read_form, render, routes
 
 SEC_KEYS = [("new", "✨", "New"), ("improved", "⚡", "Improvements"), ("fixed", "🐛", "Fixes"),
             ("balance", "⚖️", "Balance"), ("removed", "🗑️", "Removals")]
@@ -270,7 +270,7 @@ async def socials_op(request):
 # ================================================================== candidatures
 @routes.get("/guild/{gid}/applications")
 async def applications_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     st = request.query.get("status", "pending")
     q = select(Application).where(Application.guild_id == guild.id)
     if st in ("pending", "accepted", "refused"):
@@ -282,7 +282,7 @@ async def applications_page(request):
 
 @routes.get("/guild/{gid}/applications/{aid}")
 async def application_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     async with bot_of(request).db.session() as s:
         app = await s.get(Application, int(request.match_info["aid"]))
     if not app or app.guild_id != guild.id:
@@ -293,7 +293,7 @@ async def application_page(request):
 
 @routes.post("/guild/{gid}/applications/{aid}/decide")
 async def application_decide(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     form = await read_form(request)
     bot = bot_of(request)
     async with bot.db.session() as s:
@@ -309,7 +309,7 @@ async def application_decide(request):
 # ================================================================== sanction appeals
 @routes.get("/guild/{gid}/appeals")
 async def appeals_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     st = request.query.get("status", "pending")
     q = select(Appeal).where(Appeal.guild_id == guild.id)
     if st in ("pending", "accepted", "refused"):
@@ -322,7 +322,7 @@ async def appeals_page(request):
 
 @routes.post("/guild/{gid}/appeals/{aid}/decide")
 async def appeal_decide(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     form = await read_form(request)
     err = await bot_of(request).get_cog("Appeals").decide(guild, int(request.match_info["aid"]), form.get("decision") == "accept", int(user["id"]))
     await flash(request, "err" if err else "ok", err or "Decision saved and member notified.")
@@ -397,7 +397,7 @@ async def appeal_submit(request):
 # ================================================================== member reports
 @routes.get("/guild/{gid}/reports")
 async def reports_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     st = request.query.get("status", "open")
     q = select(Report).where(Report.guild_id == guild.id)
     if st in ("open", "handled", "dismissed"):
@@ -412,7 +412,7 @@ async def reports_page(request):
 
 @routes.post("/guild/{gid}/reports/{rid}/resolve")
 async def report_resolve(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     form = await read_form(request)
     d = form.get("decision")
     if d == "delete":
@@ -469,7 +469,7 @@ async def sticky_action(request):
 # ================================================================== classements
 @routes.get("/guild/{gid}/invites")
 async def invites_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, STAFF)
     bot = bot_of(request)
     cfg = (await bot.settings.get(guild.id))["invites"]
     board = await bot.get_cog("Invites").leaderboard(guild.id, cfg["fake_days"], 100)
@@ -478,7 +478,7 @@ async def invites_page(request):
 
 @routes.get("/guild/{gid}/levels")
 async def levels_page(request):
-    user, guild = await need_guild(request)
+    user, guild = await need_guild(request, MEMBER)
     from bot.cogs.levels import progress
     bot = bot_of(request)
     rows = await bot.get_cog("Levels").top(guild.id, 100)

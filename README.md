@@ -125,3 +125,10 @@ Discord login (OAuth2), access limited to members with *Manage Server* (or `OWNE
 
 ## Web panel design
 Modern glass UI with an animated aurora background, a **welcome animation** (once per browser session; click *Skip* or press Esc to skip it, add `?intro=1` to the URL to replay it), collapsible sidebar groups with a filter box, a **command palette** (`Ctrl+K` or `/`), toast notifications, animated counters and a mobile drawer menu. Animations are disabled automatically if the system asks for reduced motion. Files: `panel/static/ui.css`, `panel/static/ui.js`.
+
+## Dashboard: access levels and AI assistant
+
+- **Founders** (bot owners, server owner, administrators / Manage Server) see and change everything.
+- **Staff** (roles chosen in *Dashboard access*) handle tickets, sanctions, applications, reports, appeals and invites. They never see the settings.
+- **Members** only get their profile (level, XP, rank), their own tickets and applications, the leaderboard and the assistant.
+- **Assistant "Lune"**: three personalities (Assistant, Moderator for staff only, Support from the FAQ written in the panel) chosen with the small button. Founders turn each feature on or off in *Dashboard access*. Actions (send a message / embed, create a devlog draft, remove a warning) are only proposed to the right level and always need a click on **Confirm**. Uses the existing `GEMINI_API_KEY`.
