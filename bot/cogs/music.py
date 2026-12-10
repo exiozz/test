@@ -174,7 +174,7 @@ class Music(commands.Cog):
                 return None, "I could not move to that channel."
             return vc, None
         try:
-            vc = await target.connect(self_deaf=True, timeout=25, reconnect=True)
+            vc = await target.connect(self_deaf=False, timeout=25, reconnect=True)
         except asyncio.TimeoutError:
             return None, "Joining the voice channel took too long (the host may block voice traffic)."
         except (discord.ClientException, discord.HTTPException) as e:
