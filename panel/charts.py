@@ -18,6 +18,19 @@ def _nice_max(v: int) -> int:
     return max(4, ((int(v) + 3) // 4) * 4)
 
 
+def _smooth(pts: list[tuple[float, float]]) -> str:
+    """Smooth curve through the points (Catmull-Rom turned into cubic Béziers)."""
+    if len(pts) < 3:
+        return " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{y:.1f}" for i, (x, y) in enumerate(pts))
+    d = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        d += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
+    return d
+
+
 def line(labels: list[str], values: list[float], w: int = 560, h: int = 230, floor: bool = False, color: str = BLUE, unit: str = "") -> Markup:
     """Area line chart. floor=True zooms on the range of the values (useful for a member count that never starts from 0)."""
     n = len(values)
@@ -44,9 +57,9 @@ def line(labels: list[str], values: list[float], w: int = 560, h: int = 230, flo
         y = t + ih * k / 4
         out.append(f'<line class="gl" x1="{l}" x2="{w - r}" y1="{y:.1f}" y2="{y:.1f}" stroke-dasharray="3 5"/><text class="tx" x="{l - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="11">{tick(lo + span * (4 - k) / 4)}</text>')
     if pts:
-        area = f"M{pts[0][0]:.1f},{t + ih} " + " ".join(f"L{x:.1f},{y:.1f}" for x, y in pts) + f" L{pts[-1][0]:.1f},{t + ih} Z"
+        area = f"M{pts[0][0]:.1f},{t + ih} L{pts[0][0]:.1f},{pts[0][1]:.1f} " + _smooth(pts)[len(f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"):] + f" L{pts[-1][0]:.1f},{t + ih} Z"
         out.append(f'<path d="{area}" fill="url(#{gid})"/>')
-        out.append(f'<polyline class="ln" style="stroke:{color};--lnglow:{color}" points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>')
+        out.append(f'<path class="ln" style="stroke:{color};--lnglow:{color}" d="{_smooth(pts)}" fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>')
         show_all = n <= 31
         for i, (x, y) in enumerate(pts):
             if i in (0, n - 1) or (show_all and (values[i] or floor)):

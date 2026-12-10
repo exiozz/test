@@ -24,7 +24,7 @@ from bot.utils.helpers import trunc
 from bot.utils.times import paris_today
 
 from . import charts
-from .app import ADMIN, MEMBER, STAFF, bot_of, need_guild, render, routes, session_of
+from .app import ADMIN, MEMBER, STAFF, bot_of, get_lang, need_guild, render, routes, session_of
 
 PENDING: dict[str, dict] = {}            # confirmation token -> proposed action (kept 10 minutes, in memory)
 LAST_CALL: dict[tuple[int, int], float] = {}
@@ -620,3 +620,63 @@ async def publish_post(request):
         return await render(request, "publish.html", guild=guild, active="page_publish", opts=options(guild), v=v, nf=pub.MAX_FIELDS)
     await flash(request, "ok", f"Message sent in #{ch.name}.")
     raise web.HTTPFound(f"/guild/{guild.id}/publish")
+
+
+# ================================================================== notifications (bell + toasts)
+def _ago(dt, fr: bool) -> str:
+    mins = max(0, int((utcnow() - dt).total_seconds() // 60))
+    if mins < 1:
+        return "à l'instant" if fr else "just now"
+    if mins < 60:
+        return f"{mins} min"
+    if mins < 1440:
+        return f"{mins // 60} h"
+    return f"{mins // 1440} j" if fr else f"{mins // 1440} d"
+
+
+def _wait_txt(prefix: str, dt, fr: bool) -> str:
+    fresh = (utcnow() - dt).total_seconds() < 60
+    if fr:
+        return f"{prefix} Vient d'être ouvert." if fresh else f"{prefix} En attente depuis {_ago(dt, fr)}."
+    return f"{prefix} Just opened." if fresh else f"{prefix} Waiting for {_ago(dt, fr)}."
+
+
+@routes.get("/guild/{gid}/notifs.json")
+async def notifs_json(request: web.Request):
+    """What is waiting for the staff (tickets, applications, reports, appeals): feeds the bell and the pop-up cards of the panel."""
+    _, guild = await need_guild(request, STAFF)
+    fr = get_lang(request) == "fr"
+    base = f"/guild/{guild.id}"
+    items: list[dict] = []
+
+    def who(uid: int | None) -> tuple[str, str | None]:
+        m = guild.get_member(uid) if uid else None
+        av = getattr(m, "display_avatar", None)
+        return (m.display_name, av.url if av else None) if m else ((f"#{uid}" if uid else "?"), None)
+
+    def add(kind: str, rid: int, uid, created, title: str, text: str, url: str, button: str):
+        name, avatar = who(uid)
+        wait = _ago(created, fr)
+        items.append({"key": f"{kind}{rid}", "kind": kind, "name": name, "avatar": avatar, "title": title, "text": text,
+                      "wait": wait, "url": base + url, "button": button, "ts": created.timestamp()})
+    async with bot_of(request).db.session() as s:
+        tk = (await s.scalars(select(Ticket).where(Ticket.guild_id == guild.id, Ticket.status == "open").order_by(Ticket.id.desc()).limit(8))).all()
+        ap = (await s.scalars(select(Application).where(Application.guild_id == guild.id, Application.status == "pending").order_by(Application.id.desc()).limit(8))).all()
+        rp = (await s.scalars(select(Report).where(Report.guild_id == guild.id, Report.status == "open").order_by(Report.id.desc()).limit(8))).all()
+        pl = (await s.scalars(select(Appeal).where(Appeal.guild_id == guild.id, Appeal.status == "pending").order_by(Appeal.id.desc()).limit(8))).all()
+    for t in tk:
+        add("t", t.id, t.user_id, t.created_at, "Nouveau ticket" if fr else "New ticket",
+            _wait_txt(f"{t.type_label} (#{t.number}).", t.created_at, fr),
+            "/tickets", "Ouvrir le ticket" if fr else "Open the ticket")
+    for a in ap:
+        add("a", a.id, a.user_id, a.created_at, "Nouvelle candidature" if fr else "New application",
+            (f"Candidature : {a.type_label}." if fr else f"Application: {a.type_label}."), "/applications", "Voir la candidature" if fr else "View the application")
+    for r in rp:
+        add("r", r.id, r.reporter_id, r.created_at, "Nouveau signalement" if fr else "New report",
+            trunc(r.reason or "-", 110), "/reports", "Traiter le signalement" if fr else "Handle the report")
+    for p in pl:
+        add("p", p.id, p.user_id, p.created_at, "Nouvel appel" if fr else "New appeal",
+            trunc(p.text or "-", 110), "/appeals", "Voir l'appel" if fr else "View the appeal")
+    items.sort(key=lambda i: i["ts"], reverse=True)
+    return web.json_response({"items": items[:14], "total": len(tk) + len(ap) + len(rp) + len(pl),
+                              "ui": {"title": "Notifications", "empty": "Tout est à jour pour le moment." if fr else "All caught up for now."}})
