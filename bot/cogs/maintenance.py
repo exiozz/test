@@ -140,7 +140,7 @@ class Maintenance(commands.Cog):
         await self.bot.send_log(guild, "🛠️ Maintenance started", f"**Reason:** {reason or '—'}", f"**Back:** {ts(until)}",
                                 f"**Invites paused:** {'yes' if paused else 'no'}",
                                 f"**Locked channels:** {len(locked) - (1 if paused else 0)}" + (f" ({problems} failed: check my permissions)" if problems else ""),
-                                color=ui.WARN, category=None, mod=True)
+                                color=ui.WARN, category=None)
         pres = self.bot.get_cog("Presence")
         if pres:
             await pres.apply()
@@ -189,7 +189,7 @@ class Maintenance(commands.Cog):
         await self.announce(guild, cfg, "end", "", None, resumed)
         took = int((utcnow() - began).total_seconds()) if began else 0
         await self.bot.send_log(guild, "✅ Maintenance finished", f"**Duration:** {fmt_duration(took)}", ("Invites are open again." if resumed else ""),
-                                "Ended automatically (time is up)." if auto else (f"Ended by <@{by}>." if by else ""), color=ui.OK, mod=True)
+                                "Ended automatically (time is up)." if auto else (f"Ended by <@{by}>." if by else ""), color=ui.OK)
         return None
 
     async def announce(self, guild, cfg: dict, kind: str, reason: str, until: datetime | None, invites: bool = False) -> None:

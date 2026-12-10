@@ -124,6 +124,8 @@ Discord login (OAuth2), access limited to members with *Manage Server* (or `OWNE
 - The console logs say exactly which module is at fault.
 
 ## Web panel design
+**Nocturne theme**: dark by default (violet/pink neon, glass cards, glowing "To handle" ring, gradient KPI cards and charts) with a **light mode**; the sun/moon button in the top bar switches and the choice is remembered in the browser. Colours are CSS variables in `panel/static/theme.css`; charts (`panel/charts.py`) follow the theme automatically.
+
 Modern glass UI with an animated aurora background, a **welcome animation** (once per browser session; click *Skip* or press Esc to skip it, add `?intro=1` to the URL to replay it), collapsible sidebar groups with a filter box, a **command palette** (`Ctrl+K` or `/`), toast notifications, animated counters and a mobile drawer menu. Animations are disabled automatically if the system asks for reduced motion. Files: `panel/static/ui.css`, `panel/static/ui.js`.
 
 ## Dashboard: access levels and AI assistant
@@ -160,10 +162,17 @@ In **Tickets → How it works**: "Rename the channel when a staff member takes t
 Discord allows only 2 renames per 10 minutes per channel; if it is blocked, the bot says so and nothing else changes.
 
 
+## Publish a message (`/say`, `/embed`, dashboard)
+The bot can carry any message for you; **nothing is stored**.
+- **`/say channel text [pings]`** sends a plain message (use `\n` for a new line).
+- **`/embed channel [text] [thumbnail] [pings]`** opens a form (title, text, colour, big image, footer) and posts an announcement box.
+- **Dashboard → Content → Publish a message** (founders only): full editor with a live Discord-style preview (title link, author, footer, big image, thumbnail, up to 5 fields, timestamp).
+Both commands need *Manage Messages*, and you must be able to write in the target channel yourself. The bot needs *View Channel*, *Send Messages* and *Embed Links* there. @everyone / role pings are off unless you tick the option **and** you have the *Mention everyone* right. Images and links must start with `https://`.
+
 ## Maintenance mode, downtime recovery and Os'Guardian
 
 - **`/maintenance start|end|status`** (Manage Server) and the dashboard page **Maintenance** (founders/admins): locks the channels chosen in
-  *Settings → Maintenance* for `@everyone`, posts a notice in them, announces the start/end, and shows the bot as "Do not disturb –
+  *Settings → Maintenance* for `@everyone`, posts a notice in them, announces the start/end (in the general log channel, not in the sanctions log), and shows the bot as "Do not disturb –
   Maintenance in progress". Invites are also **paused** during the maintenance (anti-raid, option in *Settings → Maintenance*, needs Manage Server) and reopened at the end. Duration is optional (`30m`, `2h`, `1d`); the bot ends it by itself. Previous permissions are saved in the
   database (table `maintenance_state`) and restored exactly at the end. Channels that were already locked are left alone.
 - **Downtime recovery** (*Settings → Downtime recovery*): the bot saves a heartbeat every 30 s (table `bot_state`). After a gap of

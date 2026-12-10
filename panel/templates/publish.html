@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Publish a message{% endblock %}
+{% block body %}
+<div class="head"><div class="chip">{{ icon('megaphone', 24) }}</div><div><h1>Publish a message</h1><p class="sub">The bot posts exactly what you write, as plain text or as an embed. Nothing is saved.</p></div></div>
+<form method="post" action="/guild/{{ guild.id }}/publish" id="pubf" autocomplete="off"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="pub">
+ <div class="pub-form">
+  <div class="card"><h3>Message</h3>
+   <div style="margin-top:12px"><label class="fl">Channel</label><select name="channel" required><option value="">— Choose —</option>{% for id, n in opts.channel %}<option value="{{ id }}" {{ 'selected' if v.channel == id|string }}>{{ n }}</option>{% endfor %}</select></div>
+   <div style="margin-top:12px"><label class="fl">Text above the embed (optional)</label><textarea name="text" id="f-text" maxlength="2000" style="min-height:90px" placeholder="A normal message. Discord formatting works: **bold**, *italic*, > quote">{{ v.text }}</textarea></div>
+   <div class="row bool" style="margin-top:6px"><div><label class="l" for="pings">Allow pings</label><span class="help">Lets @role and @everyone in your text really notify people. Off = they are shown but nobody is pinged.</span></div><div class="ctl"><label class="sw"><input type="checkbox" id="pings" name="pings" {{ 'checked' if v.pings }}><i></i></label></div></div>
+  </div>
+  <div class="card"><h3>Embed (optional)</h3>
+   <p class="help" style="margin:8px 0 12px">A box with a coloured bar. Leave everything empty to send only the text above.</p>
+   <div class="inline"><div style="flex:2"><label>Title</label><input type="text" name="title" id="f-title" maxlength="256" value="{{ v.title }}"></div><div><label>Title link (https://…)</label><input type="text" name="url" id="f-url" value="{{ v.url }}" placeholder="https://"></div></div>
+   <div style="margin-top:12px"><label class="fl">Text</label><textarea name="description" id="f-desc" maxlength="4096" style="min-height:140px" placeholder="The content of the embed. Discord formatting works.">{{ v.description }}</textarea></div>
+   <div class="inline" style="margin-top:12px"><div style="max-width:110px"><label>Color</label><input type="color" name="color" id="f-color" value="{{ v.color or '#8f7cff' }}"></div>
+    <div><label>Author (small text at the top)</label><input type="text" name="author" id="f-author" maxlength="256" value="{{ v.author }}"></div>
+    <div><label>Bottom text</label><input type="text" name="footer" id="f-footer" maxlength="2048" value="{{ v.footer }}"></div></div>
+   <div class="inline" style="margin-top:12px"><div><label>Big image (https://…)</label><input type="text" name="image" id="f-image" value="{{ v.image }}" placeholder="https://"></div><div><label>Small image, top right (https://…)</label><input type="text" name="thumbnail" id="f-thumb" value="{{ v.thumbnail }}" placeholder="https://"></div></div>
+   <div class="row bool" style="margin-top:6px"><div><label class="l" for="timestamp">Show the date and time</label><span class="help">Adds the sending time next to the bottom text.</span></div><div class="ctl"><label class="sw"><input type="checkbox" id="timestamp" name="timestamp" {{ 'checked' if v.timestamp }}><i></i></label></div></div>
+   <h3 style="margin-top:14px">Fields (optional)</h3>
+   {% for i in range(1, nf + 1) %}<div class="inline pf" style="margin-top:8px"><div style="flex:1"><input type="text" name="fname{{ i }}" class="f-fn" maxlength="256" placeholder="Field {{ i }} title" value="{{ v['fname' ~ i] }}"></div><div style="flex:2"><input type="text" name="fvalue{{ i }}" class="f-fv" maxlength="1024" placeholder="Field {{ i }} text" value="{{ v['fvalue' ~ i] }}"></div><div style="flex:none;min-width:0"><label class="chk"><input type="checkbox" name="finline{{ i }}" class="f-fi" {{ 'checked' if v['finline' ~ i] }}> Side by side</label></div></div>{% endfor %}
+  </div>
+  <div class="pub-actions"><button class="btn" type="submit">{{ icon('arrow', 16) }} Send the message</button><span class="help">It is sent right away and cannot be edited here afterwards.</span></div>
+ </div>
+ <div class="pub-side"><div class="card"><h3>Preview</h3>
+  <div class="dc" id="dc"><div class="dc-msg"><img class="dc-av" src="{{ guild.me.display_avatar.url if guild.me else '/static/logo.png' }}" alt=""><div class="dc-body">
+   <div class="dc-h"><b>{{ guild.me.display_name if guild.me else 'Bot' }}</b><span class="dc-app">APP</span><small>Today</small></div>
+   <div class="dc-text" id="p-text"></div>
+   <div class="dc-emb" id="p-emb"><div class="dc-bar" id="p-bar"></div><div class="dc-in"><div class="dc-main">
+     <div class="dc-author" id="p-author"></div><div class="dc-title" id="p-title"></div><div class="dc-desc" id="p-desc"></div><div class="dc-fields" id="p-fields"></div><img class="dc-img" id="p-image" alt="">
+     <div class="dc-foot" id="p-foot"></div></div><img class="dc-thumb" id="p-thumb" alt=""></div></div>
+  </div></div></div>
+  <p class="help" style="margin-top:10px">Quick preview. Discord may show small differences.</p></div></div>
+</div></form>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+  function md(s){s=esc(s);
+    s=s.replace(/```([\s\S]*?)```/g,function(m,c){return '<pre>'+c.replace(/^\n/,'')+'</pre>'});
+    s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
+    s=s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+    s=s.replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>').replace(/^# (.*)$/gm,'<h4>$1</h4>').replace(/^- (.*)$/gm,'• $1');
+    return s}
+  var https=function(u){return /^https:\/\/\S{3,}$/.test(u)};
+  function upd(){
+    var t=$("f-text").value; $("p-text").innerHTML=md(t); $("p-text").style.display=t.trim()?"":"none";
+    var ti=$("f-title").value.trim(), de=$("f-desc").value.trim(), au=$("f-author").value.trim(), fo=$("f-footer").value.trim(), im=$("f-image").value.trim(), th=$("f-thumb").value.trim(), url=$("f-url").value.trim();
+    var fl=[];document.querySelectorAll(".pf").forEach(function(r){var n=r.querySelector(".f-fn").value.trim(),v=r.querySelector(".f-fv").value.trim();if(n&&v)fl.push([n,v,r.querySelector(".f-fi").checked])});
+    var stamp=$("timestamp").checked;
+    var any=ti||de||au||fo||fl.length||https(im)||https(th);
+    $("p-emb").style.display=any?"":"none"; $("p-bar").style.background=$("f-color").value;
+    $("p-author").textContent=au; $("p-author").style.display=au?"":"none";
+    $("p-title").innerHTML=ti?(https(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(ti)+'</a>':esc(ti)):""; $("p-title").style.display=ti?"":"none";
+    $("p-desc").innerHTML=md(de); $("p-desc").style.display=de?"":"none";
+    $("p-fields").innerHTML=fl.map(function(f){return '<div class="dc-f'+(f[2]?' in':'')+'"><b>'+esc(f[0])+'</b><div>'+md(f[1])+'</div></div>'}).join(""); $("p-fields").style.display=fl.length?"":"none";
+    var I=$("p-image"); if(https(im)){I.src=im;I.style.display=""}else{I.removeAttribute("src");I.style.display="none"}
+    var T=$("p-thumb"); if(https(th)){T.src=th;T.style.display=""}else{T.removeAttribute("src");T.style.display="none"}
+    var ft=esc(fo)+(stamp?(fo?" • ":"")+new Date().toLocaleString([], {dateStyle:"short",timeStyle:"short"}):""); $("p-foot").innerHTML=ft; $("p-foot").style.display=ft?"":"none";
+  }
+  $("pubf").addEventListener("input",upd); $("pubf").addEventListener("change",upd); upd();
+})();
+</script>
+{% endblock %}

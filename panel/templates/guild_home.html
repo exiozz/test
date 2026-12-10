@@ -5,7 +5,7 @@
 <div class="dg">
   <div class="c-hero">
     <div class="hl"><span>To handle</span><i class="pulse"></i></div>
-    <div class="big" data-count="{{ todo_total }}">{{ todo_total }}</div>
+    <div class="orb"><div class="big" data-count="{{ todo_total }}">{{ todo_total }}</div></div>
     <div class="hs">pending items right now</div>
     <a class="hp" href="/guild/{{ guild.id }}/tickets"><span>Open tickets</span><b>{{ counts.tickets }}</b></a>
     <a class="hp" href="/guild/{{ guild.id }}/applications"><span>Pending applications</span><b>{{ counts.apps }}</b></a>
@@ -33,6 +33,7 @@
 <div class="section-t">Content & management</div>
 <div class="tiles">
 <a class="tile" href="/guild/{{ guild.id }}/devlog"><div class="chip">{{ icon('pen', 22) }}</div><div><b>Devlogs</b><span>Write, schedule and publish your patch notes with a live preview.</span></div></a>
+<a class="tile" href="/guild/{{ guild.id }}/publish"><div class="chip">{{ icon('pen', 22) }}</div><div><b>Publish a message</b><span>Send a text or an embed through the bot, nothing is saved.</span></div></a>
 <a class="tile" href="/guild/{{ guild.id }}/announcements"><div class="chip">{{ icon('megaphone', 22) }}</div><div><b>Scheduled announcements</b><span>Once, every day or every week.</span></div></a>
 <a class="tile" href="/guild/{{ guild.id }}/socials"><div class="chip">{{ icon('bell', 22) }}</div><div><b>Social networks</b><span>YouTube, Twitch, TikTok.</span></div></a>
 <a class="tile" href="/guild/{{ guild.id }}/roles"><div class="chip">{{ icon('tag', 22) }}</div><div><b>Role panels</b><span>Buttons, menus or reactions.</span></div></a>

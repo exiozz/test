@@ -574,3 +574,49 @@ async def maintenance_op(request):
         err = f"Discord refused: {e.text}"
     await flash(request, "err" if err else "ok", err or ("Maintenance started." if op == "start" else "Maintenance finished: everything is open again."))
     raise web.HTTPFound(f"/guild/{guild.id}/maintenance")
+
+
+# ---------------------------------------------------------------- publish a message / embed (nothing is stored)
+@routes.get("/guild/{gid}/publish")
+async def publish_page(request):
+    user, guild = await need_guild(request, ADMIN)
+    from .app import options
+    from bot.utils.publish import MAX_FIELDS
+    return await render(request, "publish.html", guild=guild, active="page_publish", opts=options(guild), v={}, nf=MAX_FIELDS)
+
+
+@routes.post("/guild/{gid}/publish")
+async def publish_post(request):
+    user, guild = await need_guild(request, ADMIN)
+    from .app import flash, options, read_form
+    from bot.utils import publish as pub
+    form = await read_form(request)
+    v = {k: str(form.get(k) or "") for k in form.keys() if k != "csrf"}
+    err = None
+    ch = None
+    try:
+        ch = guild.get_channel(int(v.get("channel", "")))
+    except ValueError:
+        pass
+    text = v.get("text", "").strip()[:2000]
+    fields = [(v.get(f"fname{i}", ""), v.get(f"fvalue{i}", ""), bool(v.get(f"finline{i}"))) for i in range(1, pub.MAX_FIELDS + 1)]
+    emb, e = pub.build(title=v.get("title", ""), description=v.get("description", ""), color=v.get("color"), url=v.get("url", ""), image=v.get("image", ""),
+                       thumbnail=v.get("thumbnail", ""), footer=v.get("footer", ""), author=v.get("author", ""), fields=fields, timestamp=bool(v.get("timestamp")))
+    if not isinstance(ch, discord.TextChannel):
+        err = "Choose a channel."
+    elif e:
+        err = e
+    elif not text and not emb:
+        err = "Write a message or fill in the embed first."
+    elif not ch.permissions_for(guild.me).send_messages or (emb and not ch.permissions_for(guild.me).embed_links):
+        err = f"I can't write in #{ch.name}. Give me View Channel, Send Messages and Embed Links there."
+    if not err:
+        try:
+            await ch.send(content=text or None, embed=emb, allowed_mentions=pub.mentions(bool(v.get("pings"))))
+        except discord.HTTPException as ex:
+            err = f"Discord refused the message: {ex.text}"
+    if err:
+        await flash(request, "err", err)
+        return await render(request, "publish.html", guild=guild, active="page_publish", opts=options(guild), v=v, nf=pub.MAX_FIELDS)
+    await flash(request, "ok", f"Message sent in #{ch.name}.")
+    raise web.HTTPFound(f"/guild/{guild.id}/publish")

@@ -96,7 +96,7 @@ class Resilience(commands.Cog):
                 if n:
                     lines.append(f"👋 Welcome: **{n}** member(s) who joined while I was away got their welcome and roles")
             if cfg["report"]:
-                await self.bot.send_log(guild, "✅ Back online", *lines, color=ui.OK, mod=True)
+                await self.bot.send_log(guild, "✅ Back online", *lines, color=ui.OK)
 
     async def catch_up_joins(self, guild: discord.Guild, since: datetime) -> int:
         welcome = self.bot.get_cog("Welcome")
