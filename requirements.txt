@@ -11,3 +11,7 @@ python-dotenv>=1.0
 Pillow>=10.0
 tzdata
 defusedxml>=0.7
+yt-dlp
+PyNaCl>=1.5
+davey
+imageio-ffmpeg>=0.5

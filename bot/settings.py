@@ -196,6 +196,10 @@ DEFAULTS: dict = {
         "enabled": False, "creators": [], "category": None,
         "name_template": "🔊 {username}", "user_limit": 0,
     },
+    "music": {
+        "enabled": True, "max_duration_min": 25, "max_queue": 100, "default_volume": 50, "max_volume": 100,
+        "idle_leave_min": 5, "alone_leave_min": 2, "announce": True, "channel": None,
+    },
     "stats": {
         "enabled": False, "category": None, "channels": {},
         "items": {

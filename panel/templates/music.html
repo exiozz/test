@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Music{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="/static/music.css">
+<div class="phead"><div><h1>Music</h1><p class="sub">Listen together in a voice channel. Add songs here or with <code>/music play</code> on Discord.</p></div></div>
+<div id="mu" data-gid="{{ gid }}" data-csrf="{{ csrf }}">
+  <div class="mu-top">
+    <section class="mu-card mu-player" id="mu-player" aria-live="polite">
+      <div class="mu-bg" id="mu-bg"></div>
+      <div class="mu-pbody" id="mu-pbody"><div class="mu-loading">Loading…</div></div>
+    </section>
+    <section class="mu-card mu-add">
+      <h3>Add music</h3>
+      <form id="mu-form" class="mu-search" autocomplete="off">
+        <input type="text" id="mu-q" maxlength="300" placeholder="Song name or YouTube / SoundCloud link…" aria-label="Song name or link">
+        <button class="mu-btn pri" type="submit" id="mu-go">{{ icon('search', 16) }}<span>Search</span></button>
+      </form>
+      <p class="mu-help">Press <b>Search</b> to pick a result, or paste a link (video or playlist) and press <b>Add now</b>.</p>
+      <div class="mu-row"><button class="mu-btn" type="button" id="mu-addnow">{{ icon('plus', 16) }}<span>Add now</span></button><span class="mu-help" id="mu-limit"></span></div>
+      <div class="mu-results" id="mu-results"></div>
+    </section>
+  </div>
+
+  <section class="mu-card" id="mu-queue-card">
+    <div class="mu-h"><h3>Queue</h3><span class="mu-pill" id="mu-qcount">0</span><span class="mu-sp"></span>
+      <span id="mu-qtools" hidden>
+        <button class="mu-btn sm" type="button" data-ctl="shuffle">{{ icon('arrow', 14) }}<span>Shuffle</span></button>
+        <button class="mu-btn sm" type="button" data-ctl="clear">{{ icon('trash', 14) }}<span>Clear</span></button>
+      </span></div>
+    <div id="mu-queue" class="mu-list"><p class="mu-empty">Nothing here.</p></div>
+  </section>
+
+  <div class="mu-two">
+    <section class="mu-card">
+      <div class="mu-h"><h3>My likes</h3><span class="mu-pill" id="mu-lcount">0</span><span class="mu-sp"></span>
+        <button class="mu-btn sm" type="button" id="mu-playlikes">{{ icon('volume', 14) }}<span>Play all</span></button></div>
+      <div id="mu-likes" class="mu-list"><p class="mu-empty">Nothing liked yet. Press the heart on a song.</p></div>
+    </section>
+    <section class="mu-card">
+      <div class="mu-h"><h3>My playlists</h3><span class="mu-pill" id="mu-pcount">0</span></div>
+      <form id="mu-plform" class="mu-search" autocomplete="off">
+        <input type="text" id="mu-plname" maxlength="60" placeholder="New playlist name…" aria-label="New playlist name">
+        <button class="mu-btn" type="submit">{{ icon('plus', 16) }}<span>Create</span></button>
+      </form>
+      <div id="mu-playlists" class="mu-pls"><p class="mu-empty">No playlist yet.</p></div>
+    </section>
+  </div>
+
+  <section class="mu-card mu-owner" id="mu-owner" hidden>
+    <div class="mu-h"><h3>Owner controls</h3><span class="mu-pill warn">Owners only</span></div>
+    <div class="mu-owner-row">
+      <label for="mu-chan">Force the bot into a voice channel</label>
+      <select id="mu-chan"></select>
+      <button class="mu-btn pri" type="button" id="mu-force">Force join</button>
+      <button class="mu-btn danger" type="button" id="mu-forceout">Force leave</button>
+    </div>
+    <div class="mu-diag" id="mu-diag"></div>
+  </section>
+</div>
+<div class="mu-toast" id="mu-toast" role="status" hidden></div>
+<script src="/music-app.js?l={{ lang }}"></script>
+{% endblock %}

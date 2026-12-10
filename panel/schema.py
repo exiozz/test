@@ -180,6 +180,19 @@ SECTIONS = [
          for f in ({"path": f"stats.items.{k}.enabled", "label": f"{lbl} — show", "type": "bool"},
                    {"path": f"stats.items.{k}.name", "label": f"{lbl} — text", "type": "text", "help": "{n} = the value"})]}]},
 
+    {"group": "community", "id": "music", "title": "Music", "icon": "volume",
+     "desc": "Music player in voice channels (YouTube, SoundCloud...). Members use /music or the Music page of this panel.",
+     "groups": [{"title": "Player", "fields": [
+         {"path": "music.enabled", "label": "Enable music", "type": "bool"},
+         {"path": "music.max_duration_min", "label": "Longest track allowed (minutes, 0 = no limit)", "type": "int", "min": 0, "max": 600},
+         {"path": "music.max_queue", "label": "Max tracks in the queue", "type": "int", "min": 5, "max": 500},
+         {"path": "music.default_volume", "label": "Starting volume (%)", "type": "int", "min": 1, "max": 100},
+         {"path": "music.max_volume", "label": "Highest volume members can set (%)", "type": "int", "min": 10, "max": 200},
+         {"path": "music.idle_leave_min", "label": "Leave the voice channel after this many idle minutes", "type": "int", "min": 1, "max": 120},
+         {"path": "music.alone_leave_min", "label": "Leave when alone for this many minutes", "type": "int", "min": 1, "max": 60},
+         {"path": "music.announce", "label": "Post a \"now playing\" message with buttons", "type": "bool"},
+         {"path": "music.channel", "label": "Channel for those messages when music is started from the panel", "type": "channel"}]}]},
+
     {"group": "community", "id": "roblox", "title": "Roblox games", "icon": "gamepad",
      "desc": "Live stats of your games: players, likes, visits, update detection.",
      "actions": [{"id": "roblox_refresh", "label": "Post / refresh the board now"}],

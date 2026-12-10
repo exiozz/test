@@ -401,6 +401,41 @@ class LuneCarer(Base):
     count: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class MusicLike(Base):
+    """A track a member liked (one row per member and track)."""
+    __tablename__ = "music_likes"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(300), default="")
+    url: Mapped[str] = mapped_column(String(500), default="")
+    duration: Mapped[int] = mapped_column(Integer, default=0)
+    thumb: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class MusicPlaylist(Base):
+    """A playlist a member built in the panel."""
+    __tablename__ = "music_playlists"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class MusicPlaylistItem(Base):
+    __tablename__ = "music_playlist_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    playlist_id: Mapped[int] = mapped_column(Integer, index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    key: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(300), default="")
+    url: Mapped[str] = mapped_column(String(500), default="")
+    duration: Mapped[int] = mapped_column(Integer, default=0)
+    thumb: Mapped[str] = mapped_column(String(500), default="")
+
+
 class CountingState(Base):
     """State of the counting game (one per server)."""
     __tablename__ = "counting_state"

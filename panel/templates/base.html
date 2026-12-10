@@ -41,6 +41,7 @@
 <a href="/guild/{{ guild.id }}/bulkroles" class="{{ 'on' if active == 'bulkroles' }}">{{ icon('users') }} Bulk roles</a>
 <a href="/guild/{{ guild.id }}/giveaways" class="{{ 'on' if active == 'giveaways' }}">{{ icon('gift') }} Giveaways</a>{% endif %}{% endif %}
 <h4>Community</h4>
+<a href="/guild/{{ guild.id }}/music" class="{{ 'on' if active == 'page_music' }}">{{ icon('music') }} Music</a>
 <a href="/guild/{{ guild.id }}/levels" class="{{ 'on' if active == 'page_levels' }}">{{ icon('trophy') }} XP leaderboard</a>
 {% if level >= STAFF %}<a href="/guild/{{ guild.id }}/activity" class="{{ 'on' if active == 'page_activity' }}">{{ icon('chart') }} Server activity</a>
 <a href="/guild/{{ guild.id }}/invites" class="{{ 'on' if active == 'page_invites' }}">{{ icon('userplus') }} Top invites</a>{% endif %}
