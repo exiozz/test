@@ -28,12 +28,54 @@ class Translate(commands.Cog):
         self.count: dict[tuple[int, str], int] = {}        # (user, day) -> uses
 
     @staticmethod
+    def _walk(comp, out: list[str], depth: int = 0) -> None:
+        """Texts of new-style messages (containers, sections, text displays)."""
+        if depth > 6 or comp is None:
+            return
+        txt = getattr(comp, "content", None)
+        if isinstance(txt, str) and txt.strip():
+            out.append(txt.strip())
+        for attr in ("children", "components"):
+            for child in getattr(comp, attr, None) or []:
+                Translate._walk(child, out, depth + 1)
+        Translate._walk(getattr(comp, "accessory", None), out, depth + 1)
+
+    @staticmethod
     def source_text(message: discord.Message) -> str:
+        """Message text + everything readable in its embeds (author, title, description, fields, footer) and components."""
         parts = [message.content or ""]
         for e in message.embeds:
+            if e.author and e.author.name:
+                parts.append(e.author.name)
+            if e.title:
+                parts.append(f"**{e.title}**")
             if e.description:
                 parts.append(e.description)
-        return "\n".join(p for p in parts if p).strip()
+            for f in e.fields:
+                if f.name or f.value:
+                    parts.append(f"**{f.name}**\n{f.value}" if f.name else str(f.value))
+            if e.footer and e.footer.text:
+                parts.append(e.footer.text)
+        found: list[str] = []
+        for c in getattr(message, "components", None) or []:
+            Translate._walk(c, found)
+        parts.extend(found)
+        seen, uniq = set(), []                                  # same text twice (content + component) is kept once
+        for p in parts:
+            p = (p or "").strip()
+            if p and p not in seen:
+                seen.add(p)
+                uniq.append(p)
+        return "\n\n".join(uniq).strip()
+
+    async def _note(self, message: discord.Message, text: str) -> None:
+        try:
+            sent = await message.reply(view=ui.card(None, text, color=ui.INFO), mention_author=False,
+                                       allowed_mentions=discord.AllowedMentions.none())
+            await asyncio.sleep(10)
+            await sent.delete()
+        except discord.HTTPException:
+            pass
 
     @commands.Cog.listener()
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
@@ -75,6 +117,8 @@ class Translate(commands.Cog):
             return
         text = self.source_text(message)[:MAX_CHARS]
         if not text:
+            self.last.pop(member.id, None)
+            await self._note(message, "There is no text to translate in this message.")
             return
         self.done[key] = now
         self.last[member.id] = now
@@ -86,6 +130,7 @@ class Translate(commands.Cog):
             out, err = await self.translate(guild.id, text, lang_name)
         if out is None:
             self.done.pop(key, None)
+            await self._note(message, "The translation is not available right now. Try again in a moment.")
             return
         if out.strip() == SAME:
             body = f"This message is already in {lang_name}."
