@@ -3,7 +3,7 @@ import json
 import os
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Integer, String, Text
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, Integer, String, Text
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -203,6 +203,39 @@ class UserXP(Base):
     level: Mapped[int] = mapped_column(Integer, default=0)
     messages: Mapped[int] = mapped_column(Integer, default=0)
     voice_minutes: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ActivityDay(Base):
+    """Messages and voice minutes of one member on one day (Paris time). Feeds the advanced statistics."""
+    __tablename__ = "activity_days"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    messages: Mapped[int] = mapped_column(Integer, default=0)
+    voice_minutes: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ServerDay(Base):
+    """One row per server and day: member count at the end of the day, joins and leaves."""
+    __tablename__ = "server_days"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    members: Mapped[int] = mapped_column(Integer, default=0)
+    joins: Mapped[int] = mapped_column(Integer, default=0)
+    leaves: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class MonitorSample(Base):
+    """Health of the bot, sampled every minute (CPU, memory, latency)."""
+    __tablename__ = "monitor_samples"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    cpu: Mapped[float] = mapped_column(Float, default=0)          # % of one core used by the bot
+    ram_mb: Mapped[float] = mapped_column(Float, default=0)       # memory used by the bot
+    ram_limit_mb: Mapped[float] = mapped_column(Float, default=0) # memory limit of the host / container (0 = unknown)
+    gateway_ms: Mapped[float] = mapped_column(Float, default=0)   # Discord latency
+    db_ms: Mapped[float] = mapped_column(Float, default=0)        # database round trip
+    lag_ms: Mapped[float] = mapped_column(Float, default=0)       # delay of the bot's own loop (overload sign)
 
 
 class StarPost(Base):

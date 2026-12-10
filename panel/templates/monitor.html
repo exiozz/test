@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Monitoring{% endblock %}
+{% block body %}
+<div class="phead"><div><h1>Monitoring</h1><p class="sub">Health of the bot: processor, memory and latency (one measure per minute).</p></div>
+  <div class="seg">{% for h, l in ((1, '1 h'), (6, '6 h'), (24, '24 h'), (72, '3 days')) %}<a href="?h={{ h }}" class="{{ 'on' if hours == h }}">{{ l }}</a>{% endfor %}</div></div>
+<div class="kpi3">
+  <div class="kpi"><div class="chip">{{ icon('bot', 20) }}</div><div><span>Processor (the bot)</span><b>{{ now.get('cpu', '—') }}{% if now %} %{% endif %}</b></div></div>
+  <div class="kpi"><div class="chip g">{{ icon('chart', 20) }}</div><div><span>Memory</span><b>{{ now.get('ram_mb', '—') | round | int if now else '—' }}{% if now %} MB{% endif %}</b>{% if now and now.get('ram_limit_mb') %}<em class="sm">of {{ now.ram_limit_mb | round | int }} MB</em>{% endif %}</div></div>
+  <div class="kpi"><div class="chip o">{{ icon('sparkles', 20) }}</div><div><span>Discord latency</span><b>{{ now.get('gateway_ms', '—') | round | int if now else '—' }}{% if now %} ms{% endif %}</b></div></div>
+  <div class="kpi"><div class="chip">{{ icon('file', 20) }}</div><div><span>Database</span><b>{{ now.get('db_ms', '—') if now else '—' }}{% if now and now.get('db_ms', -1) >= 0 %} ms{% endif %}</b></div></div>
+  <div class="kpi"><div class="chip g">{{ icon('alert', 20) }}</div><div><span>Bot delay (overload sign)</span><b>{{ now.get('lag_ms', '—') if now else '—' }}{% if now %} ms{% endif %}</b></div></div>
+  <div class="kpi"><div class="chip o">{{ icon('check', 20) }}</div><div><span>Running for</span><b class="sm2">{{ uptime }}</b><em class="sm">{{ guilds }} server(s)</em></div></div>
+</div>
+{% if not samples %}<div class="note">No measure yet: the first one is saved a minute after the bot starts.</div>{% endif %}
+<div class="g2">
+  <div class="wc"><div class="wh"><h3>Processor use (%)</h3></div>{{ c_cpu }}</div>
+  <div class="wc"><div class="wh"><h3>Memory used (MB)</h3></div>{{ c_ram }}</div>
+  <div class="wc"><div class="wh"><h3>Discord latency (ms)</h3></div>{{ c_lat }}</div>
+  <div class="wc"><div class="wh"><h3>Database response time (ms)</h3></div>{{ c_db }}</div>
+</div>
+<p class="help" style="margin-top:14px">CPU is the share of one processor core used by the bot (100 % = one full core). A latency above 500 ms or a bot delay above 200 ms usually means the host is overloaded.</p>
+{% endblock %}

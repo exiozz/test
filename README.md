@@ -143,3 +143,13 @@ automatic conversation attached as answer 1.
 `/humain` inside an open ticket pings the staff roles (or the member who claimed it), once every 5 minutes.
 Recruitment/application types never use automatic help (add `| human` to a type's first line to do the same for any type).
 
+## Translation, advanced statistics and monitoring
+
+- **Translation** (panel → Translation): react with 🇫🇷 or 🇬🇧 (🇺🇸 too) under a message and the bot replies with the translation
+  (Gemini, same key as the AI assistant). Cooldown, daily limit and auto-delete are configurable.
+- **Server activity** (dashboard, staff and founders; `/serverstats` in Discord): messages per day, active members, voice hours,
+  most active members and member growth over 7, 30 or 90 days. Counters are saved once a minute (new tables `activity_days` and
+  `server_days`, created automatically). Days follow Paris time.
+- **Monitoring** (dashboard, founders only): CPU, memory, Discord latency, database time and bot delay, measured every minute
+  and kept for 3 days (table `monitor_samples`). No extra package needed.
+

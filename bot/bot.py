@@ -19,7 +19,7 @@ EXTENSIONS = [
     "bot.cogs.tickets", "bot.cogs.voice", "bot.cogs.roles", "bot.cogs.giveaways", "bot.cogs.stats",
     "bot.cogs.roblox", "bot.cogs.devlog", "bot.cogs.announcements", "bot.cogs.levels", "bot.cogs.starboard",
     "bot.cogs.socials", "bot.cogs.applications", "bot.cogs.appeals", "bot.cogs.invites", "bot.cogs.staffstats",
-    "bot.cogs.antiscam", "bot.cogs.presence", "bot.cogs.support", "bot.cogs.roleicons", "bot.cogs.ai", "bot.cogs.counting", "bot.cogs.streaks", "bot.cogs.sticky",
+    "bot.cogs.antiscam", "bot.cogs.presence", "bot.cogs.support", "bot.cogs.roleicons", "bot.cogs.ai", "bot.cogs.counting", "bot.cogs.streaks", "bot.cogs.sticky", "bot.cogs.translate", "bot.cogs.activity", "bot.cogs.monitor",
 ]
 
 Route = Callable[[discord.Interaction, list[str]], Awaitable[None]]

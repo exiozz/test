@@ -157,3 +157,17 @@ div[style*="#09092a"],p[style*="#09092a"]{background:#f1f3f9!important;border-co
 }
 @media(max-width:560px){.top{gap:8px}.top .brand{display:none}.kbtn span,.kbtn kbd{display:none}.kbtn{flex:none;width:42px;padding:0;justify-content:center;margin:0 auto 0 0}.user{padding:4px}.c-kpis{grid-template-columns:1fr}.big{font-size:48px}}
 @media(prefers-reduced-motion:reduce){.moonbox img{animation:none}}
+
+/* advanced statistics + monitoring */
+.seg{display:inline-flex;background:#fff;border:1px solid #eef0f6;border-radius:99px;padding:4px;box-shadow:var(--shadow)}
+.seg a{padding:7px 16px;border-radius:99px;font-size:13px;font-weight:700;color:var(--mut)}.seg a.on{background:var(--blue);color:#fff}
+.kpi4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}.kpi3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.kpi em.sm{display:block;font-style:normal;color:var(--mut);font-size:12px;margin-top:2px}.kpi b.sm2{font-size:20px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.g2 .wc svg.chart{width:100%;height:auto}
+.note{background:#eef3ff;border:1px solid #dbe6ff;color:#31478f;border-radius:16px;padding:12px 16px;margin-bottom:18px;font-size:14px}
+.rk{list-style:none;margin:0;padding:0}.rk li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #f0f2f8}.rk li:last-child{border:0}
+.rk li i{font-style:normal;width:26px;height:26px;border-radius:9px;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.rk li:nth-child(1) i{background:#fff3d6;color:#b7791f}.rk li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.rk li b{font-weight:800}.rk li.empty{color:var(--mut);display:block}
+@media(max-width:1180px){.kpi4{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi3{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+@media(max-width:560px){.kpi4,.kpi3{grid-template-columns:1fr}.phead{flex-wrap:wrap}}
+.kpi>div:last-child{min-width:0}.kpi b{overflow-wrap:anywhere}

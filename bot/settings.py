@@ -179,6 +179,10 @@ DEFAULTS: dict = {
             ]},
         ],
     },
+    "translate": {
+        "enabled": True, "fr": True, "en": True, "delete_after": 120, "cooldown": 8, "daily_limit": 40,
+        "blocked_channels": [], "staff_unlimited": True,
+    },
     "voice": {
         "enabled": False, "creators": [], "category": None,
         "name_template": "🔊 {username}", "user_limit": 0,

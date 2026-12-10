@@ -18,7 +18,8 @@ from aiohttp import web
 from sqlalchemy import func, select
 
 from bot import config
-from bot.db import AiUsage, Appeal, Application, DevlogPost, Giveaway, ModCase, Report, Ticket, UserXP, utcnow
+from bot.db import AiUsage, Appeal, Application, DevlogPost, Giveaway, ModCase, MonitorSample, Report, Ticket, UserXP, utcnow
+from bot.utils import activityq
 from bot.utils.helpers import trunc
 from bot.utils.times import paris_today
 
@@ -441,3 +442,82 @@ async def assistant_confirm(request):
         return web.json_response({"error": "failed"})
     await bot.send_log(guild, "🤖 Dashboard assistant action", f"**By:** <@{user['id']}>", f"**Action:** {result}", color=0x8F7CFF)
     return web.json_response({"done": "ok", "result": result, "link": link})
+
+
+# ---------------------------------------------------------------- advanced statistics
+@routes.get("/guild/{gid}/activity")
+async def activity_page(request):
+    user, guild = await need_guild(request, STAFF)
+    bot = bot_of(request)
+    fr = request.cookies.get("lang") == "fr"
+    try:
+        days = int(request.query.get("days", 30))
+    except ValueError:
+        days = 30
+    days = days if days in (7, 30, 90) else 30
+    act = bot.get_cog("Activity")
+    if act:
+        try:
+            await act.flush()
+        except Exception:
+            pass
+    r = await activityq.report(bot.db, guild.id, days)
+    labels = [f"{d[8:]}/{d[5:7]}" for d in r["days"]]
+    members = [m if m else (guild.member_count or 0) for m in r["members"]]
+    voice_h = [round(v / 60, 1) for v in r["voice_min"]]
+
+    def person(uid: int) -> str:
+        m = guild.get_member(uid)
+        return m.display_name if m else str(uid)
+    net = r["joins"] - r["leaves"]
+    return await render(
+        request, "activity.html", guild=guild, active="page_activity", days=days,
+        total_msgs=sum(r["messages"]), active_members=r["active"], voice_hours=round(sum(r["voice_min"]) / 60, 1), net=net, joins=r["joins"], leaves=r["leaves"],
+        c_msgs=charts.line(labels, r["messages"]), c_members=charts.line(labels, members, floor=True, color=charts.GREEN),
+        c_voice=charts.line(labels, voice_h, color=charts.ORANGE, unit=" h"), c_active=charts.line(labels, r["active_per_day"], color=charts.BLUE),
+        top_msg=[(person(u), n) for u, n in r["top_msg"]], top_voice=[(person(u), n) for u, n in r["top_voice"]], fr=fr)
+
+
+# ---------------------------------------------------------------- monitoring
+def _buckets(rows, hours: int, size: int = 60):
+    """Averages the samples into at most `size` points. rows = [MonitorSample] oldest first."""
+    if not rows:
+        return []
+    n = max(1, -(-len(rows) // size))
+    out = []
+    for i in range(0, len(rows), n):
+        chunk = rows[i:i + n]
+        out.append({"ts": chunk[-1].ts, **{k: sum(getattr(c, k) for c in chunk) / len(chunk) for k in ("cpu", "ram_mb", "gateway_ms", "db_ms", "lag_ms")}})
+    return out
+
+
+@routes.get("/guild/{gid}/monitor")
+async def monitor_page(request):
+    user, guild = await need_guild(request, ADMIN)
+    bot = bot_of(request)
+    try:
+        hours = int(request.query.get("h", 6))
+    except ValueError:
+        hours = 6
+    hours = hours if hours in (1, 6, 24, 72) else 6
+    async with bot.db.session() as s:
+        rows = list((await s.scalars(select(MonitorSample).where(MonitorSample.ts >= utcnow() - timedelta(hours=hours)).order_by(MonitorSample.ts))).all())
+        newest = (await s.scalars(select(MonitorSample).order_by(MonitorSample.ts.desc()).limit(1))).first()
+    mon = bot.get_cog("Monitor")
+    now = dict(mon.last) if mon and mon.last else ({"cpu": newest.cpu, "ram_mb": newest.ram_mb, "ram_limit_mb": newest.ram_limit_mb, "gateway_ms": newest.gateway_ms,
+                                                    "db_ms": newest.db_ms, "lag_ms": newest.lag_ms} if newest else {})
+    now = {k: round(float(v), 1) for k, v in now.items()}
+    pts = _buckets(rows, hours)
+    fmt = "%H:%M" if hours <= 24 else "%d/%m %Hh"
+    # timestamps are stored in UTC: show them in Paris time
+    from bot.utils.times import PARIS
+    from datetime import timezone as _tz
+    labels = [p["ts"].replace(tzinfo=_tz.utc).astimezone(PARIS).strftime(fmt) for p in pts]
+    up = int(time.time() - mon.started) if mon else 0
+    return await render(
+        request, "monitor.html", guild=guild, active="page_monitor", hours=hours, now=now, uptime=f"{up // 86400}d {up % 86400 // 3600}h {up % 3600 // 60}min" if up else "—",
+        c_cpu=charts.line(labels, [round(p["cpu"], 1) for p in pts], color=charts.BLUE, unit=" %"),
+        c_ram=charts.line(labels, [round(p["ram_mb"]) for p in pts], floor=True, color=charts.GREEN, unit=" MB"),
+        c_lat=charts.line(labels, [round(p["gateway_ms"]) for p in pts], floor=True, color=charts.ORANGE, unit=" ms"),
+        c_db=charts.line(labels, [max(0, round(p["db_ms"], 1)) for p in pts], floor=True, color=charts.BLUE, unit=" ms"),
+        samples=len(rows), guilds=len(bot.guilds))

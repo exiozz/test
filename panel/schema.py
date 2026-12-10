@@ -268,6 +268,22 @@ SECTIONS = [
              {"path": "ai.blocked_roles", "label": "These roles cannot use the AI", "type": "roles"},
              {"path": "ai.limit_message", "label": "Message when the daily limit is reached", "type": "text", "help": "{limit} = the daily limit."}]}]},
 
+    {"group": "community", "id": "translate", "title": "Translation", "icon": "sparkles",
+     "desc": "Members react with a flag under a message and the bot translates it (French / English). Uses the Gemini key of the AI assistant.",
+     "groups": [
+         {"title": "Flag reactions", "fields": [
+             {"path": "translate.enabled", "label": "Turn translation on", "type": "bool",
+              "help": "React with 🇫🇷 to get the message in French, 🇬🇧 (or 🇺🇸) to get it in English. Needs GEMINI_API_KEY in the bot's .env file."},
+             {"path": "translate.fr", "label": "Allow 🇫🇷 (translate to French)", "type": "bool"},
+             {"path": "translate.en", "label": "Allow 🇬🇧 / 🇺🇸 (translate to English)", "type": "bool"},
+             {"path": "translate.delete_after", "label": "Delete the translation after (seconds)", "type": "int", "min": 0, "max": 3600,
+              "help": "0 = keep it. A short delay keeps the channels clean."},
+             {"path": "translate.blocked_channels", "label": "Channels where translation is off", "type": "channels"}]},
+         {"title": "Limits", "fields": [
+             {"path": "translate.cooldown", "label": "Seconds between two translations of the same member", "type": "int", "min": 0, "max": 600},
+             {"path": "translate.daily_limit", "label": "Translations per member per day", "type": "int", "min": 0, "max": 1000, "help": "0 = unlimited."},
+             {"path": "translate.staff_unlimited", "label": "No limits for the team (Manage Messages permission)", "type": "bool"}]}]},
+
     {"group": "community", "id": "counting", "title": "Counting game", "icon": "chart",
      "desc": "Members count 1, 2, 3... one after the other. A mistake sends the count back to 0 and the message of the best score is pinned.",
      "actions": [{"id": "counting_reset", "label": "Send the count back to 0"}],

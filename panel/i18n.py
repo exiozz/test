@@ -22,7 +22,10 @@ LONG: dict[str, str] = {}           # sentences that can be replaced inside a lo
 PATTERNS: list[tuple[re.Pattern, str]] = []   # sentences with {variables}
 RULES = [(re.compile(r"(\d[\d,]*) members\b"), r"\1 membres"), (re.compile(r"^Error (\d+)"), r"Erreur \1"),
          (re.compile(r"^Application #(\d+)"), r"Candidature #\1"),
-         (re.compile(r"^(\d[\d,]*) in total$"), r"\1 au total")]
+         (re.compile(r"^(\d[\d,.]*(?: h)?) in total$"), r"\1 au total"),
+         (re.compile(r"^(\d+) joined · (\d+) left$"), r"\1 arrivées · \2 départs"),
+         (re.compile(r"^of (\d+) MB$"), r"sur \1 Mo"), (re.compile(r"^(\d+) server\(s\)$"), r"\1 serveur(s)"),
+         (re.compile(r"^(\d+) MB$"), r"\1 Mo")]
 
 
 def _build() -> None:

@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Server activity{% endblock %}
+{% block body %}
+<div class="phead"><div><h1>Server activity</h1><p class="sub">Messages, voice and growth of <b>{{ guild.name }}</b>.</p></div>
+  <div class="seg">{% for d in (7, 30, 90) %}<a href="?days={{ d }}" class="{{ 'on' if days == d }}">{{ d }} days</a>{% endfor %}</div></div>
+<div class="kpi4">
+  <div class="kpi"><div class="chip">{{ icon('megaphone', 20) }}</div><div><span>Messages</span><b>{{ total_msgs }}</b></div></div>
+  <div class="kpi"><div class="chip g">{{ icon('users', 20) }}</div><div><span>Active members</span><b>{{ active_members }}</b></div></div>
+  <div class="kpi"><div class="chip o">{{ icon('volume', 20) }}</div><div><span>Time in voice</span><b>{{ voice_hours }} h</b></div></div>
+  <div class="kpi"><div class="chip">{{ icon('userplus', 20) }}</div><div><span>Member growth</span><b>{{ '+' if net >= 0 }}{{ net }}</b><em class="sm">{{ joins }} joined · {{ leaves }} left</em></div></div>
+</div>
+{% if not total_msgs and not voice_hours %}<div class="note">The statistics start being collected as soon as the bot runs this version: come back in a few hours to see the first points.</div>{% endif %}
+<div class="g2">
+  <div class="wc"><div class="wh"><h3>Messages per day</h3><span class="pill2">{{ total_msgs }} in total</span></div>{{ c_msgs }}</div>
+  <div class="wc"><div class="wh"><h3>Members</h3><span class="pill2">{{ '+' if net >= 0 }}{{ net }}</span></div>{{ c_members }}</div>
+  <div class="wc"><div class="wh"><h3>Hours in voice per day</h3><span class="pill2">{{ voice_hours }} h in total</span></div>{{ c_voice }}</div>
+  <div class="wc"><div class="wh"><h3>Active members per day</h3></div>{{ c_active }}</div>
+  <div class="wc"><div class="wh"><h3>Most active members (text)</h3></div>
+    <ol class="rk">{% for n, c in top_msg %}<li><i>{{ loop.index }}</i><span>{{ n }}</span><b>{{ c }}</b></li>{% else %}<li class="empty">No data yet.</li>{% endfor %}</ol></div>
+  <div class="wc"><div class="wh"><h3>Most active members (voice)</h3></div>
+    <ol class="rk">{% for n, c in top_voice %}<li><i>{{ loop.index }}</i><span>{{ n }}</span><b>{{ c // 60 }}h{{ '%02d' % (c % 60) }}</b></li>{% else %}<li class="empty">No data yet.</li>{% endfor %}</ol></div>
+</div>
+{% endblock %}
