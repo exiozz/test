@@ -32,7 +32,7 @@ class Core(commands.Cog):
             "Os'Gestion — help",
             "**Moderation**: `/warn` `/warns` `/unwarn` `/timeout` `/kick` `/ban` `/unban` `/purge` `/slowmode` `/lock` `/userinfo` `/sticky`",
             "**Security**: anti-spam, anti-raid, anti-links, anti-nuke, anti-scam, verification (`/verification`, `/raidmode`)",
-            "**Tickets**: `/ticket panel` — multi-step tickets with transcripts",
+            "**Tickets**: `/ticket panel` — multi-step tickets with transcripts, automatic help first, `/humain` to call the team",
             "**Voice**: join-to-create channels with a control panel (`/voice-setup`, `/voice-panel`)",
             "**Roles**: `/rolepanel` — buttons, menus or reactions • **Rules**: `/rules`",
             "**Giveaways**: `/giveaway` • **Stats**: `/stats-setup` `/serverinfo`",

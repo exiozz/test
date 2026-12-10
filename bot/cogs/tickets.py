@@ -13,12 +13,15 @@ from sqlalchemy import delete, func, select
 
 from .. import ui
 from ..db import PreTicket, Ticket, utcnow
+from ..utils import autosupport
 from ..utils.checks import is_staff
 from ..utils.helpers import channel_name, trunc
 from ..utils.transcript import build_transcript
 
 log = logging.getLogger("osbot.tickets")
 MAX_FILE = 8 * 1024 * 1024
+NO_AUTO_WORDS = ("candid", "applic", "recrut", "hiring", "staff-app")   # these types are always handled by a human
+HELP_STEP = -1                                                           # PreTicket.step while the bot is helping
 
 
 class Tickets(commands.Cog):
@@ -32,6 +35,10 @@ class Tickets(commands.Cog):
         self.pre: dict[int, int] = {}                     # channel_id -> user_id
         self.files: dict[int, list[tuple[str, bytes]]] = {}  # attachments held in memory
         self.locks: dict[int, asyncio.Lock] = {}
+        self.help: dict[int, list[dict]] = {}              # channel_id -> automatic help conversation
+        self.help_n: dict[int, int] = {}                   # channel_id -> number of automatic answers given
+        self.last_help: dict[int, float] = {}              # anti-spam
+        self.pinged: dict[int, float] = {}                 # ticket channel -> last /humain ping
         bot.routes["tk"] = self.on_component
         self.cleanup_loop.start()
 
@@ -74,6 +81,10 @@ class Tickets(commands.Cog):
             return await self.start_pre(interaction, interaction.data["values"][0])
         if action == "cancel":
             return await self.cancel_pre(interaction)
+        if action == "human":
+            return await self.human_button(interaction)
+        if action == "solved":
+            return await self.solved(interaction)
         if action == "claim":
             return await self.claim(interaction)
         if action == "close":
@@ -112,13 +123,158 @@ class Tickets(commands.Cog):
                                                  overwrites=overwrites, reason=f"Pre-ticket of {user}")
         except discord.HTTPException as e:
             return await ui.reply(interaction, ui.err(f"Could not create the channel: {e.text}"))
+        auto = bool(self.faq_for(cfg, await self.bot.settings.get(guild.id), ttype))
         async with self.bot.db.session() as s:
-            s.add(PreTicket(channel_id=ch.id, guild_id=guild.id, user_id=user.id, type_key=key, step=0, answers="[]"))
+            s.add(PreTicket(channel_id=ch.id, guild_id=guild.id, user_id=user.id, type_key=key,
+                            step=HELP_STEP if auto else 0, answers="[]"))
             await s.commit()
         self.pre[ch.id] = user.id
         await ch.send(content=user.mention, delete_after=1)
+        if auto:
+            await ch.send(view=self.help_intro(ttype))
+            await ui.reply(interaction, ui.ok(f"Your request has started in {ch.mention} — I may be able to help you right away."))
+        else:
+            await ch.send(view=self.question_view(ttype, 0))
+            await ui.reply(interaction, ui.ok(f"Your request has started in {ch.mention} — answer the questions there."))
+
+    # ------------------------------------------------------------------ automatic help (before the questions)
+    @staticmethod
+    def auto_allowed(cfg: dict, ttype: dict) -> bool:
+        if not cfg.get("auto_help") or ttype.get("auto") is False:
+            return False
+        name = f"{ttype.get('key', '')} {ttype.get('label', '')}".lower()
+        return not any(w in name for w in NO_AUTO_WORDS)
+
+    def faq_for(self, cfg: dict, settings: dict, ttype: dict) -> list[tuple[str, str]]:
+        if not self.auto_allowed(cfg, ttype):
+            return []
+        dash = settings.get("dashboard", {})
+        return autosupport.parse_faq(cfg.get("auto_faq", ""), dash.get("faq", "") if dash.get("f_faq", True) else "")
+
+    @staticmethod
+    def help_intro(ttype: dict) -> discord.ui.LayoutView:
+        return ui.card(f"🤖 Automatic help • {ttype['label']}",
+                       "Tell me **what you need** in one message: I can answer common questions right away.",
+                       "If I can't help, press **Talk to a human** or type `/humain`: the team will take over.",
+                       footer="Your messages stay in this private channel.",
+                       buttons=[ui.button("Talk to a human", "tk:human", discord.ButtonStyle.primary, "👤"),
+                                ui.button("Cancel", "tk:cancel", discord.ButtonStyle.danger, "✖️")])
+
+    async def handle_help(self, message: discord.Message, pre: PreTicket):
+        ch, guild = message.channel, message.guild
+        settings = await self.bot.settings.get(guild.id)
+        cfg = settings["tickets"]
+        ttype = next((t for t in cfg["types"] if t["key"] == pre.type_key), None)
+        if not ttype:
+            return
+        text = trunc(message.content.strip(), 600)
+        if not text:
+            return
+        now = asyncio.get_event_loop().time()
+        if now - self.last_help.get(ch.id, -1e9) < 3:
+            return
+        self.last_help[ch.id] = now
+        hist = self.help.setdefault(ch.id, [])
+        hist.append({"role": "user", "text": text})
+        faq = self.faq_for(cfg, settings, ttype)
+        if autosupport.wants_human(text) or not faq:
+            return await self.escalate(ch, message.author, ttype, reason="asked")
+        if self.help_n.get(ch.id, 0) >= cfg.get("auto_max", 6):
+            return await ch.send(view=ui.card(None, "I can't go further on my own. Press **Talk to a human** below, the team will take over.",
+                                              color=ui.WARN, buttons=[ui.button("Talk to a human", "tk:human", discord.ButtonStyle.primary, "👤")]))
+        async with ch.typing():
+            ans = await autosupport.answer(self.bot, guild, hist, faq, cfg.get("auto_ai", True))
+        if ans:
+            self.help_n[ch.id] = self.help_n.get(ch.id, 0) + 1
+            hist.append({"role": "model", "text": ans})
+            await ch.send(view=ui.card(None, ans, color=ui.INFO, footer="Automatic answer • did it solve your problem?",
+                                       buttons=[ui.button("Solved, thanks", "tk:solved", discord.ButtonStyle.success, "✅"),
+                                                ui.button("Talk to a human", "tk:human", discord.ButtonStyle.primary, "👤")]),
+                          allowed_mentions=discord.AllowedMentions.none())
+        else:
+            hist.append({"role": "model", "text": "(no answer found)"})
+            await ch.send(view=ui.card(None, "I don't have an answer for that. A team member will take it from here: "
+                                       "press **Talk to a human** and answer a few questions so the team has everything.",
+                                       color=ui.WARN, buttons=[ui.button("Talk to a human", "tk:human", discord.ButtonStyle.primary, "👤")]))
+
+    async def escalate(self, ch: discord.TextChannel, user: discord.abc.User, ttype: dict, reason: str = "button"):
+        """The member wants a human: go on to the questions. The conversation so far is kept for the team."""
+        async with self.bot.db.session() as s:
+            row = await s.get(PreTicket, ch.id)
+            if not row or row.step != HELP_STEP:
+                return
+            answers = json.loads(row.answers or "[]")
+            hist = self.help.pop(ch.id, [])
+            if hist:
+                lines = [("Member: " if h["role"] == "user" else "Bot: ") + h["text"].replace("\n", " ") for h in hist]
+                answers.insert(0, {"q": "🤖 Automatic help (before the ticket)", "a": trunc("\n".join(lines), 1500), "files": []})
+            row.step, row.answers = 0, json.dumps(answers, ensure_ascii=False)
+            await s.commit()
+        self.help_n.pop(ch.id, None)
+        self.last_help.pop(ch.id, None)
+        try:
+            await ch.purge(limit=100, bulk=True)
+        except discord.HTTPException:
+            pass
+        await ch.send(view=ui.card(None, "👤 Got it, a team member will take over. Answer the questions below so they have everything.", color=ui.OK))
         await ch.send(view=self.question_view(ttype, 0))
-        await ui.reply(interaction, ui.ok(f"Your request has started in {ch.mention} — answer the questions there."))
+
+    async def human_button(self, interaction: discord.Interaction):
+        uid = self.pre.get(interaction.channel_id)
+        if uid != interaction.user.id:
+            return await ui.reply(interaction, ui.err("This is not your request."))
+        cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
+        async with self.bot.db.session() as s:
+            row = await s.get(PreTicket, interaction.channel_id)
+        ttype = next((t for t in cfg["types"] if row and t["key"] == row.type_key), None)
+        if not row or not ttype or row.step != HELP_STEP:
+            return await ui.reply(interaction, ui.warn("Just answer the questions in the channel."))
+        await interaction.response.defer()
+        await self.escalate(interaction.channel, interaction.user, ttype)
+
+    async def solved(self, interaction: discord.Interaction):
+        if self.pre.get(interaction.channel_id) != interaction.user.id:
+            return await ui.reply(interaction, ui.err("This is not your request."))
+        await interaction.response.edit_message(view=ui.card(None, "✅ Glad it helped! This channel will close in a few seconds.", color=ui.OK))
+        guild = interaction.guild
+        hist = self.help.get(interaction.channel_id, [])
+        await self.bot.send_log(guild, "🤖 Solved by automatic help", f"**By:** {interaction.user.mention}",
+                                f"**Question:** {trunc(hist[0]['text'], 300) if hist else '-'}", color=ui.OK, mod=True)
+        self.help.pop(interaction.channel_id, None)
+        self.help_n.pop(interaction.channel_id, None)
+        await asyncio.sleep(4)
+        await self.drop_pre(interaction.channel)
+
+    @app_commands.command(name="humain", description="Ask for a human: the team takes over your request or ticket")
+    @app_commands.guild_only()
+    async def humain(self, interaction: discord.Interaction):
+        ch, user = interaction.channel, interaction.user
+        cfg = (await self.bot.settings.get(interaction.guild_id))["tickets"]
+        if self.pre.get(ch.id) == user.id:                      # in the request channel
+            async with self.bot.db.session() as s:
+                row = await s.get(PreTicket, ch.id)
+            if row and row.step == HELP_STEP:
+                ttype = next((t for t in cfg["types"] if t["key"] == row.type_key), None)
+                if ttype:
+                    await interaction.response.send_message(view=ui.ok("On it."), ephemeral=True)
+                    return await self.escalate(ch, user, ttype, reason="command")
+            return await ui.reply(interaction, ui.ok("A team member will see your ticket as soon as you have answered the questions."))
+        t = await self.get_ticket(ch.id)
+        if not t or t.status != "open":
+            return await ui.reply(interaction, ui.err("Use this command in your request channel or in your ticket."))
+        if user.id != t.user_id and not is_staff(user, {"tickets": cfg}):
+            return await ui.reply(interaction, ui.err("Only the ticket author can use this."))
+        now = asyncio.get_event_loop().time()
+        if now - self.pinged.get(ch.id, -1e9) < 300:
+            return await ui.reply(interaction, ui.warn("The team was already pinged a moment ago. Please be patient."))
+        self.pinged[ch.id] = now
+        if t.claimed_by:
+            pings = f"<@{t.claimed_by}>"
+        else:
+            pings = " ".join(f"<@&{r}>" for r in cfg["staff_roles"] if interaction.guild.get_role(r))
+        await interaction.response.send_message(
+            content=pings or None, view=ui.card(None, f"🙋 {user.mention} asks for a human to take over this ticket.", color=ui.WARN),
+            allowed_mentions=discord.AllowedMentions(users=True, roles=True))
 
     def question_view(self, ttype: dict, step: int) -> discord.ui.LayoutView:
         total = len(ttype["questions"])
@@ -149,6 +305,8 @@ class Tickets(commands.Cog):
         ttype = next((t for t in cfg["types"] if t["key"] == pre.type_key), None)
         if not ttype:
             return
+        if pre.step == HELP_STEP:
+            return await self.handle_help(message, pre)
         answers = json.loads(pre.answers or "[]")
         names = []
         for a in message.attachments[:5]:
@@ -186,6 +344,8 @@ class Tickets(commands.Cog):
     async def drop_pre(self, channel: discord.abc.GuildChannel):
         self.pre.pop(channel.id, None)
         self.files.pop(channel.id, None)
+        self.help.pop(channel.id, None)
+        self.help_n.pop(channel.id, None)
         async with self.bot.db.session() as s:
             await s.execute(delete(PreTicket).where(PreTicket.channel_id == channel.id))
             await s.commit()
@@ -256,10 +416,12 @@ class Tickets(commands.Cog):
             lines.append(f"**{i}. {trunc(q, 200)}**\n{qa['a']}{files}")
         buttons = [ui.button("Claim", "tk:claim", discord.ButtonStyle.success, "🙋"),
                    ui.button("Close", "tk:close", discord.ButtonStyle.danger, "🔒")]
+        auto_note = "\n🤖 *The member first tried the automatic help (conversation in answer 1) and asked for a human.*" \
+            if answers and answers[0]["q"].startswith("🤖") else ""
         head = f"{user.mention} {' '.join(staff_mentions)}".strip()
         await ch.send(content=head, allowed_mentions=discord.AllowedMentions(users=True, roles=True), delete_after=1)
         await ch.send(view=ui.card(f"{ttype.get('emoji', '🎫')} {ttype['label']} • Ticket #{number:04d}",
-                                   f"**Opened by:** {user.mention}", f"**Date:** {discord.utils.format_dt(discord.utils.utcnow(), 'F')}",
+                                   f"**Opened by:** {user.mention}{auto_note}", f"**Date:** {discord.utils.format_dt(discord.utils.utcnow(), 'F')}",
                                    thumbnail=user.display_avatar.url, color=ui.BRAND,
                                    items=[discord.ui.Separator(), discord.ui.TextDisplay("\n\n".join(lines)[:3800])],
                                    buttons=buttons))

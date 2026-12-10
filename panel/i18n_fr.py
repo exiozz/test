@@ -885,4 +885,13 @@ FR = {
     'Tickets opened, last 14 days': 'Tickets ouverts, 14 derniers jours',
     'Sanctions by type, last 30 days': 'Sanctions par type, 30 derniers jours',
     'Everything the bot can do, one click away.': 'Tout ce que le bot sait faire, en un clic.',
+    'Automatic help': 'Aide automatique',
+    'Let the bot help before the ticket': 'Laisser le bot aider avant le ticket',
+    'Before the questions, the member can describe the problem and the bot answers from your FAQ. If it is not enough, the member types /humain (or presses the button) and the team takes over. Never used for the types marked `human`.': "Avant les questions, le membre peut décrire son problème et le bot répond avec ta FAQ. Si ça ne suffit pas, le membre tape /humain (ou appuie sur le bouton) et l'équipe prend le relais. Jamais utilisé pour les types marqués `human`.",
+    'Automatic answers (FAQ)': 'Réponses automatiques (FAQ)',
+    'One per line: `question | answer`. The FAQ of the "Dashboard access" page is used too. With no FAQ at all, the bot does not offer automatic help.': "Une par ligne : `question | réponse`. La FAQ de la page « Accès au dashboard » est aussi utilisée. Sans aucune FAQ, le bot ne propose pas d'aide automatique.",
+    'Use the AI to understand questions': "Utiliser l'IA pour comprendre les questions",
+    'Uses the Gemini key of the AI assistant. The AI only answers from your FAQ. Without it, the bot matches keywords.': "Utilise la clé Gemini de l'assistant IA. L'IA répond uniquement avec ta FAQ. Sans elle, le bot cherche des mots-clés.",
+    'Max automatic answers per request': 'Nombre max de réponses automatiques par demande',
+    'One block per type, separated by a `---` line. 1st line: `emoji | Name`. Add `| human` (`emoji | Name | human`) so the bot never tries to help first, e.g. for recruitment. Then one question per line (asked one by one).': "Un bloc par type, séparés par une ligne `---`. 1re ligne : `émoji | Nom`. Ajoute `| human` (`émoji | Nom | human`) pour que le bot n'essaie jamais d'aider d'abord, par exemple pour le recrutement. Ensuite une question par ligne (posées une par une).",
 }

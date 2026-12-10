@@ -132,3 +132,14 @@ Modern glass UI with an animated aurora background, a **welcome animation** (onc
 - **Staff** (roles chosen in *Dashboard access*) handle tickets, sanctions, applications, reports, appeals and invites. They never see the settings.
 - **Members** only get their profile (level, XP, rank), their own tickets and applications, the leaderboard and the assistant.
 - **Assistant "Lune"**: three personalities (Assistant, Moderator for staff only, Support from the FAQ written in the panel) chosen with the small button. Founders turn each feature on or off in *Dashboard access*. Actions (send a message / embed, create a devlog draft, remove a warning) are only proposed to the right level and always need a click on **Confirm**. Uses the existing `GEMINI_API_KEY`.
+
+## Automatic ticket help and `/humain`
+
+In **Tickets → Automatic help**, write a FAQ (one `question | answer` per line; the FAQ of "Dashboard access" is used too).
+When a member opens a request, the bot first invites them to describe the problem and answers from the FAQ
+(with Gemini if the key is set, otherwise by keyword matching). The member can press **Solved**, or **Talk to a human**
+(or type `/humain`): the bot then asks the usual questions and the team is pinged when the ticket is created, with the
+automatic conversation attached as answer 1.
+`/humain` inside an open ticket pings the staff roles (or the member who claimed it), once every 5 minutes.
+Recruitment/application types never use automatic help (add `| human` to a type's first line to do the same for any type).
+

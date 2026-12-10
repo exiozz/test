@@ -143,12 +143,20 @@ SECTIONS = [
              {"path": "tickets.max_open", "label": "Max open tickets per member", "type": "int", "min": 1, "max": 10},
              {"path": "tickets.pre_timeout", "label": "Pre-ticket expiry (minutes)", "type": "int", "min": 2, "max": 240},
              {"path": "tickets.dm_transcript", "label": "Send the transcript to the member by DM", "type": "bool"}]},
+         {"title": "Automatic help", "fields": [
+             {"path": "tickets.auto_help", "label": "Let the bot help before the ticket", "type": "bool",
+              "help": "Before the questions, the member can describe the problem and the bot answers from your FAQ. If it is not enough, the member types /humain (or presses the button) and the team takes over. Never used for the types marked `human`."},
+             {"path": "tickets.auto_faq", "label": "Automatic answers (FAQ)", "type": "textarea", "rows": 8,
+              "help": "One per line: `question | answer`. The FAQ of the \"Dashboard access\" page is used too. With no FAQ at all, the bot does not offer automatic help."},
+             {"path": "tickets.auto_ai", "label": "Use the AI to understand questions", "type": "bool",
+              "help": "Uses the Gemini key of the AI assistant. The AI only answers from your FAQ. Without it, the bot matches keywords."},
+             {"path": "tickets.auto_max", "label": "Max automatic answers per request", "type": "int", "min": 1, "max": 20}]},
          {"title": "Panel", "fields": [
              {"path": "tickets.panel_title", "label": "Title", "type": "text"},
              {"path": "tickets.panel_text", "label": "Text", "type": "textarea"}]},
          {"title": "Ticket types and questions", "fields": [
              {"path": "tickets.types", "label": "Types", "type": "tickettypes",
-              "help": "One block per type, separated by a `---` line. 1st line: `emoji | Name`. Then one question per line (asked one by one)."}]}]},
+              "help": "One block per type, separated by a `---` line. 1st line: `emoji | Name`. Add `| human` (`emoji | Name | human`) so the bot never tries to help first, e.g. for recruitment. Then one question per line (asked one by one)."}]}]},
 
     {"group": "server", "id": "voice", "title": "Temporary voice", "icon": "volume", "desc": "\"Join to create\": one voice channel per member.",
      "groups": [{"title": "Settings", "fields": [
@@ -443,7 +451,7 @@ def text_to_warns(text: str) -> list[dict]:
 
 
 def types_to_text(types: list[dict]) -> str:
-    return "\n---\n".join(f"{t.get('emoji', '')} | {t['label']}\n" + "\n".join(t["questions"]) for t in types)
+    return "\n---\n".join(f"{t.get('emoji', '')} | {t['label']}{' | human' if t.get('auto') is False else ''}\n" + "\n".join(t["questions"]) for t in types)
 
 
 def text_to_types(text: str) -> list[dict]:
@@ -452,12 +460,17 @@ def text_to_types(text: str) -> list[dict]:
         lines = [l.strip() for l in block.strip().split("\n") if l.strip()]
         if not lines or "|" not in lines[0]:
             continue
-        emoji, label = (x.strip() for x in lines[0].split("|", 1))
+        head = [x.strip() for x in lines[0].split("|")]
+        emoji, label = head[0], head[1] if len(head) > 1 else ""
+        human = any(x.lower() in ("human", "humain", "no-auto") for x in head[2:])
         key = slug(label)[:40]
         if not label or key in seen or len(lines) < 2:
             continue
         seen.add(key)
-        out.append({"key": key, "label": label[:100], "emoji": emoji or None, "questions": [q[:400] for q in lines[1:11]]})
+        t = {"key": key, "label": label[:100], "emoji": emoji or None, "questions": [q[:400] for q in lines[1:11]]}
+        if human:
+            t["auto"] = False
+        out.append(t)
     return out[:25]
 
 

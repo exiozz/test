@@ -50,6 +50,7 @@ DEFAULTS: dict = {
         "enabled": True, "panel_channel": None, "pre_category": None, "category": None,
         "staff_roles": [], "transcript_channel": None, "max_open": 2, "pre_timeout": 30,
         "dm_transcript": True,
+        "auto_help": True, "auto_ai": True, "auto_max": 6, "auto_faq": "",
         "panel_title": "Need help?",
         "panel_text": "Choose the request type in the menu below. The bot will ask you a few questions in private, then your ticket will be created with everything needed.",
         "types": [
