@@ -208,6 +208,9 @@ class Music(commands.Cog):
 
     # ------------------------------------------------------------ playing
     def _source(self, info: dict, volume: int):
+        if info.get("file"):                                   # downloaded by yt-dlp: a plain local file, nothing can go wrong in the middle
+            src = discord.FFmpegPCMAudio(info["file"], executable=M.ffmpeg_path(), options="-vn")
+            return discord.PCMVolumeTransformer(src, volume=max(0, min(volume, 200)) / 100)
         ua = (info.get("headers") or {}).get("User-Agent")
         before = "-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5"
         if ua:

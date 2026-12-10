@@ -229,15 +229,58 @@ def _resolve_blocking(link: str, max_items: int) -> list[Track]:
     return [t] if t else []
 
 
+CACHE_DIR = os.getenv("MUSIC_CACHE", os.path.join("data", "music_cache"))
+CACHE_MAX_MB = 400
+CACHE_MAX_AGE = 12 * 3600
+
+
+def _clean_cache(keep: str = "") -> None:
+    """Old or too many downloaded songs are deleted (the folder is only a convenience: replaying a song is instant)."""
+    try:
+        files = []
+        for n in os.listdir(CACHE_DIR):
+            f = os.path.join(CACHE_DIR, n)
+            if os.path.isfile(f):
+                files.append((os.path.getmtime(f), os.path.getsize(f), f))
+        now = time.time()
+        files.sort()
+        total = sum(sz for _m, sz, _f in files)
+        for m, sz, f in files:
+            if f == keep:
+                continue
+            if now - m > CACHE_MAX_AGE or total > CACHE_MAX_MB * 1024 * 1024:
+                try:
+                    os.remove(f)
+                    total -= sz
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
 def _stream_blocking(url: str) -> dict:
+    """Downloads the audio with yt-dlp (it knows how to talk to YouTube) and returns the local file.
+    Giving ffmpeg the raw stream address often ends in "403 Forbidden", and downloading also makes a replay instant."""
     import yt_dlp
-    with yt_dlp.YoutubeDL(_opts(format="bestaudio/best", noplaylist=True)) as y:
-        info = y.extract_info(url, download=False)
-    if info and info.get("entries"):
-        info = next((e for e in info["entries"] if e), None)
-    if not info or not info.get("url"):
-        raise RuntimeError("no audio stream found")
-    return {"url": info["url"], "headers": info.get("http_headers") or {}, "duration": int(info.get("duration") or 0),
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    opts = _opts(format="bestaudio/best", noplaylist=True, skip_download=False, max_filesize=120 * 1024 * 1024,
+                 outtmpl=os.path.join(CACHE_DIR, "%(extractor)s-%(id)s.%(ext)s"), overwrites=False, continuedl=True)
+    with yt_dlp.YoutubeDL(opts) as y:
+        info = y.extract_info(url, download=True)
+        if info and info.get("entries"):
+            info = next((e for e in info["entries"] if e), None)
+        if not info:
+            raise RuntimeError("no audio stream found")
+        path = ""
+        for d in info.get("requested_downloads") or []:
+            path = d.get("filepath") or d.get("_filename") or path
+        if not path:
+            path = y.prepare_filename(info)
+    if not path or not os.path.exists(path):
+        raise RuntimeError("the download did not produce a file")
+    os.utime(path, None)
+    _clean_cache(keep=path)
+    return {"file": path, "url": info.get("url") or "", "headers": info.get("http_headers") or {}, "duration": int(info.get("duration") or 0),
             "title": info.get("title") or "", "thumb": info.get("thumbnail") or ""}
 
 
