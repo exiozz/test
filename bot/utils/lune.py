@@ -123,3 +123,12 @@ def act(n: Needs, action: str) -> tuple[bool, str]:
     n.joy = clamp(n.joy + 10)           # cuddle
     n.bond_xp += 5
     return True, "cuddled"
+
+
+async def last_carer(db, guild_id: int):
+    """Who took care of Lune last: (user_id, name, action, when) or None. Shared by the stats channels and the panel."""
+    from sqlalchemy import select
+    from ..db import LuneEvent
+    async with db.session() as s:
+        row = (await s.scalars(select(LuneEvent).where(LuneEvent.guild_id == guild_id).order_by(LuneEvent.id.desc()).limit(1))).first()
+    return (row.user_id, row.name, row.action, row.created_at) if row else None

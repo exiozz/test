@@ -17,6 +17,9 @@
     <div class="kpi"><div class="chip g">{{ icon('volume', 20) }}</div><div><span>In voice now</span><b data-count="{{ in_voice }}">{{ in_voice }}</b></div></div>
     <div class="kpi"><div class="chip o">{{ icon('gamepad', 20) }}</div><div><span>Players in game</span><b data-count="{{ playing }}">{{ playing }}</b></div></div>
     <div class="kpi"><div class="chip">{{ icon('gavel', 20) }}</div><div><span>Active warns</span><b data-count="{{ counts.warns }}">{{ counts.warns }}</b></div></div>
+    <div class="kpi kwide"><img class="lune-ic" src="/static/lune.png" alt="" width="50" height="50"><div><span>Last person who took care of Lune</span>
+      {% if lune.who %}<b class="lune-who">{{ lune.who }}</b><em class="lune-sub">{{ lune.verb }} Lune · {{ lune.ago }}</em>
+      {% else %}<b class="lune-who">—</b><em class="lune-sub">Nobody yet</em>{% endif %}</div></div>
   </div>
   <div class="c-asst">{% include "_assistant.html" %}</div>
   <div class="wc c-d1"><div class="wh"><h3>Tickets</h3><a class="wl" href="/guild/{{ guild.id }}/tickets">View all</a></div>

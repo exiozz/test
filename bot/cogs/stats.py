@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from .. import ui
 from ..db import Ticket
+from ..utils import lune as lune_life
 
 log = logging.getLogger("osbot.stats")
 
@@ -23,13 +24,20 @@ class Stats(commands.Cog):
     def cog_unload(self):
         self.loop.cancel()
 
-    async def values(self, guild: discord.Guild) -> dict[str, int]:
+    async def values(self, guild: discord.Guild) -> dict:
         async with self.bot.db.session() as s:
             tickets = await s.scalar(select(func.count()).select_from(Ticket).where(Ticket.guild_id == guild.id, Ticket.status == "open")) or 0
         bots = sum(1 for m in guild.members if m.bot)
         roblox = self.bot.get_cog("Roblox")
         players = roblox.total_playing(guild.id) if roblox else 0
-        return {"players": players, "members": guild.member_count or len(guild.members), "humans": (guild.member_count or len(guild.members)) - bots,
+        in_voice = sum(1 for vc in guild.voice_channels for m in vc.members if not m.bot)
+        carer = await lune_life.last_carer(self.bot.db, guild.id)
+        who = "—"
+        if carer:
+            m = guild.get_member(carer[0])
+            who = (m.display_name if m else carer[1]) or "—"
+            who = who.replace("\n", " ").strip()[:24] or "—"
+        return {"voice": in_voice, "lune": who, "players": players, "members": guild.member_count or len(guild.members), "humans": (guild.member_count or len(guild.members)) - bots,
                 "bots": bots, "boosts": guild.premium_subscription_count or 0, "channels": len(guild.channels), "tickets": tickets}
 
     async def update_guild(self, guild: discord.Guild) -> int:
@@ -92,6 +100,7 @@ class Stats(commands.Cog):
             g.name, f"**Owner:** <@{g.owner_id}>", f"**Created:** {discord.utils.format_dt(g.created_at, 'D')}",
             f"**Members:** {v['members']} ({v['humans']} humans • {v['bots']} bots)",
             f"**Channels:** {v['channels']} • **Roles:** {len(g.roles)} • **Boosts :** {v['boosts']}",
+            f"**In voice:** {v['voice']} • **Last took care of Lune:** {v['lune']}",
             thumbnail=g.icon.url if g.icon else None, color=ui.MOON), ephemeral=False)
 
     @tasks.loop(minutes=10)

@@ -175,7 +175,8 @@ SECTIONS = [
      "groups": [{"title": "Counters", "fields": [
          {"path": "stats.enabled", "label": "Enable", "type": "bool"}] + [
          f for k, lbl in (("members", "Members"), ("humans", "Humans"), ("bots", "Bots"), ("boosts", "Boosts"),
-                          ("channels", "Channels"), ("tickets", "Open tickets"), ("players", "Players in game (Roblox)"))
+                          ("channels", "Channels"), ("tickets", "Open tickets"), ("players", "Players in game (Roblox)"),
+                          ("voice", "People in voice"), ("lune", "Last person who took care of Lune"))
          for f in ({"path": f"stats.items.{k}.enabled", "label": f"{lbl} — show", "type": "bool"},
                    {"path": f"stats.items.{k}.name", "label": f"{lbl} — text", "type": "text", "help": "{n} = the value"})]}]},
 

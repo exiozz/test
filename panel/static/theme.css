@@ -273,3 +273,12 @@ html[data-theme=dark] .toasts .nt{background:linear-gradient(160deg,#2a1d4ccc,#1
 @keyframes ntin{from{opacity:0;transform:translateX(40px) scale(.96)}}
 
 @media(max-width:860px){body{padding:10px}.top{top:8px;border-radius:24px}.side{position:fixed;top:0;height:100vh;border-radius:0 28px 28px 0}.np{right:-110px}}
+
+/* Lune card on the home page */
+.c-kpis .kpi.kwide{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px;padding:18px 24px}
+.c-kpis .kpi.kwide:before{display:none}
+.kwide .lune-ic{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.18);padding:4px;flex:none;object-fit:contain}
+.kwide .lune-who{display:block;font-size:26px!important;letter-spacing:-.02em;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.kwide .lune-sub{display:block;font-style:normal;font-size:13px;opacity:.85;margin-top:2px}
+.c-kpis .kpi.kwide{justify-content:flex-start}
+.kwide>div{text-align:left;min-width:0}

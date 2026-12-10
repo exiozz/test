@@ -206,6 +206,8 @@ DEFAULTS: dict = {
             "channels": {"enabled": False, "name": "💬 Channels: {n}"},
             "tickets": {"enabled": False, "name": "🎫 Open tickets: {n}"},
             "players": {"enabled": False, "name": "🎮 In game: {n}"},
+            "voice": {"enabled": True, "name": "🔊 In voice: {n}"},
+            "lune": {"enabled": True, "name": "🌙 Lune cared by: {n}"},
         },
     },
 }

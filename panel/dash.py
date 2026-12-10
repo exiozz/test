@@ -108,6 +108,20 @@ async def rank_of(bot, guild_id: int, uid: int):
     return row, ahead + 1
 
 
+async def _lune_card(bot, guild, fr: bool) -> dict:
+    """Last person who took care of Lune, for the home page."""
+    from bot.utils import lune as lune_life
+    carer = await lune_life.last_carer(bot.db, guild.id)
+    if not carer:
+        return {"who": None}
+    uid, name, action, when = carer
+    m = guild.get_member(uid)
+    verbs = {"feed": ("a nourri", "fed"), "play": ("a joué avec", "played with"), "cuddle": ("a câliné", "cuddled"), "sleep": ("a couché / réveillé", "put to bed / woke")}
+    verb = verbs.get(action, ("s'est occupé de", "took care of"))[0 if fr else 1]
+    return {"who": (m.display_name if m else name) or "?", "avatar": str(m.display_avatar.url) if m and getattr(m, "display_avatar", None) else None,
+            "verb": verb, "ago": (lambda a: a if a in ("à l'instant", "just now") else (f"il y a {a}" if fr else f"{a} ago"))(_ago(when, fr))}
+
+
 @routes.get("/guild/{gid}")
 async def guild_home(request):
     user, guild = await need_guild(request, MEMBER)
@@ -121,6 +135,7 @@ async def guild_home(request):
         ctx["latency"] = round(bot.latency * 1000) if bot.latency == bot.latency else 0
         roblox = bot.get_cog("Roblox")
         ctx["playing"] = roblox.total_playing(guild.id) if roblox else 0
+        ctx["lune"] = await _lune_card(bot, guild, request.cookies.get("lang") == "fr")
         ctx["ch"] = await build_charts(bot, guild, "fr" if request.cookies.get("lang") == "fr" else "en")
         ctx["todo_total"] = ctx["counts"]["tickets"] + ctx["counts"]["apps"] + ctx["counts"]["appeals"] + ctx["counts"]["reports"]
         return await render(request, "guild_home.html", **ctx)
