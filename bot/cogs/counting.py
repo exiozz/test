@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import datetime, timezone
 
 import discord
 from discord import app_commands
@@ -109,6 +110,57 @@ class Counting(commands.Cog):
         text = (cfg["fail_message"].replace("{user}", message.author.display_name).replace("{reason}", reason)
                 .replace("{number}", str(number)).replace("{count}", str(broken_at)).replace("{record}", str(record)))
         await message.channel.send(text + extra, allowed_mentions=discord.AllowedMentions.none(), silent=bool(cfg.get("silent")))
+
+    # ------------------------------------------------------------ catch-up after a downtime
+    async def catch_up(self, guild: discord.Guild, since: datetime, gap_text: str = "") -> dict | None:
+        """Replays the numbers typed while the bot was offline, so the count never gets lost.
+        Valid numbers advance the count; wrong ones are NOT punished (nobody was there to judge them)."""
+        cfg = (await self.bot.settings.get(guild.id))["counting"]
+        ch = guild.get_channel(cfg["channel"] or 0)
+        if not cfg["enabled"] or not isinstance(ch, discord.TextChannel):
+            return None
+        async with self.locks.setdefault(guild.id, asyncio.Lock()):
+            async with self.bot.db.session() as s:
+                st = await self.state(s, guild.id)
+                start = st.current
+                after = discord.Object(st.last_message_id) if st.last_message_id else since.replace(tzinfo=timezone.utc)
+                done, ignored, nums = [], 0, []
+                try:
+                    async for m in ch.history(limit=1000, after=after, oldest_first=True):
+                        if m.author.bot or not NUMBER.match(m.content.strip()):
+                            continue
+                        n = int(m.content.strip())
+                        nums.append((n, m.author.id))
+                        same = (not cfg["allow_same_user"]) and st.last_user_id == m.author.id and st.current > 0
+                        if n == st.current + 1 and not same:
+                            st.current, st.last_user_id, st.last_message_id = n, m.author.id, m.id
+                            done.append(m)
+                        else:
+                            ignored += 1
+                except discord.HTTPException as e:
+                    log.warning("Counting catch-up: could not read the history: %s", e)
+                    return None
+                # the channel kept going from another number (someone slipped while nobody judged): follow the last run
+                if ignored and len(nums) >= 2 and nums[-1][0] == nums[-2][0] + 1 and nums[-1][1] != nums[-2][1] and nums[-1][0] > st.current:
+                    st.current, st.last_user_id, st.last_message_id = nums[-1][0], nums[-1][1], None
+                await s.commit()
+                now = st.current
+        if not done and not ignored:
+            return {"counted": 0, "ignored": 0, "now": now, "changed": False}
+        if cfg["react"]:
+            for m in done[-25:]:                       # a few reactions, never a flood (rate limits)
+                try:
+                    await m.add_reaction("✅")
+                    await asyncio.sleep(0.4)
+                except discord.HTTPException:
+                    break
+        note = (f"🛠️ I was offline{gap_text}. I caught up: the count is at **{now}** — next number: **{now + 1}**."
+                + (f"\n_{ignored} message(s) with a wrong number were ignored (no one was here to judge them)._" if ignored else ""))
+        try:
+            await ch.send(note, allowed_mentions=discord.AllowedMentions.none(), silent=bool(cfg.get("silent")))
+        except discord.HTTPException:
+            pass
+        return {"counted": len(done), "ignored": ignored, "now": now, "changed": True, "from": start}
 
     # ------------------------------------------------------------ cheating: deleted / edited number
     async def warn_cheat(self, guild_id: int, channel: discord.abc.Messageable, user_id: int | None, what: str) -> None:

@@ -138,6 +138,14 @@ DEFAULTS: dict = {
         "enabled": False, "channel": None, "allow_same_user": False, "react": True, "strict": False, "pin_record": True, "silent": False,
         "fail_message": "💥 **{user}** broke the chain! {reason}\nThe count goes back to **0**. Next number: **1**. Best score: **{record}**.",
     },
+    "maintenance": {
+        "announce_channels": [], "lock_channels": [], "ping_role": None, "lock": True, "set_status": True,
+        "start_message": "🛠️ **Maintenance** — the bot and some channels are paused.\n{reason}\nBack: {until}",
+        "end_message": "✅ **Maintenance finished** — everything is back. Thanks for your patience!",
+    },
+    "resilience": {
+        "enabled": True, "report": True, "min_gap": 120, "counting": True, "welcome": True,
+    },
     "streak": {
         "enabled": False, "channel": None, "min_chars": 3, "xp_base": 20, "xp_per_day": 5, "xp_max_bonus": 100,
         "react": True, "emoji": "🔥", "milestone_every": 7, "silent": False,

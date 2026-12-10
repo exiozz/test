@@ -40,6 +40,7 @@ class Core(commands.Cog):
             "**Roblox games**: `/games` • **Devlogs**: `/devlog` • **Announcements**: `/announce`",
             "**Social alerts**: `/notify add` • **Applications**: `/applications-panel`",
             "**Anti-scam**: `/antiscam add-image` • **Team**: `/staff-stats` `/serverstats`",
+            "**Maintenance**: `/maintenance start|end|status` — locks chosen channels, announces it, and the bot catches up (counting, welcomes) after a downtime",
             "**Translation**: react with 🇫🇷 or 🇬🇧 under any message to get it translated",
             "**Support**: write to the bot in private for the help card • `/report` a member\n"
             "**Web panel**: `/panel` • **Bot owners**: `/presence` (status & activity)",

@@ -110,11 +110,14 @@ class Presence(commands.Cog):
         if not self.bot.is_ready():
             return
         act = self.build_activity()
-        key = (self.cfg["status"], getattr(act, "name", None), getattr(act, "type", None))
+        status = self.cfg["status"]
+        if getattr(self.bot, "maintenance_on", False):      # maintenance mode overrides the normal presence
+            act, status = discord.CustomActivity(name="🛠️ Maintenance in progress"), "dnd"
+        key = (status, getattr(act, "name", None), getattr(act, "type", None))
         if key == self.shown:
             return
         try:
-            await self.bot.change_presence(status=discord.Status(self.cfg["status"]), activity=act)
+            await self.bot.change_presence(status=discord.Status(status), activity=act)
             self.shown = key
         except Exception:
             log.exception("Could not update the presence")

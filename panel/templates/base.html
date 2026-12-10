@@ -42,6 +42,7 @@
 {% if level >= STAFF %}<a href="/guild/{{ guild.id }}/activity" class="{{ 'on' if active == 'page_activity' }}">{{ icon('chart') }} Server activity</a>
 <a href="/guild/{{ guild.id }}/invites" class="{{ 'on' if active == 'page_invites' }}">{{ icon('userplus') }} Top invites</a>{% endif %}
 {% if level >= ADMIN %}<a href="/guild/{{ guild.id }}/monitor" class="{{ 'on' if active == 'page_monitor' }}">{{ icon('bot') }} Monitoring</a>{% endif %}
+{% if level >= ADMIN %}<a href="/guild/{{ guild.id }}/maintenance" class="{{ 'on' if active == 'page_maintenance' }}">{{ icon('alert') }} Maintenance</a>{% endif %}
 {% if level >= ADMIN %}<a href="/guild/{{ guild.id }}/staff" class="{{ 'on' if active == 'staff' }}">{{ icon('staff') }} Staff stats</a>{% endif %}
 {% if is_owner %}<h4>Bot</h4><a href="/bot" class="{{ 'on' if active == 'page_presence' }}">{{ icon('sparkles') }} Bot profile</a>{% endif %}
 <h4>Other</h4><a href="/dashboard">{{ icon('back') }} Switch server</a>

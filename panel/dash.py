@@ -521,3 +521,56 @@ async def monitor_page(request):
         c_lat=charts.line(labels, [round(p["gateway_ms"]) for p in pts], floor=True, color=charts.ORANGE, unit=" ms"),
         c_db=charts.line(labels, [max(0, round(p["db_ms"], 1)) for p in pts], floor=True, color=charts.BLUE, unit=" ms"),
         samples=len(rows), guilds=len(bot.guilds))
+
+
+# ---------------------------------------------------------------- health check (public, no secret) + maintenance page
+@routes.get("/health")
+async def health(request):
+    """Used by the watchdog bot (and any uptime monitor): says if the bot is alive and if a maintenance is running."""
+    bot = bot_of(request)
+    maint = bot.get_cog("Maintenance")
+    ready = bot.is_ready()
+    status = "starting" if not ready else ("maintenance" if (maint and maint.any_active()) else "ok")
+    lat = bot.latency
+    return web.json_response({"status": status, "ready": ready, "guilds": len(bot.guilds), "ts": int(time.time()),
+                              "latency_ms": None if lat != lat or lat == float("inf") else round(lat * 1000)},
+                             headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"})
+
+
+@routes.get("/guild/{gid}/maintenance")
+async def maintenance_page(request):
+    user, guild = await need_guild(request, ADMIN)
+    bot = bot_of(request)
+    from bot.db import MaintenanceState
+    async with bot.db.session() as s:
+        st = await s.get(MaintenanceState, guild.id)
+    cfg = (await bot.settings.get(guild.id))["maintenance"]
+    chans = lambda ids: [guild.get_channel(i) for i in ids if guild.get_channel(i)]
+    return await render(request, "maintenance.html", guild=guild, active="page_maintenance", st=st if st and st.active else None, cfg=cfg,
+                        announce=chans(cfg["announce_channels"]), lock=chans(cfg["lock_channels"]))
+
+
+@routes.post("/guild/{gid}/maintenance/{op}")
+async def maintenance_op(request):
+    user, guild = await need_guild(request, ADMIN)
+    from .app import flash, read_form
+    form = await read_form(request)
+    bot, op = bot_of(request), request.match_info["op"]
+    cog = bot.get_cog("Maintenance")
+    if not cog or op not in ("start", "end"):
+        raise web.HTTPNotFound()
+    try:
+        if op == "start":
+            from bot.utils.helpers import parse_duration
+            raw = (form.get("duration") or "").strip()
+            secs = parse_duration(raw) if raw else None
+            if raw and not secs:
+                err = "I did not understand the duration. Examples: 30m, 2h, 1h30m."
+            else:
+                err = await cog.start(guild, str(form.get("reason") or ""), secs, int(user["id"]))
+        else:
+            err = await cog.end(guild, int(user["id"]))
+    except discord.HTTPException as e:
+        err = f"Discord refused: {e.text}"
+    await flash(request, "err" if err else "ok", err or ("Maintenance started." if op == "start" else "Maintenance finished: everything is open again."))
+    raise web.HTTPFound(f"/guild/{guild.id}/maintenance")

@@ -437,6 +437,28 @@ SECTIONS = [
               "help": "One block per position, separated by a `---` line. 1st line: `emoji | Name | Role given if accepted | open or closed` "
                       "(role and status optional). Then one question per line."}]}]},
 
+    {"group": "server", "id": "maintenance", "title": "Maintenance", "icon": "alert",
+     "desc": "Announce a planned stop, lock some channels and show a maintenance status. Start it with /maintenance or from the Maintenance page.",
+     "groups": [{"title": "What happens during a maintenance", "fields": [
+         {"path": "maintenance.announce_channels", "label": "Channels where the announcements are posted", "type": "channels"},
+         {"path": "maintenance.ping_role", "label": "Role to notify when it starts (optional)", "type": "role"},
+         {"path": "maintenance.lock", "label": "Lock the channels below during the maintenance", "type": "bool"},
+         {"path": "maintenance.lock_channels", "label": "Channels to lock", "type": "channels",
+          "help": "E.g. the AI channel and the counting channel. Members can't write there until the maintenance ends. I need Manage Channels / Manage Permissions."},
+         {"path": "maintenance.set_status", "label": "Show \"Maintenance\" as the bot status", "type": "bool"},
+         {"path": "maintenance.start_message", "label": "Start message", "type": "textarea", "help": "{reason} = why, {until} = when it ends."},
+         {"path": "maintenance.end_message", "label": "End message", "type": "textarea"}]}]},
+
+    {"group": "server", "id": "resilience", "title": "Downtime recovery", "icon": "shield",
+     "desc": "After a stop (host maintenance, crash, restart), the bot catches up what it missed and tells the team how long it was away.",
+     "groups": [{"title": "After a downtime", "fields": [
+         {"path": "resilience.enabled", "label": "Turn recovery on", "type": "bool"},
+         {"path": "resilience.min_gap", "label": "Only if the bot was away for more than (seconds)", "type": "int", "min": 30, "max": 86400},
+         {"path": "resilience.counting", "label": "Catch up the counting game", "type": "bool",
+          "help": "Numbers typed while the bot was away are replayed: the count keeps going and nobody is punished."},
+         {"path": "resilience.welcome", "label": "Welcome and give roles to members who joined meanwhile", "type": "bool"},
+         {"path": "resilience.report", "label": "Write a \"Back online\" report in the logs", "type": "bool"}]}]},
+
     {"group": "team", "id": "invites", "title": "Invites", "icon": "userplus",
      "desc": "Who invited whom, recruiter leaderboard, fake account detection. Requires the \"Manage Server\" permission.",
      "groups": [{"title": "Settings", "fields": [

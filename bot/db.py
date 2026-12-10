@@ -347,6 +347,26 @@ class AiUsage(Base):
     count: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class BotState(Base):
+    """Small key/value store of the bot itself (heartbeat, ...)."""
+    __tablename__ = "bot_state"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+
+
+class MaintenanceState(Base):
+    """Maintenance mode of a server (planned stop announced by the team)."""
+    __tablename__ = "maintenance_state"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=False)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    started_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    locked: Mapped[str] = mapped_column(Text, default="{}")      # {channel_id: {permission: True/False/None}} to restore
+    notices: Mapped[str] = mapped_column(Text, default="[]")     # [[channel_id, message_id]] lock notices to delete
+
+
 class CountingState(Base):
     """State of the counting game (one per server)."""
     __tablename__ = "counting_state"
