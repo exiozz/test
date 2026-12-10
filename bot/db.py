@@ -367,6 +367,40 @@ class MaintenanceState(Base):
     notices: Mapped[str] = mapped_column(Text, default="[]")     # [[channel_id, message_id]] lock notices to delete
 
 
+class LuneState(Base):
+    """Lune, the shared virtual pet of the Activity (one per server). Needs go from 0 to 100 and fall with real time."""
+    __tablename__ = "lune_state"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    satiety: Mapped[float] = mapped_column(Float, default=80.0)
+    joy: Mapped[float] = mapped_column(Float, default=80.0)
+    energy: Mapped[float] = mapped_column(Float, default=90.0)
+    sleeping: Mapped[bool] = mapped_column(Boolean, default=False)
+    bond_xp: Mapped[int] = mapped_column(Integer, default=0)
+    actions: Mapped[int] = mapped_column(Integer, default=0)
+    born_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class LuneEvent(Base):
+    """Latest things members did with Lune (kept short, trimmed automatically)."""
+    __tablename__ = "lune_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger)
+    name: Mapped[str] = mapped_column(String(64), default="")
+    action: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class LuneCarer(Base):
+    """How many times each member took care of Lune (leaderboard of the Activity)."""
+    __tablename__ = "lune_carers"
+    guild_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    name: Mapped[str] = mapped_column(String(64), default="")
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class CountingState(Base):
     """State of the counting game (one per server)."""
     __tablename__ = "counting_state"

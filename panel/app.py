@@ -612,6 +612,7 @@ async def start_panel(bot) -> web.AppRunner:
     aiohttp_jinja2.setup(app, loader=jinja2.FileSystemLoader(HERE / "templates"), autoescape=True)
     from . import extra  # noqa: F401  (registers the extra routes)
     from . import site_api  # noqa: F401  (API used by the website)
+    from . import lune_api  # noqa: F401  (API of the Discord Activity)
     from . import dash  # noqa: F401  (dashboard home, profile, AI assistant)
     app.add_routes(routes)
     app.router.add_static("/static/", HERE / "static", append_version=True)

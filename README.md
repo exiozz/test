@@ -124,7 +124,9 @@ Discord login (OAuth2), access limited to members with *Manage Server* (or `OWNE
 - The console logs say exactly which module is at fault.
 
 ## Web panel design
-**Nocturne theme**: dark by default (violet/pink neon, glass cards, glowing "To handle" ring, gradient KPI cards and charts) with a **light mode**; the sun/moon button in the top bar switches and the choice is remembered in the browser. Colours are CSS variables in `panel/static/theme.css`; charts (`panel/charts.py`) follow the theme automatically.
+**Floating-card theme**: light by default (soft cards, pill header, gradient KPI cards, glowing "To handle" ring) with a **dark mode**; the sun/moon button in the top bar switches and the choice is remembered in the browser. Colours are CSS variables in `panel/static/theme.css`; charts (`panel/charts.py`) follow the theme automatically.
+
+**Notification bell** (staff and above): the bell polls `/guild/{id}/notifs.json` every 20 s and lists open tickets, pending applications, open reports and pending appeals; new items also pop up as a card (`panel/static/notif.js`).
 
 Modern glass UI with an animated aurora background, a **welcome animation** (once per browser session; click *Skip* or press Esc to skip it, add `?intro=1` to the URL to replay it), collapsible sidebar groups with a filter box, a **command palette** (`Ctrl+K` or `/`), toast notifications, animated counters and a mobile drawer menu. Animations are disabled automatically if the system asks for reduced motion. Files: `panel/static/ui.css`, `panel/static/ui.js`.
 
@@ -183,3 +185,10 @@ Both commands need *Manage Messages*, and you must be able to write in the targe
 - **Os'Guardian** (separate bot, to host on a *different* provider than the main bot, e.g. bot-hosting.net): polls `/health`, and when
   the main bot stops answering it warns the staff, locks channels like `os-ia` and `comptage` and pauses the server invites (anti-raid); it reopens them when the bot is back.
   See the README of Os'Guardian.
+
+
+## Discord Activity "Lune vit" (shared pet)
+A real Discord Activity (Embedded App SDK) shown in a voice channel: Lune lives there, and everyone in the call can feed her, play, cuddle or put her to bed. Her state is shared per server and lives in the bot database (tables `lune_state`, `lune_events`, `lune_carers`, created automatically). Logic: `bot/utils/lune.py`; API: `panel/lune_api.py` (`/api/lune/config|auth|state|act`, signed with `SITE_API_KEY`, only server members accepted).
+
+The front end is static and lives in the site repo (`activity/`, relay `api/lune.js`). Setup in the Developer Portal: *Activities → Settings* enabled; *URL Mappings*: prefix `/`, target `osstudio-phi.vercel.app/activity`; OAuth2 redirect `https://127.0.0.1` as a placeholder. The bot needs `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SITE_API_KEY`, `SITE_GUILD_ID` in `.env`. Without Discord, `/activity?demo=1` shows a preview.
+Note: an unverified Activity can only be launched by the app owner / team members and only in servers under 25 members.
