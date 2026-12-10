@@ -139,7 +139,7 @@ DEFAULTS: dict = {
         "fail_message": "💥 **{user}** broke the chain! {reason}\nThe count goes back to **0**. Next number: **1**. Best score: **{record}**.",
     },
     "maintenance": {
-        "announce_channels": [], "lock_channels": [], "ping_role": None, "lock": True, "set_status": True,
+        "announce_channels": [], "lock_channels": [], "ping_role": None, "lock": True, "pause_invites": True, "set_status": True,
         "start_message": "🛠️ **Maintenance** — the bot and some channels are paused.\n{reason}\nBack: {until}",
         "end_message": "✅ **Maintenance finished** — everything is back. Thanks for your patience!",
     },

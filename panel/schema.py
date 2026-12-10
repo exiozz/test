@@ -445,6 +445,8 @@ SECTIONS = [
          {"path": "maintenance.lock", "label": "Lock the channels below during the maintenance", "type": "bool"},
          {"path": "maintenance.lock_channels", "label": "Channels to lock", "type": "channels",
           "help": "E.g. the AI channel and the counting channel. Members can't write there until the maintenance ends. I need Manage Channels / Manage Permissions."},
+         {"path": "maintenance.pause_invites", "label": "Pause the server invites during the maintenance (anti-raid)", "type": "bool",
+          "help": "Nobody can join with an invite link until the maintenance ends. Members already in the server are not affected. I need Manage Server."},
          {"path": "maintenance.set_status", "label": "Show \"Maintenance\" as the bot status", "type": "bool"},
          {"path": "maintenance.start_message", "label": "Start message", "type": "textarea", "help": "{reason} = why, {until} = when it ends."},
          {"path": "maintenance.end_message", "label": "End message", "type": "textarea"}]}]},

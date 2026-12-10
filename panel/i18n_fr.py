@@ -992,4 +992,6 @@ FR = {
     'Welcome and give roles to members who joined meanwhile': "Accueillir et donner les rôles aux membres arrivés pendant l'absence",
     'Write a "Back online" report in the logs': 'Écrire un rapport « De retour » dans les logs',
     'Announce a planned stop and lock channels.': 'Annonce un arrêt prévu et bloque des salons.',
+    'Pause the server invites during the maintenance (anti-raid)': "Mettre en pause les invitations du serveur pendant la maintenance (anti-raid)",
+    'Nobody can join with an invite link until the maintenance ends. Members already in the server are not affected. I need Manage Server.': "Personne ne peut rejoindre avec un lien d'invitation avant la fin de la maintenance. Les membres déjà présents ne sont pas touchés. J'ai besoin de la permission Gérer le serveur.",
 }

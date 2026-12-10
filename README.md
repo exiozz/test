@@ -164,7 +164,7 @@ Discord allows only 2 renames per 10 minutes per channel; if it is blocked, the 
 
 - **`/maintenance start|end|status`** (Manage Server) and the dashboard page **Maintenance** (founders/admins): locks the channels chosen in
   *Settings → Maintenance* for `@everyone`, posts a notice in them, announces the start/end, and shows the bot as "Do not disturb –
-  Maintenance in progress". Duration is optional (`30m`, `2h`, `1d`); the bot ends it by itself. Previous permissions are saved in the
+  Maintenance in progress". Invites are also **paused** during the maintenance (anti-raid, option in *Settings → Maintenance*, needs Manage Server) and reopened at the end. Duration is optional (`30m`, `2h`, `1d`); the bot ends it by itself. Previous permissions are saved in the
   database (table `maintenance_state`) and restored exactly at the end. Channels that were already locked are left alone.
 - **Downtime recovery** (*Settings → Downtime recovery*): the bot saves a heartbeat every 30 s (table `bot_state`). After a gap of
   more than 2 minutes it **replays the counting channel** (numbers sent while it was away are counted, wrong ones are ignored without
@@ -172,5 +172,5 @@ Discord allows only 2 renames per 10 minutes per channel; if it is blocked, the 
 - **`/health`** (public, no login): `{"status": "ok" | "maintenance" | "starting", "ready": …, "guilds": …, "latency_ms": …}`.
   Example: `http://osstudio.aclclouds.online:30027/health`.
 - **Watchdog bot** (separate project in `watchdog/`, to host on a *different* provider such as Botzone): polls `/health`, and when
-  the main bot stops answering it warns the staff and locks channels like `os-ia` and `comptage`; it reopens them when the bot is back.
+  the main bot stops answering it warns the staff, locks channels like `os-ia` and `comptage` and pauses the server invites (anti-raid); it reopens them when the bot is back.
   See `watchdog/README.md`.

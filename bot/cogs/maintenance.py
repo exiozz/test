@@ -120,6 +120,14 @@ class Maintenance(commands.Cog):
                         notices.append([ch.id, m.id])
                     except discord.HTTPException:
                         pass
+        paused = False
+        if cfg.get("pause_invites", True) and not guild.invites_paused():
+            try:
+                await guild.edit(invites_disabled=True, reason="Maintenance mode: invites paused (anti-raid)")
+                paused = True
+                locked["_invites"] = {"paused_by_us": True}
+            except discord.HTTPException:
+                problems += 1
         async with self.bot.db.session() as s:
             st = await s.get(MaintenanceState, guild.id) or MaintenanceState(guild_id=guild.id)
             st.active, st.reason, st.started_at, st.until, st.started_by = True, reason, utcnow(), until, by
@@ -128,9 +136,10 @@ class Maintenance(commands.Cog):
             await s.commit()
         self._any = True
         self.bot.maintenance_on = bool(cfg["set_status"])
-        await self.announce(guild, cfg, "start", reason, until)
+        await self.announce(guild, cfg, "start", reason, until, paused)
         await self.bot.send_log(guild, "🛠️ Maintenance started", f"**Reason:** {reason or '—'}", f"**Back:** {ts(until)}",
-                                f"**Locked channels:** {len(locked)}" + (f" ({problems} failed: check my permissions)" if problems else ""),
+                                f"**Invites paused:** {'yes' if paused else 'no'}",
+                                f"**Locked channels:** {len(locked) - (1 if paused else 0)}" + (f" ({problems} failed: check my permissions)" if problems else ""),
                                 color=ui.WARN, category=None, mod=True)
         pres = self.bot.get_cog("Presence")
         if pres:
@@ -147,6 +156,13 @@ class Maintenance(commands.Cog):
             notices = json.loads(st.notices or "[]")
         except ValueError:
             locked, notices = {}, []
+        resumed = bool(locked.pop("_invites", None))
+        if resumed:
+            try:
+                await guild.edit(invites_disabled=False, reason="End of maintenance: invites back")
+            except discord.HTTPException:
+                log.warning("Could not resume the invites")
+                resumed = False
         for cid, saved in locked.items():
             ch = guild.get_channel(int(cid))
             if not isinstance(ch, discord.abc.GuildChannel):
@@ -170,14 +186,16 @@ class Maintenance(commands.Cog):
             row.active, row.locked, row.notices = False, "{}", "[]"
             await s.commit()
         await self.refresh_flag()
-        await self.announce(guild, cfg, "end", "", None)
+        await self.announce(guild, cfg, "end", "", None, resumed)
         took = int((utcnow() - began).total_seconds()) if began else 0
-        await self.bot.send_log(guild, "✅ Maintenance finished", f"**Duration:** {fmt_duration(took)}",
+        await self.bot.send_log(guild, "✅ Maintenance finished", f"**Duration:** {fmt_duration(took)}", ("Invites are open again." if resumed else ""),
                                 "Ended automatically (time is up)." if auto else (f"Ended by <@{by}>." if by else ""), color=ui.OK, mod=True)
         return None
 
-    async def announce(self, guild, cfg: dict, kind: str, reason: str, until: datetime | None) -> None:
+    async def announce(self, guild, cfg: dict, kind: str, reason: str, until: datetime | None, invites: bool = False) -> None:
         text = cfg["start_message" if kind == "start" else "end_message"].replace("{reason}", reason or "").replace("{until}", ts(until))
+        if invites:
+            text += "\n🔗 Invites are paused to protect the server from raids." if kind == "start" else "\n🔗 Invites are open again."
         ping = f"<@&{cfg['ping_role']}>" if cfg.get("ping_role") and kind == "start" else None
         for cid in cfg["announce_channels"]:
             ch = guild.get_channel(cid)
