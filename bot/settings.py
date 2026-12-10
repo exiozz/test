@@ -145,6 +145,7 @@ DEFAULTS: dict = {
     },
     "giveaways": {"ping_role": None, "ping_on_start": True, "silent": False},
     "socials": {"enabled": False, "interval": 10},
+    "site": {"enabled": True, "news_channel": None, "news_limit": 6, "use_devlogs": True, "team_roles": []},
     "applications": {
         "enabled": False, "panel_channel": None, "review_channel": None, "category": None,
         "reviewer_roles": [], "apply_roles": [], "cooldown_days": 14, "timeout": 30, "dm_result": True,

@@ -1,5 +1,15 @@
 """French translations of the web panel (English -> French). Generated once, edit freely."""
 FR = {
+    'Website': 'Site web',
+    "What the Os'Studio website shows automatically: news, team and applications.": "Ce que le site Os'Studio affiche automatiquement : actus, équipe et candidatures.",
+    'Website connection': 'Connexion au site',
+    'Enable the website connection': 'Activer la connexion avec le site',
+    'Show published devlogs as news': 'Afficher les devlogs publiés comme actus',
+    'Announcement channel shown as news': "Salon d'annonces affiché comme actus",
+    'Optional. The latest messages of this channel appear on the site, next to the devlogs.': 'Facultatif. Les derniers messages de ce salon apparaissent sur le site, à côté des devlogs.',
+    'Number of news shown': "Nombre d'actus affichées",
+    'Roles shown in the Team section': 'Rôles affichés dans la section Équipe',
+    'Members with one of these roles appear on the site, grouped by role (highest role first). Applications use the Applications menu.': "Les membres ayant un de ces rôles apparaissent sur le site, groupés par rôle (le plus haut d'abord). Les candidatures se règlent dans le menu Candidatures.",
     'Send in silent mode (@silent)': 'Envoyer en mode silencieux (@silent)',
     'No notification or ping sound for members when the message arrives.': 'Aucune notification ni son pour les membres quand le message arrive.',
     'The announcement does not notify anyone.': "L'annonce ne notifie personne.",

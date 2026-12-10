@@ -235,34 +235,91 @@ class Applications(commands.Cog):
         else:
             await self.submit(ch, message.author, t, answers)
 
+    async def post_review(self, guild: discord.Guild, app: Application, user: discord.abc.User, cfg: dict):
+        """Post the review card (and ping the recruiters) for a new application."""
+        review = guild.get_channel(cfg["review_channel"] or 0)
+        if not isinstance(review, discord.TextChannel):
+            return
+        try:
+            ping = " ".join(f"<@&{r}>" for r in cfg["reviewer_roles"][:3])
+            msg = await review.send(view=review_view(app, user, cfg, user if isinstance(user, discord.Member) else None))
+            if ping:
+                await review.send(content=ping, allowed_mentions=discord.AllowedMentions(roles=True), delete_after=3)
+            async with self.bot.db.session() as s:
+                row = await s.get(Application, app.id)
+                row.review_channel_id, row.review_message_id = review.id, msg.id
+                await s.commit()
+        except discord.HTTPException as e:
+            log.warning("Review channel unreachable: %s", e)
+
     async def submit(self, ch: discord.TextChannel, user: discord.Member, t: dict, answers: list[dict]):
         guild = ch.guild
         cfg = (await self.bot.settings.get(guild.id))["applications"]
-        review = guild.get_channel(cfg["review_channel"] or 0)
         async with self.bot.db.session() as s:
             app = Application(guild_id=guild.id, user_id=user.id, type_key=t["key"], type_label=t["label"],
                               answers=json.dumps(answers, ensure_ascii=False))
             s.add(app)
             await s.commit()
             await s.refresh(app)
-        if isinstance(review, discord.TextChannel):
-            try:
-                ping = " ".join(f"<@&{r}>" for r in cfg["reviewer_roles"][:3])
-                msg = await review.send(view=review_view(app, user, cfg, user))
-                if ping:
-                    await review.send(content=ping, allowed_mentions=discord.AllowedMentions(roles=True), delete_after=3)
-                async with self.bot.db.session() as s:
-                    row = await s.get(Application, app.id)
-                    row.review_channel_id, row.review_message_id = review.id, msg.id
-                    await s.commit()
-            except discord.HTTPException as e:
-                log.warning("Review channel unreachable: %s", e)
+        await self.post_review(guild, app, user, cfg)
         try:
             await ch.send(view=ui.ok("Application sent! The team will review it and you will get the answer by DM. Thank you 💜"))
         except discord.HTTPException:
             pass
         await asyncio.sleep(6)
         await self.drop(ch)
+
+    async def submit_external(self, guild: discord.Guild, user_id: int, key: str, answers: list[str]) -> str:
+        """Application sent from the website. Returns "ok" or an error code the site translates."""
+        cfg = (await self.bot.settings.get(guild.id))["applications"]
+        t = next((x for x in cfg["types"] if x["key"] == key), None)
+        if not cfg["enabled"] or not t or not t.get("open", True):
+            return "closed"
+        if not isinstance(guild.get_channel(cfg["review_channel"] or 0), discord.TextChannel):
+            return "closed"
+        member = guild.get_member(user_id)
+        if member is None:
+            try:
+                member = await guild.fetch_member(user_id)
+            except discord.HTTPException:
+                return "not_member"
+        allowed = set(cfg.get("apply_roles") or [])
+        if allowed and not (allowed & {r.id for r in member.roles}):
+            return "role_required"
+        clean = [trunc(str(x or "").strip(), 1500) for x in answers]
+        if len(clean) != len(t["questions"]) or not all(clean):
+            return "invalid"
+        async with self.bot.db.session() as s:
+            draft = await s.scalar(select(AppDraft).where(AppDraft.guild_id == guild.id, AppDraft.user_id == user_id))
+            last = await s.scalar(select(Application).where(Application.guild_id == guild.id, Application.user_id == user_id,
+                                                            Application.type_key == key).order_by(Application.id.desc()))
+        if draft and guild.get_channel(draft.channel_id):
+            return "in_progress"
+        if last:
+            if last.status == "pending":
+                return "pending"
+            if last.status == "accepted":
+                return "accepted"
+            if last.created_at + timedelta(days=cfg["cooldown_days"]) > utcnow():
+                return "cooldown"
+        qa = [{"q": q, "a": a} for q, a in zip(t["questions"], clean)]
+        async with self.bot.db.session() as s:
+            app = Application(guild_id=guild.id, user_id=user_id, type_key=t["key"], type_label=t["label"],
+                              answers=json.dumps(qa, ensure_ascii=False))
+            s.add(app)
+            await s.commit()
+            await s.refresh(app)
+        await self.post_review(guild, app, member, cfg)
+        await self.bot.send_log(guild, f"📋 Application #{app.id} received from the website",
+                                f"**Applicant:** <@{user_id}> • {app.type_label}", color=ui.INFO)
+        return "ok"
+
+    async def external_status(self, guild: discord.Guild, user_id: int) -> dict[str, str]:
+        """Latest status per position for this user: {type_key: pending|accepted|refused}."""
+        async with self.bot.db.session() as s:
+            rows = (await s.scalars(select(Application).where(Application.guild_id == guild.id, Application.user_id == user_id)
+                                    .order_by(Application.id))).all()
+        return {r.type_key: r.status for r in rows}
 
     @tasks.loop(minutes=3)
     async def cleanup_loop(self):

@@ -605,6 +605,7 @@ async def start_panel(bot) -> web.AppRunner:
     app.middlewares.append(security_headers)
     aiohttp_jinja2.setup(app, loader=jinja2.FileSystemLoader(HERE / "templates"), autoescape=True)
     from . import extra  # noqa: F401  (registers the extra routes)
+    from . import site_api  # noqa: F401  (API used by the website)
     app.add_routes(routes)
     app.router.add_static("/static/", HERE / "static", append_version=True)
     runner = web.AppRunner(app, access_log=None)

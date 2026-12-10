@@ -55,6 +55,11 @@ SESSION_KEY = hashlib.sha256(_secret.encode()).digest()  # 32 bytes for aiohttp-
 
 BRAND_NAME = "Os'Studio"
 
+# Website connection (Vercel site <-> bot). SITE_API_KEY = shared secret used to sign requests.
+SITE_API_KEY = os.getenv("SITE_API_KEY", "").strip()
+SITE_GUILD_ID = _int("SITE_GUILD_ID")
+SITE_URL = (os.getenv("SITE_URL") or "https://osstudio-phi.vercel.app").strip().rstrip("/")
+
 # Optional: Twitch notifications (https://dev.twitch.tv/console -> create an application)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 TWITCH_CLIENT_ID = os.getenv("TWITCH_CLIENT_ID", "").strip()

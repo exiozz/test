@@ -348,6 +348,17 @@ SECTIONS = [
          {"path": "socials.enabled", "label": "Enable notifications", "type": "bool"},
          {"path": "socials.interval", "label": "Check frequency (minutes)", "type": "int", "min": 3, "max": 120}]}]},
 
+    {"group": "community", "id": "site", "title": "Website", "icon": "bell",
+     "desc": "What the Os'Studio website shows automatically: news, team and applications.",
+     "groups": [{"title": "Website connection", "fields": [
+         {"path": "site.enabled", "label": "Enable the website connection", "type": "bool"},
+         {"path": "site.use_devlogs", "label": "Show published devlogs as news", "type": "bool"},
+         {"path": "site.news_channel", "label": "Announcement channel shown as news", "type": "channel",
+          "help": "Optional. The latest messages of this channel appear on the site, next to the devlogs."},
+         {"path": "site.news_limit", "label": "Number of news shown", "type": "int", "min": 1, "max": 12},
+         {"path": "site.team_roles", "label": "Roles shown in the Team section", "type": "roles",
+          "help": "Members with one of these roles appear on the site, grouped by role (highest role first). Applications use the Applications menu."}]}]},
+
     {"group": "team", "id": "applications", "title": "Applications", "icon": "clipboard",
      "desc": "Staff, testers, content creators: private questions, then review by the team.",
      "actions": [{"id": "applications_panel", "label": "Post the panel in the chosen channel"}],
