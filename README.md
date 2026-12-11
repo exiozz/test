@@ -181,7 +181,7 @@ Both commands need *Manage Messages*, and you must be able to write in the targe
   more than 2 minutes it **replays the counting channel** (numbers sent while it was away are counted, wrong ones are ignored without
   punishment), welcomes / gives auto-roles to members who joined meanwhile, and posts a "Back online" report in the log channel.
 - **`/health`** (public, no login): `{"status": "ok" | "maintenance" | "starting", "ready": …, "guilds": …, "latency_ms": …}`.
-  Example: `http://osstudio.aclclouds.online:30027/health`.
+  Example: `http://141.11.237.74:30027/health`.
 - **Os'Guardian** (separate bot, to host on a *different* provider than the main bot, e.g. bot-hosting.net): polls `/health`, and when
   the main bot stops answering it warns the staff, locks channels like `os-ia` and `comptage` and pauses the server invites (anti-raid); it reopens them when the bot is back.
   See the README of Os'Guardian.
