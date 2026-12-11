@@ -81,21 +81,23 @@ class Resilience(commands.Cog):
     async def recover(self, since: datetime, gap: int) -> None:
         for guild in self.bot.guilds:
             cfg = (await self.bot.settings.get(guild.id))["resilience"]
-            if not cfg["enabled"] or gap < cfg["min_gap"]:
+            if not cfg["enabled"]:
                 continue
+            big = gap >= cfg["min_gap"]                 # long stop: counting + report. Welcomes are caught up even after a short restart.
             gap_text = f" for {fmt_duration(gap)}"
             lines = [f"**Offline:** {fmt_duration(gap)} (since <t:{int(since.replace(tzinfo=timezone.utc).timestamp())}:t>)"]
-            if cfg["counting"]:
+            if big and cfg["counting"]:
                 counting = self.bot.get_cog("Counting")
                 res = await counting.catch_up(guild, since, gap_text) if counting else None
                 if res and res["changed"]:
                     lines.append(f"🔢 Counting: caught up **{res['counted']}** number(s), now at **{res['now']}**"
                                  + (f" ({res['ignored']} wrong number(s) ignored)" if res["ignored"] else ""))
-            if cfg["welcome"]:
+            n = 0
+            if cfg["welcome"] and gap >= 10:
                 n = await self.catch_up_joins(guild, since)
                 if n:
                     lines.append(f"👋 Welcome: **{n}** member(s) who joined while I was away got their welcome and roles")
-            if cfg["report"]:
+            if cfg["report"] and (big or n):
                 await self.bot.send_log(guild, "✅ Back online", *lines, color=ui.OK)
 
     async def catch_up_joins(self, guild: discord.Guild, since: datetime) -> int:

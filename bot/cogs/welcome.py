@@ -55,28 +55,47 @@ class Welcome(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member):
+        try:
+            await self._join(member)
+        except Exception:
+            log.exception("Welcome failed for %s (%s)", member, member.id)
+
+    async def _join(self, member: discord.Member):
         cfg = (await self.bot.settings.get(member.guild.id))["welcome"]
         if cfg["autoroles"] and not member.bot:
             roles = [r for r in (member.guild.get_role(i) for i in cfg["autoroles"]) if r and r < member.guild.me.top_role]
             if roles:
                 try:
                     await member.add_roles(*roles, reason="Automatic roles")
-                except discord.HTTPException:
-                    pass
+                except discord.HTTPException as e:
+                    log.warning("Automatic roles not given to %s: %s", member, e)
         if not cfg["enabled"]:
             return
         ch = member.guild.get_channel(cfg["channel"] or 0)
-        if isinstance(ch, discord.abc.Messageable):
-            try:
-                view, files = build_welcome(member, cfg)
-                await ch.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True), silent=bool(cfg.get("silent")))
-            except discord.HTTPException as e:
-                log.warning("Message de bienvenue impossible : %s", e)
+        if not isinstance(ch, discord.abc.Messageable):
+            log.warning("Welcome is on but its channel (%s) was not found: pick it again in the panel", cfg["channel"])
+        else:
+            perms = ch.permissions_for(member.guild.me)
+            if not (perms.view_channel and perms.send_messages):
+                log.warning("Welcome: I cannot write in #%s (missing View Channel / Send Messages)", ch)
+            else:
+                await self._send_welcome(ch, member, cfg, perms.attach_files)
         if cfg["dm_enabled"] and not member.bot:
             try:
                 await member.send(view=ui.card(f"Welcome to {member.guild.name}", fill(cfg["dm_text"], member), color=parse_color(cfg.get("color"))))
             except discord.HTTPException:
                 pass
+
+    async def _send_welcome(self, ch, member: discord.Member, cfg: dict, can_attach: bool):
+        """Sends the welcome. If it is refused (banner file, permissions...), tries again without the banner image."""
+        for attempt in (1, 2):
+            try:
+                view, files = build_welcome(member, cfg if attempt == 1 and can_attach else {**cfg, "banner": "none"})
+                await ch.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True), silent=bool(cfg.get("silent")))
+                return
+            except discord.HTTPException as e:
+                log.warning("Welcome message failed (attempt %s): %s", attempt, e)
+        log.error("Welcome message for %s could not be sent", member)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):

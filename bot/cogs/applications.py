@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from datetime import timedelta
 
 import discord
@@ -19,6 +20,36 @@ log = logging.getLogger("osbot.apps")
 STATUS = {"pending": ("🕓 Pending", ui.WARN), "accepted": ("✅ Accepted", ui.OK), "refused": ("❌ Refused", ui.BAD)}
 
 
+LANGS = {"en": ("English", "🇬🇧", "English"), "fr": ("Français", "🇫🇷", "French")}     # code -> (name, flag, name for the translator)
+TXT = {
+    "footer": {"en": "Type your answer in this channel. Take your time and be honest!",
+               "fr": "Écris ta réponse dans ce salon. Prends ton temps et sois honnête !"},
+    "cancel": {"en": "Cancel", "fr": "Annuler"},
+    "question": {"en": "question", "fr": "question"},
+    "sent": {"en": "Application sent! The team will review it and you will get the answer by DM. Thank you 💜",
+             "fr": "Candidature envoyée ! L'équipe va l'étudier et tu recevras la réponse en message privé. Merci 💜"},
+    "started": {"en": "Your application starts in {ch}: answer the questions there.",
+                "fr": "Ta candidature commence dans {ch} : réponds aux questions là-bas."},
+    "head_ok": {"en": "🎉 Application accepted!", "fr": "🎉 Candidature acceptée !"},
+    "head_no": {"en": "Application refused", "fr": "Candidature refusée"},
+    "body_ok": {"en": "Congratulations! Your **{label}** application on **{guild}** was **accepted**.",
+                "fr": "Félicitations ! Ta candidature **{label}** sur **{guild}** a été **acceptée**."},
+    "body_no": {"en": "Your **{label}** application on **{guild}** was not selected this time.",
+                "fr": "Ta candidature **{label}** sur **{guild}** n'a pas été retenue cette fois."},
+    "team_msg": {"en": "**Message from the team:** {note}", "fr": "**Message de l'équipe :** {note}"},
+    "tk_title": {"en": "🎫 Your application continues here", "fr": "🎫 Ta candidature continue ici"},
+    "tk_body": {"en": "Hello {user}! The team would like to talk with you about your **{label}** application. A recruiter will write to you here, answer when you can.",
+                "fr": "Bonjour {user} ! L'équipe aimerait discuter avec toi de ta candidature **{label}**. Un recruteur va t'écrire ici, réponds quand tu peux."},
+    "tk_dm": {"en": "Your **{label}** application continues in a private ticket on **{guild}**: {ch}",
+              "fr": "Ta candidature **{label}** continue dans un ticket privé sur **{guild}** : {ch}"},
+}
+
+
+def tx(lang: str | None, key: str, **kw) -> str:
+    d = TXT[key]
+    return d.get(lang or "en", d["en"]).format(**kw) if kw else d.get(lang or "en", d["en"])
+
+
 def can_review(member: discord.Member, cfg: dict) -> bool:
     p = member.guild_permissions
     return p.administrator or p.manage_guild or bool(set(cfg["reviewer_roles"]) & {r.id for r in member.roles})
@@ -32,7 +63,7 @@ def qa_text(app: Application, budget: int = 3200) -> str:
 
 
 def review_view(app: Application, user: discord.abc.User | None, cfg: dict, member: discord.Member | None = None,
-                reviewer_id: int | None = None) -> discord.ui.LayoutView:
+                reviewer_id: int | None = None, ticket: discord.abc.GuildChannel | None = None) -> discord.ui.LayoutView:
     label, color = STATUS[app.status]
     who = user.mention if user else f"<@{app.user_id}>"
     lines = [f"**Applicant:** {who} (`{app.user_id}`)", f"**Status:** {label}"]
@@ -40,6 +71,10 @@ def review_view(app: Application, user: discord.abc.User | None, cfg: dict, memb
         lines.append(f"**Account created:** {discord.utils.format_dt(user.created_at, 'R')}")
     if member and member.joined_at:
         lines.append(f"**Joined:** {discord.utils.format_dt(member.joined_at, 'R')}")
+    if app.lang in LANGS:
+        lines.append(f"**Language:** {LANGS[app.lang][1]} {LANGS[app.lang][0]}")
+    if ticket is not None:
+        lines.append(f"**Ticket:** {ticket.mention}")
     if app.status != "pending" and (reviewer_id or app.reviewer_id):
         lines.append(f"**Handled by:** <@{reviewer_id or app.reviewer_id}>")
         if app.reviewer_note:
@@ -47,6 +82,7 @@ def review_view(app: Application, user: discord.abc.User | None, cfg: dict, memb
     buttons = None
     if app.status == "pending":
         buttons = [ui.button("Accept", f"app:ok:{app.id}", discord.ButtonStyle.success, "✅"),
+                   ui.button("Continue in a ticket", f"app:tk:{app.id}", discord.ButtonStyle.primary, "🎫"),
                    ui.button("Refuse", f"app:no:{app.id}", discord.ButtonStyle.danger, "✖️")]
     return ui.card(f"📋 Application #{app.id} • {app.type_label}", *lines, color=color,
                    thumbnail=(user.display_avatar.url if user else None),
@@ -70,6 +106,7 @@ class Applications(commands.Cog):
         self.bot = bot
         self.drafts: dict[int, int] = {}  # channel_id -> user_id
         self.locks: dict[int, asyncio.Lock] = {}
+        self.qcache: dict[tuple, list[str]] = {}          # translated questions, so the AI is asked once
         bot.routes["app"] = self.on_component
         self.cleanup_loop.start()
 
@@ -120,6 +157,12 @@ class Applications(commands.Cog):
         a = args[0]
         if a == "new":
             return await self.start(interaction, interaction.data["values"][0])
+        if a == "lang" and len(args) >= 3 and args[2] in LANGS:
+            return await self.start(interaction, args[1], args[2])
+        if a == "tk":
+            return await self.open_ticket(interaction, int(args[1]))
+        if a == "tkx":
+            return await self.close_ticket(interaction, int(args[1]))
         if a == "cancel":
             return await self.cancel(interaction)
         if a == "ok":
@@ -131,7 +174,7 @@ class Applications(commands.Cog):
             return await interaction.response.send_modal(RefuseModal(self, int(args[1])))
 
     # ------------------------------------------------------------ application
-    async def start(self, interaction: discord.Interaction, key: str):
+    async def start(self, interaction: discord.Interaction, key: str, lang: str | None = None):
         guild, user = interaction.guild, interaction.user
         cfg = (await self.bot.settings.get(guild.id))["applications"]
         t = next((x for x in cfg["types"] if x["key"] == key), None)
@@ -142,7 +185,10 @@ class Applications(commands.Cog):
         allowed = [r for r in (guild.get_role(i) for i in cfg.get("apply_roles") or []) if r]
         if allowed and not (set(r.id for r in allowed) & {r.id for r in user.roles}):
             return await ui.reply(interaction, ui.err("Applications are reserved for members with: " + ", ".join(r.mention for r in allowed) + "."))
-        await interaction.response.defer(ephemeral=True)
+        if lang is None:
+            await interaction.response.defer(ephemeral=True)
+        else:                                                      # the language button was pressed: replace the question by a short wait text
+            await interaction.response.edit_message(view=ui.card(None, "⏳ " + ("Création de ton salon…" if lang == "fr" else "Creating your channel…")))
         async with self.bot.db.session() as s:
             draft = await s.scalar(select(AppDraft).where(AppDraft.guild_id == guild.id, AppDraft.user_id == user.id))
             last = await s.scalar(select(Application).where(Application.guild_id == guild.id, Application.user_id == user.id,
@@ -157,6 +203,10 @@ class Applications(commands.Cog):
             wait = last.created_at + timedelta(days=cfg["cooldown_days"]) - utcnow()
             if wait.total_seconds() > 0:
                 return await ui.reply(interaction, ui.warn(f"You can apply again for this position {discord.utils.format_dt(utcnow() + wait, 'R')}."))
+        if lang is None:                                           # first step: ask in which language the application will be done
+            buttons = [ui.button(f"{n}", f"app:lang:{key}:{code}", discord.ButtonStyle.primary, flag) for code, (n, flag, _x) in LANGS.items()]
+            return await ui.reply(interaction, ui.card("🌍 Language / Langue", "In which language do you want to do your application?",
+                                                       "Dans quelle langue veux-tu faire ta candidature ?", color=ui.INFO, buttons=buttons))
         cat = guild.get_channel(cfg.get("category") or 0)
         ow = {
             guild.default_role: discord.PermissionOverwrite(view_channel=False),
@@ -171,17 +221,47 @@ class Applications(commands.Cog):
         except discord.HTTPException as e:
             return await ui.reply(interaction, ui.err(f"Could not create the channel: {e.text}"))
         async with self.bot.db.session() as s:
-            s.add(AppDraft(channel_id=ch.id, guild_id=guild.id, user_id=user.id, type_key=key, step=0, answers="[]"))
+            s.add(AppDraft(channel_id=ch.id, guild_id=guild.id, user_id=user.id, type_key=key, step=0, answers="[]", lang=lang))
             await s.commit()
         self.drafts[ch.id] = user.id
         await ch.send(content=user.mention, delete_after=1)
-        await ch.send(view=self.question_view(t, 0))
-        await ui.reply(interaction, ui.ok(f"Your application starts in {ch.mention} — answer the questions there."))
+        qs = await self.questions(guild, t, lang)
+        await ch.send(view=self.question_view(t, 0, lang, qs))
+        await ui.reply(interaction, ui.ok(tx(lang, "started", ch=ch.mention)))
 
-    def question_view(self, t: dict, step: int) -> discord.ui.LayoutView:
-        return ui.card(f"{t.get('emoji') or '📋'} {t['label']} — question {step + 1}/{len(t['questions'])}", t["questions"][step],
-                       footer="Type your answer in this channel. Take your time and be honest!",
-                       buttons=[ui.button("Cancel", "app:cancel", discord.ButtonStyle.danger, "✖️")])
+    async def questions(self, guild: discord.Guild, t: dict, lang: str | None) -> list[str]:
+        """Questions in the chosen language. The configured questions are English; other languages are translated by the AI (kept in memory)."""
+        orig = list(t["questions"])
+        if lang in (None, "en") or lang not in LANGS:
+            return orig
+        ck = (guild.id, t["key"], lang, hash(tuple(orig)))
+        if ck in self.qcache:
+            return self.qcache[ck]
+        tr, ai = self.bot.get_cog("Translate"), self.bot.get_cog("AI")
+        if not tr or not ai or not ai.has_key():
+            return orig
+        try:
+            out, _err = await tr.translate(guild.id, "\n".join(f"{i}. {q}" for i, q in enumerate(orig, 1)), LANGS[lang][2])
+        except Exception:
+            log.exception("question translation")
+            return orig
+        res: dict[int, str] = {}
+        for line in (out or "").splitlines():
+            m = re.match(r"^\s*(\d+)[.)]\s*(.+?)\s*$", line)
+            if m:
+                res[int(m.group(1))] = m.group(2)
+        if len(res) != len(orig) or any(i not in res for i in range(1, len(orig) + 1)):
+            log.warning("Could not translate the questions of %s to %s (got %s lines for %s)", t["key"], lang, len(res), len(orig))
+            return orig
+        qs = [res[i] for i in range(1, len(orig) + 1)]
+        self.qcache[ck] = qs
+        return qs
+
+    def question_view(self, t: dict, step: int, lang: str | None = "en", qs: list[str] | None = None) -> discord.ui.LayoutView:
+        qs = qs or t["questions"]
+        return ui.card(f"{t.get('emoji') or '📋'} {t['label']} — {tx(lang, 'question')} {step + 1}/{len(qs)}", qs[step],
+                       footer=tx(lang, "footer"),
+                       buttons=[ui.button(tx(lang, "cancel"), "app:cancel", discord.ButtonStyle.danger, "✖️")])
 
     async def cancel(self, interaction: discord.Interaction):
         if self.drafts.get(interaction.channel_id) != interaction.user.id:
@@ -220,7 +300,9 @@ class Applications(commands.Cog):
             return
         answers = json.loads(d.answers or "[]")
         text = trunc(message.content.strip(), 1500) or ("(attachment: " + message.attachments[0].url + ")" if message.attachments else "(empty)")
-        answers.append({"q": t["questions"][d.step], "a": text})
+        lang = d.lang or "en"
+        qs = await self.questions(guild, t, lang)
+        answers.append({"q": qs[d.step] if d.step < len(qs) else t["questions"][d.step], "a": text})
         step = d.step + 1
         async with self.bot.db.session() as s:
             row = await s.get(AppDraft, ch.id)
@@ -231,9 +313,9 @@ class Applications(commands.Cog):
         except discord.HTTPException:
             pass
         if step < len(t["questions"]):
-            await ch.send(view=self.question_view(t, step))
+            await ch.send(view=self.question_view(t, step, lang, qs))
         else:
-            await self.submit(ch, message.author, t, answers)
+            await self.submit(ch, message.author, t, answers, lang)
 
     async def post_review(self, guild: discord.Guild, app: Application, user: discord.abc.User, cfg: dict):
         """Post the review card (and ping the recruiters) for a new application."""
@@ -252,18 +334,18 @@ class Applications(commands.Cog):
         except discord.HTTPException as e:
             log.warning("Review channel unreachable: %s", e)
 
-    async def submit(self, ch: discord.TextChannel, user: discord.Member, t: dict, answers: list[dict]):
+    async def submit(self, ch: discord.TextChannel, user: discord.Member, t: dict, answers: list[dict], lang: str = "en"):
         guild = ch.guild
         cfg = (await self.bot.settings.get(guild.id))["applications"]
         async with self.bot.db.session() as s:
             app = Application(guild_id=guild.id, user_id=user.id, type_key=t["key"], type_label=t["label"],
-                              answers=json.dumps(answers, ensure_ascii=False))
+                              answers=json.dumps(answers, ensure_ascii=False), lang=lang)
             s.add(app)
             await s.commit()
             await s.refresh(app)
         await self.post_review(guild, app, user, cfg)
         try:
-            await ch.send(view=ui.ok("Application sent! The team will review it and you will get the answer by DM. Thank you 💜"))
+            await ch.send(view=ui.ok(tx(lang, "sent")))
         except discord.HTTPException:
             pass
         await asyncio.sleep(6)
@@ -369,11 +451,11 @@ class Applications(commands.Cog):
                 role_note = " (role not assigned: member absent or role too high)"
         user = member or await self.bot.fetch_user(app.user_id)
         if cfg["dm_result"] and user:
-            head = "🎉 Application accepted!" if accept else "Application refused"
-            body = (f"Congratulations! Your **{app.type_label}** application on **{guild.name}** was **accepted**." if accept else
-                    f"Your **{app.type_label}** application on **{guild.name}** was not selected this time.")
+            lg = app.lang or "en"
+            head = tx(lg, "head_ok" if accept else "head_no")
+            body = tx(lg, "body_ok" if accept else "body_no", label=app.type_label, guild=guild.name)
             try:
-                await user.send(view=ui.card(head, body, f"**Message from the team:** {note}" if note else "",
+                await user.send(view=ui.card(head, body, tx(lg, "team_msg", note=note) if note else "",
                                              color=ui.OK if accept else ui.BAD))
             except discord.HTTPException:
                 role_note += " (DMs closed: the applicant was not notified)"
@@ -381,13 +463,94 @@ class Applications(commands.Cog):
         ch = guild.get_channel(app.review_channel_id or 0)
         if ch and app.review_message_id:
             try:
-                await ch.get_partial_message(app.review_message_id).edit(view=review_view(app, user, cfg, member, reviewer_id))
+                await ch.get_partial_message(app.review_message_id).edit(
+                    view=review_view(app, user, cfg, member, reviewer_id, ticket=self.find_ticket(guild, app.id)))
             except discord.HTTPException:
                 pass
         await self.bot.send_log(guild, f"📋 Application #{app.id} {'accepted' if accept else 'refused'}",
                                 f"**Applicant:** <@{app.user_id}> • {app.type_label}", f"**By:** <@{reviewer_id}>{role_note}",
                                 color=ui.OK if accept else ui.BAD, mod=True)
         return role_note.strip() or None
+
+    # ------------------------------------------------------------ "continue in a ticket"
+    @staticmethod
+    def find_ticket(guild: discord.Guild, app_id: int) -> discord.TextChannel | None:
+        mark = f"app-ticket:{app_id}"
+        return next((c for c in guild.text_channels if (c.topic or "") == mark), None)
+
+    async def open_ticket(self, interaction: discord.Interaction, app_id: int):
+        """Recruiter pressed "Continue in a ticket": private channel with the applicant and the recruitment team."""
+        guild = interaction.guild
+        cfg = (await self.bot.settings.get(guild.id))["applications"]
+        if not can_review(interaction.user, cfg):
+            return await ui.reply(interaction, ui.err("Recruitment team only."))
+        await interaction.response.defer(ephemeral=True)
+        async with self.bot.db.session() as s:
+            app = await s.get(Application, app_id)
+        if not app or app.guild_id != guild.id:
+            return await ui.reply(interaction, ui.err("Application not found."))
+        if app.status != "pending":
+            return await ui.reply(interaction, ui.warn("This application was already handled."))
+        existing = self.find_ticket(guild, app.id)
+        if existing:
+            return await ui.reply(interaction, ui.warn(f"A ticket is already open for this application: {existing.mention}"))
+        member = guild.get_member(app.user_id)
+        if member is None:
+            try:
+                member = await guild.fetch_member(app.user_id)
+            except discord.HTTPException:
+                return await ui.reply(interaction, ui.err("The applicant is not on the server anymore."))
+        see = discord.PermissionOverwrite(view_channel=True, send_messages=True, attach_files=True, read_message_history=True)
+        ow = {guild.default_role: discord.PermissionOverwrite(view_channel=False), member: see, interaction.user: see,
+              guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, manage_messages=True, manage_channels=True,
+                                                    read_message_history=True)}
+        for rid in cfg["reviewer_roles"]:
+            role = guild.get_role(rid)
+            if role:
+                ow[role] = see
+        cat = guild.get_channel(cfg.get("category") or 0)
+        try:
+            ch = await guild.create_text_channel(f"interview-{channel_name(member.name)}", overwrites=ow, topic=f"app-ticket:{app.id}",
+                                                 category=cat if isinstance(cat, discord.CategoryChannel) else None,
+                                                 reason=f"Application #{app.id}: continued in a ticket by {interaction.user}")
+        except discord.HTTPException as e:
+            return await ui.reply(interaction, ui.err(f"Could not create the ticket: {e.text}"))
+        lg = app.lang or "en"
+        review = guild.get_channel(app.review_channel_id or 0)
+        link = f"[Application card]({review.get_partial_message(app.review_message_id).jump_url})" if review and app.review_message_id else ""
+        await ch.send(content=member.mention + " " + " ".join(f"<@&{r}>" for r in cfg["reviewer_roles"][:3]), delete_after=1,
+                      allowed_mentions=discord.AllowedMentions(users=True, roles=True))
+        await ch.send(view=ui.card(tx(lg, "tk_title"), tx(lg, "tk_body", user=member.mention, label=app.type_label),
+                                   f"**Application #{app.id}** • {app.type_label}" + (f" • {link}" if link else ""), color=ui.INFO,
+                                   buttons=[ui.button("Accept", f"app:ok:{app.id}", discord.ButtonStyle.success, "✅"),
+                                            ui.button("Refuse", f"app:no:{app.id}", discord.ButtonStyle.danger, "✖️"),
+                                            ui.button("Close ticket", f"app:tkx:{app.id}", discord.ButtonStyle.secondary, "🔒")]))
+        try:
+            await member.send(view=ui.card(None, tx(lg, "tk_dm", label=app.type_label, guild=guild.name, ch=ch.mention), color=ui.INFO))
+        except discord.HTTPException:
+            pass
+        if review and app.review_message_id:
+            try:
+                await review.get_partial_message(app.review_message_id).edit(view=review_view(app, member, cfg, member, ticket=ch))
+            except discord.HTTPException:
+                pass
+        await self.bot.send_log(guild, f"🎫 Application #{app.id} continued in a ticket", f"**Applicant:** {member.mention} • {app.type_label}",
+                                f"**By:** {interaction.user.mention} • {ch.mention}", color=ui.INFO, mod=True)
+        await ui.reply(interaction, ui.ok(f"Ticket opened: {ch.mention}"))
+
+    async def close_ticket(self, interaction: discord.Interaction, app_id: int):
+        cfg = (await self.bot.settings.get(interaction.guild_id))["applications"]
+        if not can_review(interaction.user, cfg):
+            return await ui.reply(interaction, ui.err("Recruitment team only."))
+        ch = interaction.channel
+        if (getattr(ch, "topic", "") or "") != f"app-ticket:{app_id}":
+            return await ui.reply(interaction, ui.err("This is not an application ticket."))
+        await ui.reply(interaction, ui.ok("Closing the ticket in 5 seconds…"))
+        await asyncio.sleep(5)
+        try:
+            await ch.delete(reason=f"Application #{app_id} ticket closed by {interaction.user}")
+        except discord.HTTPException:
+            pass
 
     async def decide(self, interaction: discord.Interaction, app_id: int, accept: bool, note: str = ""):
         cfg = (await self.bot.settings.get(interaction.guild_id))["applications"]

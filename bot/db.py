@@ -281,6 +281,7 @@ class Application(Base):
     reviewer_note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    lang: Mapped[str | None] = mapped_column(String(5), nullable=True)      # language the applicant chose (en | fr)
 
     @property
     def qa(self) -> list[dict]:
@@ -300,6 +301,7 @@ class AppDraft(Base):
     step: Mapped[int] = mapped_column(Integer, default=0)
     answers: Mapped[str] = mapped_column(Text, default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    lang: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
 
 class Appeal(Base):
@@ -531,7 +533,8 @@ class Database:
 
     # (table, column, SQL type): columns added after the first release. create_all never alters an existing table.
     NEW_COLUMNS = [("giveaways", "description", "TEXT"), ("giveaways", "required_invites", "INTEGER"),
-                   ("giveaways", "created_at", "DATETIME")]
+                   ("giveaways", "created_at", "DATETIME"),
+                   ("applications", "lang", "VARCHAR(5)"), ("app_drafts", "lang", "VARCHAR(5)")]
 
     @classmethod
     def _add_missing_columns(cls, conn) -> None:
