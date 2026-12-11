@@ -10,6 +10,9 @@ import html
 import re
 
 from .i18n_fr import FR
+from .i18n_fr_extra import FR_EXTRA
+
+FR.update(FR_EXTRA)
 
 _WS = re.compile(r"\s+")
 _NODE = re.compile(r">([^<>]+)<")

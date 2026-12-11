@@ -306,6 +306,32 @@ async def application_decide(request):
     raise web.HTTPFound(f"/guild/{guild.id}/applications/{app.id}")
 
 
+@routes.post("/guild/{gid}/applications/{aid}/delete")
+async def application_delete(request):
+    """Removes an application from the list (and its card in the review channel). Does not touch the member or roles."""
+    user, guild = await need_guild(request, STAFF)
+    form = await read_form(request)
+    bot = bot_of(request)
+    async with bot.db.session() as s:
+        app = await s.get(Application, int(request.match_info["aid"]))
+        if not app or app.guild_id != guild.id:
+            raise web.HTTPNotFound()
+        ref = (app.review_channel_id, app.review_message_id, app.id, app.user_id, app.type_label)
+        await s.delete(app)
+        await s.commit()
+    ch = guild.get_channel(ref[0] or 0)
+    if ch and ref[1]:
+        try:
+            await ch.get_partial_message(ref[1]).delete()
+        except discord.HTTPException:
+            pass
+    await bot.send_log(guild, f"🗑️ Application #{ref[2]} deleted", f"**Applicant:** <@{ref[3]}> • {ref[4]}", f"**By:** <@{user['id']}>",
+                       color=0xED4245, mod=True)
+    await flash(request, "ok", "Application deleted.")
+    back = str(form.get("back", "") or "")
+    raise web.HTTPFound(f"/guild/{guild.id}/applications" + (f"?status={back}" if back in ("pending", "accepted", "refused", "all") else ""))
+
+
 # ================================================================== sanction appeals
 @routes.get("/guild/{gid}/appeals")
 async def appeals_page(request):
